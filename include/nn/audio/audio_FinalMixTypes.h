@@ -1,8 +1,8 @@
 #pragma once
 
-namespace nn::audio {
-struct MixInfo {};
+#include <nn/audio/audio_Common.h>
 
+namespace nn::audio {
 struct FinalMixType {
     MixInfo* _pMixInfo;
 };
