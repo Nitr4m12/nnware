@@ -8,9 +8,9 @@
 
 #include <nn/gfx/gfx_Types.h>
 
-namespace nn::g3d {
+#include <nn/g3d/g3d_TextureRef.h>
 
-typedef void* TextureRef;
+namespace nn::g3d {
 
 class ResMaterial {
 public:
