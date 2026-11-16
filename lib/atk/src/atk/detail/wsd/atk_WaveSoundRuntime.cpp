@@ -238,12 +238,13 @@ SoundStartable::StartResult WaveSoundRuntime::PrepareImpl(const SoundArchive* pS
         wsdStartOffsetType = driver::WaveSoundPlayer::StartOffsetType_Sample;
         break;
     default:
-        startOffset = 0;
         wsdStartOffsetType = driver::WaveSoundPlayer::StartOffsetType_Sample;
+        startOffset = 0;
         break;
     }
 
     driver::WaveSoundPlayer::StartInfo startInfo;
+    startInfo.index = info.index;
     startInfo.startOffsetType = wsdStartOffsetType;
     startInfo.startOffset = startOffset;
     startInfo.delayTime = startInfoReader.GetDelayTime();
