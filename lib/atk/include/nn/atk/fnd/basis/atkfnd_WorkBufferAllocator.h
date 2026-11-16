@@ -20,8 +20,8 @@ public:
     }
 
     size_t GetSize() const { return m_Size; }
-    size_t GetAllocSize() const;
-    size_t GetFreeSize() const;
+    size_t GetAllocSize() const { return m_Offset; }
+    size_t GetFreeSize() const { return m_Size - m_Offset; }
 
 private:
     uintptr_t m_Buffer;

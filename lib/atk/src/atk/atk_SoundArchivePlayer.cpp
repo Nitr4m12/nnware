@@ -6,7 +6,6 @@
 #include <nn/util/util_StringUtil.h>
 
 #include <nn/atk/atk_DriverCommand.h>
-#include <nn/atk/atk_Result.h>
 #include <nn/atk/atk_SoundActor.h>
 #include <nn/atk/atk_SoundArchiveFilesHook.h>
 #include <nn/atk/atk_SoundArchiveParametersHook.h>
@@ -79,7 +78,7 @@ GetTargetSoundDataManager(const nn::atk::detail::SoundArchiveManager& soundArchi
     return soundArchiveManager.GetAddonSoundDataManager(soundArchiveName);
 }
 
-#if NN_WARE_VER > NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 size_t GetSoundPlayerInstanceSize(const nn::atk::detail::SoundInstanceConfig& config) {
     size_t result{sizeof(nn::atk::SoundPlayer)};
     const size_t AdditionalParamBufferSize{
@@ -163,7 +162,7 @@ size_t SoundArchivePlayer::GetRequiredMemSize(const SoundArchive* arc, size_t us
                                               int32_t addonSoundArchiveCount) {
     size_t size{0};
     {
-#if NN_WARE_VER > NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         detail::SoundInstanceConfig config{SoundSystem::GetSoundInstanceConfig()};
         SetupSoundInstanceConfigForSoundPlayer(config);
 #endif
@@ -1162,27 +1161,27 @@ Result SoundArchivePlayer::ReadWaveSoundDataInfo(WaveSoundDataInfo* pOutInfo,
                                                  const SoundDataManager* pSoundDataManager) const {
     SoundArchive::SoundInfo soundInfo;
     if (!pSoundArchive->ReadSoundInfo(&soundInfo, waveSoundId))
-        return ResultErrorCAD1();
+        return result::detail::ErrorResultBase<209, 101>();
 
     SoundArchive::WaveSoundInfo waveSoundInfo;
     if (!pSoundArchive->detail_ReadWaveSoundInfo(waveSoundId, &waveSoundInfo))
-        return ResultErrorCAD1();
+        return result::detail::ErrorResultBase<209, 101>();
 
     const void* pWsdFile{pSoundDataManager->detail_GetFileAddress(soundInfo.fileId)};
     if (pWsdFile == nullptr)
-        return ResultErrorD0D1();
+        return result::detail::ErrorResultBase<209, 104>();
 
     const void* pWaveFile{
         detail::Util::GetWaveFileOfWaveSound(pWsdFile, waveSoundInfo.index, *pSoundArchive,
                                              *pSoundDataManager),
     };
     if (pWaveFile == nullptr)
-        return ResultErrorD0D1();
+        return result::detail::ErrorResultBase<209, 104>();
 
     detail::WaveFileReader waveFileReader{pWaveFile, WaveType_Nwwav};
     detail::WaveInfo waveInfo;
     if (!waveFileReader.ReadWaveInfo(&waveInfo, nullptr))
-        return ResultErrorCED1();
+        return result::detail::ErrorResultBase<209, 103>();
 
     pOutInfo->loopFlag = waveInfo.loopFlag;
     pOutInfo->sampleRate = waveInfo.sampleRate;
@@ -1221,7 +1220,7 @@ Result SoundArchivePlayer::ReadWaveSoundDataInfo(WaveSoundDataInfo* pOutInfo,
 
     const SoundArchive::ItemId id{pSoundArchive->GetItemId(waveSoundName)};
     if (id == SoundArchive::InvalidId)
-        return ResultErrorCCD1();
+        return result::detail::ErrorResultBase<209, 102>();
 
     return ReadWaveSoundDataInfo(pOutInfo, id, pSoundArchive, pSoundDataManager);
 }
@@ -1251,11 +1250,11 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
     }
 
     if (isStreamSoundPlaying)
-        return ResultErrorD2D1();
+        return result::detail::ErrorResultBase<209, 105>();
 
     char filePath[fs::PathLengthMax + 1];
     if (!pSoundArchive->ReadStreamSoundFilePath(filePath, sizeof(filePath), streamSoundId))
-        return ResultErrorD4D1();
+        return result::detail::ErrorResultBase<209, 106>();
 
     detail::fnd::FileStreamImpl fileStream;
     detail::fnd::FndResult result{
@@ -1263,7 +1262,7 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
     };
     if (result.IsFailed()) {
         fileStream.Close();
-        return ResultErrorD8D1();
+        return result::detail::ErrorResultBase<209, 108>();
     }
 
     const size_t HeaderSize{sizeof(detail::StreamSoundFile::FileHeader) + 0x1c};
@@ -1271,13 +1270,13 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
     size_t readSize{fileStream.Read(headerBuffer, HeaderSize, nullptr)};
     if (readSize != HeaderSize) {
         fileStream.Close();
-        return ResultErrorD8D1();
+        return result::detail::ErrorResultBase<209, 108>();
     }
 
     const auto* header{reinterpret_cast<detail::StreamSoundFile::FileHeader*>(headerBuffer)};
     if (!detail::StreamSoundFileReader::IsValidFileHeader(header)) {
         fileStream.Close();
-        return ResultErrorCED1();
+        return result::detail::ErrorResultBase<209, 103>();
     }
 
     fileStream.Seek(header->GetInfoBlockOffset(), detail::fnd::Stream::SeekOrigin_Begin);
@@ -1286,7 +1285,7 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
     readSize = fileStream.Read(&infoBlock, sizeof(detail::StreamSoundFile::InfoBlock), nullptr);
     if (readSize != sizeof(detail::StreamSoundFile::InfoBlock)) {
         fileStream.Close();
-        return ResultErrorD8D1();
+        return result::detail::ErrorResultBase<209, 108>();
     }
 
     fileStream.Seek(header->GetInfoBlockOffset() + sizeof(detail::BinaryBlockHeader) +
@@ -1300,7 +1299,7 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
     fileStream.Close();
 
     if (readSize != sizeof(detail::StreamSoundFile::StreamSoundInfo))
-        return ResultErrorD8D1();
+        return result::detail::ErrorResultBase<209, 108>();
 
     pOutInfo->channelCount = strmInfo.channelCount;
     pOutInfo->sampleRate = strmInfo.sampleRate;
@@ -1337,7 +1336,7 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
 
     const SoundArchive::ItemId id{pSoundArchive->GetItemId(streamSoundName)};
     if (id == SoundArchive::InvalidId)
-        return ResultErrorCCD1();
+        return result::detail::ErrorResultBase<209, 102>();
 
     return ReadStreamSoundDataInfo(pOutInfo, pSoundArchive, id);
 }
@@ -1371,11 +1370,11 @@ Result SoundArchivePlayer::ReadStreamSoundRegionDataInfo(
     }
 
     if (isStreamSoundPlaying)
-        return ResultErrorD2D1();
+        return result::detail::ErrorResultBase<209, 105>();
 
     char filePath[fs::PathLengthMax + 1];
     if (!pSoundArchive->ReadStreamSoundFilePath(filePath, sizeof(filePath), streamSoundId))
-        return ResultErrorD4D1();
+        return result::detail::ErrorResultBase<209, 106>();
 
     detail::fnd::FileStreamImpl fileStream;
     detail::fnd::FndResult result{
@@ -1383,7 +1382,7 @@ Result SoundArchivePlayer::ReadStreamSoundRegionDataInfo(
     };
     if (result.IsFailed()) {
         fileStream.Close();
-        return ResultErrorD8D1();
+        return result::detail::ErrorResultBase<209, 108>();
     }
 
     detail::StreamSoundFileLoader fileLoader;
@@ -1394,18 +1393,18 @@ Result SoundArchivePlayer::ReadStreamSoundRegionDataInfo(
     detail::StreamSoundFileReader reader;
     if (!fileLoader.LoadFileHeader(&reader, alignedBuffer, requiredSize)) {
         fileStream.Close();
-        return ResultErrorD6D1();
+        return result::detail::ErrorResultBase<209, 107>();
     }
 
     detail::StreamSoundFile::StreamSoundInfo streamInfo;
     if (!reader.ReadStreamSoundInfo(&streamInfo)) {
         fileStream.Close();
-        return ResultError2D1();
+        return result::detail::ErrorResultBase<209, 1>();
     }
 
     if (streamInfo.regionCount == 0) {
         fileStream.Close();
-        return ResultErrorDAD1();
+        return result::detail::ErrorResultBase<209, 109>();
     }
 
     detail::StreamSoundFile::RegionInfo regionInfo;
@@ -1440,12 +1439,12 @@ Result SoundArchivePlayer::ReadStreamSoundRegionDataInfo(
         return nn::ResultSuccess();
 
     if (readCount < 0)
-        return ResultError2D1();
+        return result::detail::ErrorResultBase<209, 1>();
 
     if (readCount >= infoCount)
-        return ResultError2D1();
+        return result::detail::ErrorResultBase<209, 1>();
 
-    return ResultErrorDCD1();
+    return result::detail::ErrorResultBase<209, 110>();
 }
 
 Result SoundArchivePlayer::ReadStreamSoundRegionDataInfo(StreamSoundRegionDataInfo* pOutInfo,
@@ -1512,7 +1511,7 @@ Result SoundArchivePlayer::ReadStreamSoundRegionDataInfo(StreamSoundRegionDataIn
     const SoundArchive::ItemId id{pSoundArchive->GetItemId(streamSoundName)};
 
     if (id == SoundArchive::InvalidId)
-        return ResultErrorCCD1();
+        return result::detail::ErrorResultBase<209, 102>();
 
     return ReadStreamSoundRegionDataInfo(pOutInfo, id, pRegionName, infoCount, pSoundArchive,
                                          buffer, bufferSize);
@@ -1569,7 +1568,7 @@ Result SoundArchivePlayer::CheckStreamSoundFileExisting(const char* streamSoundN
 
     SoundArchive::ItemId id{pSoundArchive->GetItemId(streamSoundName)};
     if (id == SoundArchive::InvalidId)
-        return ResultErrorCCD1();
+        return result::detail::ErrorResultBase<209, 102>();
 
     return CheckStreamSoundFileExisting(pSoundArchive, id);
 }
@@ -1578,7 +1577,7 @@ Result SoundArchivePlayer::CheckStreamSoundFileExisting(const SoundArchive* pSou
                                                         SoundArchive::ItemId streamSoundId) const {
     char filePath[fs::PathLengthMax + 1];
     if (!pSoundArchive->ReadStreamSoundFilePath(filePath, sizeof(filePath), streamSoundId))
-        return ResultErrorD4D1();
+        return result::detail::ErrorResultBase<209, 106>();
 
     fs::DirectoryEntryType entryType;
     return fs::GetEntryType(&entryType, filePath);
