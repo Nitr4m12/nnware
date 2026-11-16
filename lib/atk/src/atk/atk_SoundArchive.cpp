@@ -275,6 +275,29 @@ detail::fnd::FileStream* SoundArchive::detail_OpenFileStream(FileId fileId, void
     return stream;
 }
 
+detail::fnd::FileStream* SoundArchive::OpenExtStreamImpl(void* buffer, size_t size,
+                                                         const char* externalFilePath,
+                                                         void* cacheBuffer,
+                                                         size_t cacheSize) const {
+    const char* fullPath{externalFilePath};
+    char pathBuffer[FilePathMax];
+
+    if (*fullPath != '/') {
+        size_t fileLen{strlen(externalFilePath)};
+        size_t dirLen{strlen(m_ExtFileRoot)};
+        if (dirLen + fileLen >= FilePathMax)
+            return nullptr;
+
+        ++dirLen;
+        util::Strlcpy(pathBuffer, m_ExtFileRoot, std::min<int>(dirLen, sizeof(pathBuffer)));
+        detail::fnd::strncat(pathBuffer, FilePathMax, fullPath, fileLen + 1);
+        pathBuffer[FilePathMax - 1] = '\0';
+        fullPath = pathBuffer;
+    }
+
+    return OpenExtStream(buffer, size, fullPath, cacheBuffer, cacheSize);
+}
+
 const detail::Util::Table<uint32_t>*
 SoundArchive::detail_GetAttachedGroupTable(FileId fileId) const {
     return m_pFileReader->GetAttachedGroupTable(fileId);

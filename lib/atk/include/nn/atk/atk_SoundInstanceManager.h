@@ -142,23 +142,22 @@ public:
 
         Sound* sound;
 
-        while (!m_FreeList.empty()) {
+        if (!m_FreeList.empty()) {
             sound = &m_FreeList.front();
             m_FreeList.pop_front();
 
-            if (!m_FreeList.empty())
-                continue;
+            while (m_FreeList.empty()) {
+                Sound* lowPrioSound{GetLowestPrioritySound()};
+                if (lowPrioSound == nullptr)
+                    return nullptr;
 
-            Sound* lowPrioSound{GetLowestPrioritySound()};
-            if (lowPrioSound == nullptr)
-                return nullptr;
+                if (allocPriority < lowPrioSound->CalcCurrentPlayerPriority())
+                    return nullptr;
 
-            if (allocPriority < lowPrioSound->CalcCurrentPlayerPriority())
-                return nullptr;
-
-            Debug_GetWarningFlag(
-                Debug_GetDebugWarningFlagFromSoundType(lowPrioSound->GetSoundType()));
-            lowPrioSound->Stop(0);
+                Debug_GetWarningFlag(
+                    Debug_GetDebugWarningFlagFromSoundType(lowPrioSound->GetSoundType()));
+                lowPrioSound->Stop(0);
+            }
         }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
