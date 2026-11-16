@@ -184,7 +184,58 @@ void StreamCache::ClearCache() {
     m_CachedLength = 0;
 }
 
-// TODO: size_t StreamCache::Write
+size_t StreamCache::Write(const void* buf, size_t length, FndResult* result) {
+    if (!IsInitialized()) {
+        return m_Stream->Write(buf, length, result);
+    }
+
+    if (length > m_CacheBufferLength) {
+        FndResult flushResult{FlushWriteCache()};
+        if (flushResult.IsFailed()) {
+            if (result != nullptr)
+                *result = flushResult;
+
+            return 0;
+        }
+
+        return m_Stream->Write(buf, length, result);
+    }
+
+    if (GetWritableCacheLength(length) < length) {
+        FndResult flushResult{FlushWriteCache()};
+        if (flushResult.IsFailed()) {
+            if (result != nullptr)
+                *result = flushResult;
+
+            return 0;
+        }
+    }
+
+    std::memcpy(util::BytePtr(m_CacheBuffer, m_CachedLength).Get(), buf, length);
+    if (m_CacheState == CacheState_ForWrite) {
+        m_CachedLength += length;
+    } else {
+        m_CachePosition = m_CurrentPosition;
+        m_CacheState = CacheState_ForWrite;
+        m_CachedLength = length;
+    }
+    m_CurrentPosition += length;
+
+    if (m_CachedLength == m_CacheBufferLength) {
+        FndResult flushResult{FlushWriteCache()};
+        if (flushResult.IsFailed()) {
+            if (result != nullptr)
+                *result = flushResult;
+
+            return length;
+        }
+    }
+
+    if (result != nullptr)
+        *result = FndResult{FndResultType_True};
+
+    return length;
+}
 
 size_t StreamCache::GetWritableCacheLength(size_t length) const {
     if (!IsInitialized())
