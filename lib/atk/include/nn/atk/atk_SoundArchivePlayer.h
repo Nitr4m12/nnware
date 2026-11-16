@@ -48,7 +48,7 @@ public:
     static size_t GetRequiredMemSize(const SoundArchive* arc);
     static size_t GetRequiredMemSize(const SoundArchive* arc, size_t userParamSizePerSound);
     static size_t GetRequiredMemSize(const SoundArchive* arc, size_t userParamSizePerSound,
-                                     int32_t addonSoundArchiveCount);
+                                     int32_t addonSoundArchiveCount) noexcept;
     static size_t GetRequiredMemSize(const InitializeParam& param);
 
     static size_t GetRequiredStreamInstanceSize(const SoundArchive* pArchive);

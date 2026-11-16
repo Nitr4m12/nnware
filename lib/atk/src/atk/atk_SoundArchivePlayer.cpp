@@ -159,7 +159,7 @@ size_t SoundArchivePlayer::GetRequiredMemSize(const SoundArchive* arc,
 }
 
 size_t SoundArchivePlayer::GetRequiredMemSize(const SoundArchive* arc, size_t userParamSizePerSound,
-                                              int32_t addonSoundArchiveCount) {
+                                              int32_t addonSoundArchiveCount) noexcept {
     size_t size{0};
     {
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
@@ -231,11 +231,6 @@ size_t SoundArchivePlayer::GetRequiredMemSize(const SoundArchive* arc, size_t us
     return size;
 }
 
-// NON_MATCHING: this function matches when GetRequiredMemSize(const SoundArchive*, size_t, int)
-// is not implemented, but as soon as we implement it, it breaks the match. We can force a match if
-// we uninline GetRequiredSoundArchivePlayerMemSizeWithoutStreamSoundInstance and only call
-// GetRequiredMemSize(const SoundArchive*, size_t, int), but we know
-// GetRequiredSoundArchivePlayerMemSizeWithoutStreamSoundInstance is used here because of DWARF info
 size_t SoundArchivePlayer::GetRequiredMemSize(const InitializeParam& param) {
     if (param.enablePreparingStreamInstanceBufferFromSetupBuffer) {
         return GetRequiredMemSize(param.pSoundArchive, param.userParamSizePerSound,
