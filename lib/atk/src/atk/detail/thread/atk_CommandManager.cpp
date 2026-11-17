@@ -145,7 +145,9 @@ void CommandManager::Initialize(void* commandBuffer, size_t commandBufferSize,
 
 // void* CommandManager::AllocMemory(size_t size, bool forceProcessCommandFlag) {}
 
-// bool CommandManager::TryAllocMemory(size_t size) {}
+void* CommandManager::TryAllocMemory(size_t size) {
+    return m_CommandBuffer.AllocMemory(size);
+}
 
 void CommandManager::RecvCommandReply() {
     uintptr_t msg;

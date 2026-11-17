@@ -83,7 +83,7 @@ public:
 
 private:
     void* AllocMemory(size_t size, bool forceProcessCommandFlag);
-    bool TryAllocMemory(size_t size);
+    void* TryAllocMemory(size_t size);
 
     void FinalizeCommandList(Command* commandList);
 
