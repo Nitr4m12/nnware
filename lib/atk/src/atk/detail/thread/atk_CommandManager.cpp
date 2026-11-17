@@ -1,5 +1,7 @@
 #include <nn/atk/atk_CommandManager.h>
 
+#include <algorithm>
+
 namespace nn::atk::detail {
 
 CommandBuffer::CommandBuffer() = default;
@@ -62,23 +64,21 @@ size_t CommandBuffer::GetCommandBufferSize() const {
     return m_CommandMemoryAreaSize * sizeof(uint32_t);
 }
 
-// NON_MATCHING
 size_t CommandBuffer::GetAllocatableCommandSize() const {
     if (m_CommandMemoryAreaZeroFlag)
         return 0;
 
-    size_t count{m_CommandMemoryAreaSize};
+    size_t count{0};
 
     volatile uintptr_t curBegin{m_CommandMemoryAreaBegin};
     volatile uintptr_t curEnd{m_CommandMemoryAreaEnd};
 
-    if (curBegin < curEnd)
-        return (curEnd - curBegin) * 4;
+    if (curEnd > curBegin)
+        count = curEnd - curBegin;
+    else
+        count = std::max(m_CommandMemoryAreaSize - curBegin, static_cast<size_t>(curEnd));
 
-    if (curEnd > count - curBegin)
-        return 0;
-
-    return (count - curBegin) * 4;
+    return count * sizeof(uint32_t);
 }
 
 CommandManager::CommandManager() = default;
@@ -220,7 +220,6 @@ size_t CommandManager::GetCommandBufferSize() const {
     return m_CommandBuffer.GetCommandBufferSize();
 }
 
-// NON_MATCHING: requires CommandBuffer::GetAllocatableCommandSize
 size_t CommandManager::GetAllocatableCommandSize() const {
     return m_CommandBuffer.GetAllocatableCommandSize();
 }
