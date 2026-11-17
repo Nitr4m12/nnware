@@ -17,24 +17,24 @@ void CommandBuffer::Initialize(void* commandBuffer, size_t commandBufferSize) {
     m_CommandMemoryAreaSize = commandBufferSize / sizeof(uint32_t);
 }
 
-// NON_MATCHING
 void* CommandBuffer::AllocMemory(size_t size) {
     if (m_CommandMemoryAreaZeroFlag)
         return nullptr;
 
     void* ptr{};
 
-    const size_t count{(size + 3) / 4};
-
+    const size_t count{(size + 3) / sizeof(uint32_t)};
     volatile uintptr_t curEnd{m_CommandMemoryAreaEnd};
+    if (curEnd > m_CommandMemoryAreaBegin) {
+        if (m_CommandMemoryAreaBegin + count > curEnd)
+            return nullptr;
 
-    if (count + m_CommandMemoryAreaBegin > curEnd)
-        return nullptr;
-
-    if (m_CommandMemoryAreaBegin < curEnd) {
-        ptr = count + m_CommandMemoryArea;
-        m_CommandMemoryAreaBegin = count + m_CommandMemoryAreaBegin;
-    } else if (m_CommandMemoryAreaSize < m_CommandMemoryAreaBegin + count) {
+        ptr = m_CommandMemoryAreaBegin + m_CommandMemoryArea;
+        m_CommandMemoryAreaBegin += count;
+    } else if (m_CommandMemoryAreaBegin + count <= m_CommandMemoryAreaSize) {
+        ptr = m_CommandMemoryAreaBegin + m_CommandMemoryArea;
+        m_CommandMemoryAreaBegin += count;
+    } else {
         if (count > curEnd)
             return nullptr;
 
@@ -44,10 +44,10 @@ void* CommandBuffer::AllocMemory(size_t size) {
 
     Command* command{static_cast<Command*>(ptr)};
     if (command != nullptr) {
-        if (count == curEnd) {
+        if (m_CommandMemoryAreaBegin == curEnd)
             m_CommandMemoryAreaZeroFlag = true;
-        }
-        command->memory_next = count;
+
+        command->memory_next = m_CommandMemoryAreaBegin;
     }
 
     return command;
@@ -183,12 +183,12 @@ void CommandManager::FinalizeCommandList(Command* commandList) {
 }
 
 bool CommandManager::IsFinishCommand(uint32_t tag) const {
-    const uint32_t limit{(tag - m_FinishCommandTag) / 0x40000000};
+    const uint32_t limit{(tag - m_FinishCommandTag) >> 30};
 
     if (tag > m_FinishCommandTag)
         return limit != 0;
 
-    return (m_FinishCommandTag - tag) / 0x40000000 == 0;
+    return ((m_FinishCommandTag - tag) >> 30) == 0;
 }
 
 Command* CommandManager::RecvCommandReplySync() {
