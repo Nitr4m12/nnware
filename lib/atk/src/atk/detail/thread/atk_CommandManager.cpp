@@ -81,6 +81,23 @@ size_t CommandBuffer::GetAllocatableCommandSize() const {
     return count * sizeof(uint32_t);
 }
 
+size_t CommandBuffer::GetAllocatedCommandBufferSize() const {
+    if (m_CommandMemoryAreaZeroFlag)
+        return GetCommandBufferSize();
+
+    size_t count{0};
+
+    volatile uintptr_t curBegin{m_CommandMemoryAreaBegin};
+    volatile uintptr_t curEnd{m_CommandMemoryAreaEnd};
+
+    if (curEnd > curBegin)
+        count = curBegin + (m_CommandMemoryAreaSize - curEnd);
+    else
+        count = curBegin - curEnd;
+
+    return count * sizeof(uint32_t);
+}
+
 CommandManager::CommandManager() = default;
 
 CommandManager::~CommandManager() {
@@ -224,7 +241,6 @@ size_t CommandManager::GetAllocatableCommandSize() const {
     return m_CommandBuffer.GetAllocatableCommandSize();
 }
 
-// NON_MATCHING: requires CommandBuffer::GetAllocatedCommandBufferSize
 size_t CommandManager::GetAllocatedCommandBufferSize() const {
     return m_CommandBuffer.GetAllocatedCommandBufferSize();
 }
