@@ -143,7 +143,37 @@ void CommandManager::Initialize(void* commandBuffer, size_t commandBufferSize,
     m_Available = true;
 }
 
-// void* CommandManager::AllocMemory(size_t size, bool forceProcessCommandFlag) {}
+void* CommandManager::AllocMemory(size_t size, bool forceProcessCommandFlag) {
+    void* ptr{TryAllocMemory(size)};
+    if (ptr != nullptr) {
+        ++m_AllocatedCommandCount;
+        return ptr;
+    }
+
+    RecvCommandReply();
+    ptr = TryAllocMemory(size);
+    if (ptr != nullptr) {
+        ++m_AllocatedCommandCount;
+        return ptr;
+    }
+
+    while (ptr == nullptr) {
+        if (m_CommandListBegin != nullptr) {
+            uint32_t tag{FlushCommand(true, forceProcessCommandFlag)};
+            WaitCommandReply(tag);
+        } else {
+            RecvCommandReplySync();
+        }
+
+        ptr = TryAllocMemory(size);
+        if (ptr != nullptr) {
+            ++m_AllocatedCommandCount;
+            return ptr;
+        }
+    }
+
+    return nullptr;
+}
 
 void* CommandManager::TryAllocMemory(size_t size) {
     return m_CommandBuffer.AllocMemory(size);
