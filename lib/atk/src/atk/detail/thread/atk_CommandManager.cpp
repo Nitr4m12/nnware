@@ -187,7 +187,42 @@ uint32_t CommandManager::PushCommand(Command* command) {
     return m_CommandTag;
 }
 
-// uint32_t CommandManager::FlushCommand(bool forceFlag, bool forceProcessCommandFlag) {}
+uint32_t CommandManager::FlushCommand(bool forceFlag) {
+    return FlushCommand(forceFlag, false);
+}
+
+uint32_t CommandManager::FlushCommand(bool forceFlag,
+                                      [[maybe_unused]] bool forceProcessCommandFlag) {
+    if (m_CommandListBegin == nullptr) {
+        if (!forceFlag) {
+            return 0;
+        }
+
+        Command* command{AllocCommand<Command>(false)};
+        command->id = InvalidCommand;
+        PushCommand(command);
+    }
+
+    uintptr_t msg{reinterpret_cast<uintptr_t>(m_CommandListBegin)};
+    uint32_t tag{m_CommandTag};
+    ++m_CommandListCount;
+    if (!os::TrySendMessageQueue(&m_SendCommandQueue, msg)) {
+        if (!forceFlag)
+            return 0;
+
+        if (m_pRequestProcessCommandFunc != nullptr)
+            m_pRequestProcessCommandFunc();
+
+        os::SendMessageQueue(&m_SendCommandQueue, msg);
+    }
+
+    m_CommandListBegin->tag = tag;
+    ++m_CommandTag;
+    m_CommandListBegin = nullptr;
+    m_CommandListEnd = nullptr;
+
+    return tag;
+}
 
 void CommandManager::FinalizeCommandList(Command* commandList) {
     Command* command{commandList};
