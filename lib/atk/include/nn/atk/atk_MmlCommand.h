@@ -76,6 +76,58 @@ public:
         Mml_AllocTrack,
         Mml_Fin,
     };
+
+    enum MmlEx {
+        MmlEx_SetVar = 128,
+        MmlEx_AddVar,
+        MmlEx_SubVar,
+        MmlEx_MulVar,
+        MmlEx_DivVar,
+        MmlEx_ShiftVar,
+        MmlEx_RandVar,
+        MmlEx_AndVar,
+        MmlEx_OrVar,
+        MmlEx_XorVar,
+        MmlEx_NotVar,
+        MmlEx_ModVar,
+
+        MmlEx_CmpVarEq = 144,
+        MmlEx_CmpVarGe,
+        MmlEx_CmpVarGt,
+        MmlEx_CmpVarLe,
+        MmlEx_CmpVarLt,
+        MmlEx_CmpVarNe,
+
+        MmlEx_Mod2Curve = 160,
+        MmlEx_Mod2Phase,
+        MmlEx_Mod2Depth,
+        MmlEx_Mod2Speed,
+        MmlEx_Mod2Type,
+        MmlEx_Mod2Range,
+
+        MmlEx_Mod3Curve,
+        MmlEx_Mod3Phase,
+        MmlEx_Mod3Depth,
+        MmlEx_Mod3Speed,
+        MmlEx_Mod3Type,
+        MmlEx_Mod3Range,
+
+        MmlEx_Mod4Curve,
+        MmlEx_Mod4Phase,
+        MmlEx_Mod4Depth,
+        MmlEx_Mod4Speed,
+        MmlEx_Mod4Type,
+        MmlEx_Mod4Range,
+
+        MmlEx_CallSeqUserProc = 224,
+
+        MmlEx_Mod2Delay,
+        MmlEx_Mod2Period,
+        MmlEx_Mod3Delay,
+        MmlEx_Mod3Period,
+        MmlEx_Mod4Delay,
+        MmlEx_Mod4Period,
+    };
 };
 
 }  // namespace nn::atk::detail::driver

@@ -8,7 +8,7 @@ namespace nn::atk::detail::driver {
 
 namespace {
 
-// const float ModSpeedBase{1 / 2.56};
+const float ModSpeedBase{1 / 2.56};
 
 }  // anonymous namespace
 
@@ -231,7 +231,422 @@ SequenceTrack::ParseResult MmlParser::Parse(MmlSequenceTrack* track, bool doNote
     return SequenceTrack::ParseResult_Continue;
 }
 
-// TODO: MmlParser::CommandProc
+void MmlParser::CommandProc(MmlSequenceTrack* track, uint32_t command, int32_t commandArg1,
+                            int32_t commandArg2) const {
+    SequenceSoundPlayer* player{track->GetSequenceSoundPlayer()};
+
+    SequenceTrack::ParserTrackParam& trackParam{track->GetParserTrackParam()};
+    SequenceSoundPlayer::ParserPlayerParam& playerParam{player->GetParserPlayerParam()};
+
+    if (command <= UINT8_MAX) {
+        switch (command) {
+        case MmlCommand::Mml_Prg:
+            if (commandArg1 <= UINT16_MAX) {
+                trackParam.prgNo = static_cast<uint16_t>(commandArg1);
+            }
+            break;
+        case MmlCommand::Mml_OpenTrack: {
+            SequenceTrack* newTrack{player->GetPlayerTrack(commandArg1)};
+            if (newTrack != nullptr && newTrack != track) {
+                newTrack->Close();
+                newTrack->SetSeqData(trackParam.baseAddr, commandArg2);
+                newTrack->Open();
+            }
+            break;
+        }
+        case MmlCommand::Mml_Jump:
+            trackParam.currentAddr = trackParam.baseAddr + commandArg1;
+            break;
+        case MmlCommand::Mml_Call: {
+            if (trackParam.callStackDepth >= SequenceTrack::CallStackDepth)
+                break;
+
+            SequenceTrack::ParserTrackParam::CallStack* callStack{
+                &trackParam.callStack[trackParam.callStackDepth],
+            };
+            callStack->address = trackParam.currentAddr;
+            callStack->loopFlag = false;
+            ++trackParam.callStackDepth;
+            trackParam.currentAddr = trackParam.baseAddr + commandArg1;
+            break;
+        }
+        case MmlCommand::Mml_Timebase:
+            playerParam.timebase = commandArg1;
+            break;
+        case MmlCommand::Mml_EnvHold:
+            trackParam.envHold = static_cast<uint8_t>(commandArg1);
+            break;
+        case MmlCommand::Mml_Monophonic:
+            trackParam.monophonicFlag = commandArg1 != 0;
+            if (trackParam.monophonicFlag) {
+                track->ReleaseAllChannel(-1);
+                track->FreeAllChannel();
+            }
+            break;
+        case MmlCommand::Mml_VelocityRange:
+            trackParam.velocityRange = commandArg1;
+            break;
+        case MmlCommand::Mml_BiquadType:
+            trackParam.biquadType = commandArg1;
+            break;
+        case MmlCommand::Mml_BiquadValue:
+            trackParam.biquadValue = commandArg1 / 127.0f;
+            break;
+        case MmlCommand::Mml_BankSelect:
+            trackParam.bankIndex = commandArg1;
+            break;
+        case MmlCommand::Mml_ModPhase:
+            trackParam.lfoParam[0].phase = commandArg1;
+            break;
+        case MmlCommand::Mml_ModCurve:
+            trackParam.lfoParam[0].curve = commandArg1;
+            break;
+        case MmlCommand::Mml_FrontBypass:
+            trackParam.frontBypassFlag = commandArg1 != 0;
+            break;
+        case MmlCommand::Mml_Pan:
+            trackParam.pan.SetTarget(commandArg1 - PanCenter, commandArg2);
+            break;
+        case MmlCommand::Mml_Volume:
+            trackParam.volume.SetTarget(commandArg1, commandArg2);
+            break;
+        case MmlCommand::Mml_MainVolume:
+            playerParam.volume.SetTarget(commandArg1, commandArg2);
+            break;
+        case MmlCommand::Mml_Transpose:
+            trackParam.transpose = commandArg1;
+            break;
+        case MmlCommand::Mml_PitchBend:
+            trackParam.pitchBend.SetTarget(commandArg1, commandArg2);
+            break;
+        case MmlCommand::Mml_BendRange:
+            trackParam.bendRange = commandArg1;
+            break;
+        case MmlCommand::Mml_Prio:
+            trackParam.priority = commandArg1;
+            break;
+        case MmlCommand::Mml_NoteWait:
+            trackParam.noteWaitFlag = commandArg1 != 0;
+            break;
+        case MmlCommand::Mml_Tie:
+            trackParam.tieFlag = commandArg1 != 0;
+            track->ReleaseAllChannel(-1);
+            track->FreeAllChannel();
+            break;
+        case MmlCommand::Mml_Porta:
+            trackParam.portaKey = trackParam.transpose + static_cast<uint8_t>(commandArg1);
+            trackParam.portaFlag = true;
+            break;
+        case MmlCommand::Mml_ModDepth:
+            trackParam.lfoParam[0].depth = static_cast<uint8_t>(commandArg1) / 128.0f;
+            break;
+        case MmlCommand::Mml_ModSpeed:
+            trackParam.lfoParam[0].speed = static_cast<uint8_t>(commandArg1) * ModSpeedBase;
+            break;
+        case MmlCommand::Mml_ModType:
+            trackParam.lfoTarget[0] = commandArg1;
+            break;
+        case MmlCommand::Mml_ModRange:
+            trackParam.lfoParam[0].range = commandArg1;
+            break;
+        case MmlCommand::Mml_PortaSw:
+            trackParam.portaFlag = commandArg1 != 0;
+            break;
+        case MmlCommand::Mml_PortaTime:
+            trackParam.portaTime = commandArg1;
+            break;
+        case MmlCommand::Mml_Attack:
+            trackParam.attack = commandArg1;
+            break;
+        case MmlCommand::Mml_Decay:
+            trackParam.decay = commandArg1;
+            break;
+        case MmlCommand::Mml_Sustain:
+            trackParam.sustain = commandArg1;
+            break;
+        case MmlCommand::Mml_Release:
+            trackParam.release = commandArg1;
+            break;
+        case MmlCommand::Mml_LoopStart: {
+            if (trackParam.callStackDepth >= SequenceTrack::CallStackDepth)
+                break;
+
+            SequenceTrack::ParserTrackParam::CallStack* callStack{
+                &trackParam.callStack[trackParam.callStackDepth],
+            };
+            callStack->address = trackParam.currentAddr;
+            callStack->loopFlag = true;
+            callStack->loopCount = commandArg1;
+            ++trackParam.callStackDepth;
+            break;
+        }
+        case MmlCommand::Mml_Volume2:
+            trackParam.volume2.SetTarget(commandArg1, commandArg2);
+            break;
+        case MmlCommand::Mml_Printvar:
+            if (mPrintVarEnabledFlag) {
+                [[maybe_unused]] const volatile int16_t* const varPtr{
+                    GetVariablePtr(player, track, commandArg1),
+                };
+            }
+            break;
+        case MmlCommand::Mml_SurroundPan:
+            trackParam.surroundPan.SetTarget(commandArg1, commandArg2);
+            break;
+        case MmlCommand::Mml_LpfCutoff:
+            trackParam.lpfFreq = static_cast<float>(commandArg1 - 64) / 64.0f;
+            break;
+        case MmlCommand::Mml_FxsendA:
+            trackParam.fxSend[AuxBus_A] = commandArg1;
+            break;
+        case MmlCommand::Mml_FxsendB:
+            trackParam.fxSend[AuxBus_B] = commandArg1;
+            break;
+        case MmlCommand::Mml_Mainsend:
+            trackParam.mainSend = commandArg1;
+            break;
+        case MmlCommand::Mml_InitPan:
+            trackParam.initPan = commandArg1 - PanCenter;
+            break;
+        case MmlCommand::Mml_Mute:
+            track->SetMute(static_cast<SequenceMute>(commandArg1));
+            break;
+        case MmlCommand::Mml_FxsendC:
+            trackParam.fxSend[AuxBus_C] = commandArg1;
+            break;
+        case MmlCommand::Mml_Damper:
+            trackParam.damperFlag = static_cast<uint8_t>(commandArg1) >= 64;
+            break;
+        case MmlCommand::Mml_ModDelay:
+            trackParam.lfoParam[0].delay = commandArg1 * 5;
+            break;
+        case MmlCommand::Mml_Tempo:
+            playerParam.tempo = fnd::Clamp(commandArg1, TempoMin, TempoMax);
+            break;
+        case MmlCommand::Mml_SweepPitch:
+            trackParam.sweepPitch = commandArg1 / 64.0f;
+            break;
+        case MmlCommand::Mml_ModPeriod: {
+            int16_t arg{static_cast<int16_t>(commandArg1)};
+            trackParam.lfoParam[0].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            break;
+        }
+        case MmlCommand::Mml_EnvReset:
+            trackParam.attack = 0xff;
+            trackParam.decay = 0xff;
+            trackParam.sustain = 0xff;
+            trackParam.release = 0xff;
+            trackParam.envHold = 0xff;
+            break;
+        case MmlCommand::Mml_LoopEnd: {
+            if (trackParam.callStackDepth == 0)
+                break;
+
+            SequenceTrack::ParserTrackParam::CallStack* callStack{
+                &trackParam.callStack[trackParam.callStackDepth - 1],
+            };
+            if (!callStack->loopFlag)
+                break;
+
+            uint8_t loop_count{callStack->loopCount};
+
+            if (loop_count > 0) {
+                --loop_count;
+                if (loop_count == 0) {
+                    --trackParam.callStackDepth;
+                    break;
+                }
+            }
+
+            callStack->loopCount = loop_count;
+            trackParam.currentAddr = callStack->address;
+            break;
+        }
+        case MmlCommand::Mml_Ret: {
+            SequenceTrack::ParserTrackParam::CallStack* callStack{};
+            while (trackParam.callStackDepth > 0) {
+                --trackParam.callStackDepth;
+                if (!trackParam.callStack[trackParam.callStackDepth].loopFlag) {
+                    callStack = &trackParam.callStack[trackParam.callStackDepth];
+                    break;
+                }
+            }
+            if (callStack == nullptr)
+                break;
+
+            trackParam.currentAddr = callStack->address;
+            break;
+        }
+        default:
+            break;
+        }
+    } else if (command <= UINT16_MAX) {
+        uint32_t cmdex{command & 0xff};
+
+        volatile int16_t* varPtr{};
+        if (((cmdex & 0xf0) == 0x80) || ((cmdex & 0xf0) == 0x90)) {
+            varPtr = GetVariablePtr(player, track, commandArg1);
+            if (varPtr == nullptr)
+                return;
+        }
+
+        switch (cmdex) {
+        case MmlCommand::MmlEx_SetVar:
+            *varPtr = static_cast<int16_t>(commandArg2);
+            break;
+        case MmlCommand::MmlEx_AddVar:
+            *varPtr += static_cast<int16_t>(commandArg2);
+            break;
+        case MmlCommand::MmlEx_SubVar:
+            *varPtr -= static_cast<int16_t>(commandArg2);
+            break;
+        case MmlCommand::MmlEx_MulVar:
+            *varPtr *= static_cast<int16_t>(commandArg2);
+            break;
+        case MmlCommand::MmlEx_DivVar:
+            if (commandArg2 != 0)
+                *varPtr /= static_cast<int16_t>(commandArg2);
+            break;
+        case MmlCommand::MmlEx_ShiftVar:
+            if (commandArg2 >= 0)
+                *varPtr <<= commandArg2;
+            else
+                *varPtr >>= -commandArg2;
+            break;
+        case MmlCommand::MmlEx_RandVar: {
+            bool minus_flag{false};
+            int32_t rand;
+            if (commandArg2 < 0) {
+                minus_flag = true;
+                commandArg2 = static_cast<int16_t>(-commandArg2);
+            }
+
+            rand = Util::CalcRandom();
+            rand *= commandArg2 + 1;
+            rand >>= 16;
+            if (minus_flag)
+                rand = -rand;
+            *varPtr = static_cast<int16_t>(rand);
+            break;
+        }
+        case MmlCommand::MmlEx_AndVar:
+            *varPtr &= commandArg2;
+            break;
+        case MmlCommand::MmlEx_OrVar:
+            *varPtr |= commandArg2;
+            break;
+        case MmlCommand::MmlEx_XorVar:
+            *varPtr ^= commandArg2;
+            break;
+        case MmlCommand::MmlEx_NotVar:
+            *varPtr = ~static_cast<int16_t>(commandArg2);
+            break;
+        case MmlCommand::MmlEx_ModVar:
+            if (commandArg2 != 0)
+                *varPtr %= commandArg2;
+            break;
+        case MmlCommand::MmlEx_CmpVarEq:
+            trackParam.cmpFlag = *varPtr == commandArg2;
+            break;
+        case MmlCommand::MmlEx_CmpVarGe:
+            trackParam.cmpFlag = *varPtr >= commandArg2;
+            break;
+        case MmlCommand::MmlEx_CmpVarGt:
+            trackParam.cmpFlag = *varPtr > commandArg2;
+            break;
+        case MmlCommand::MmlEx_CmpVarLe:
+            trackParam.cmpFlag = *varPtr <= commandArg2;
+            break;
+        case MmlCommand::MmlEx_CmpVarLt:
+            trackParam.cmpFlag = *varPtr < commandArg2;
+            break;
+        case MmlCommand::MmlEx_CmpVarNe:
+            trackParam.cmpFlag = *varPtr != commandArg2;
+            break;
+        case MmlCommand::MmlEx_Mod2Curve:
+            trackParam.lfoParam[1].curve = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod2Phase:
+            trackParam.lfoParam[1].phase = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod2Depth:
+            trackParam.lfoParam[1].depth = static_cast<uint8_t>(commandArg1) / 128.0f;
+            break;
+        case MmlCommand::MmlEx_Mod2Speed:
+            trackParam.lfoParam[1].speed = static_cast<uint8_t>(commandArg1) * ModSpeedBase;
+            break;
+        case MmlCommand::MmlEx_Mod2Type:
+            trackParam.lfoTarget[1] = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod2Range:
+            trackParam.lfoParam[1].range = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod2Delay:
+            trackParam.lfoParam[1].delay = commandArg1 * 5;
+            break;
+        case MmlCommand::MmlEx_Mod2Period: {
+            int16_t arg{static_cast<int16_t>(commandArg1)};
+            trackParam.lfoParam[1].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            break;
+        }
+        case MmlCommand::MmlEx_Mod3Curve:
+            trackParam.lfoParam[2].curve = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod3Phase:
+            trackParam.lfoParam[2].phase = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod3Depth:
+            trackParam.lfoParam[2].depth = static_cast<uint8_t>(commandArg1) / 128.0f;
+            break;
+        case MmlCommand::MmlEx_Mod3Speed:
+            trackParam.lfoParam[2].speed = static_cast<uint8_t>(commandArg1) * ModSpeedBase;
+            break;
+        case MmlCommand::MmlEx_Mod3Type:
+            trackParam.lfoTarget[2] = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod3Range:
+            trackParam.lfoParam[2].range = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod3Delay:
+            trackParam.lfoParam[2].delay = commandArg1 * 5;
+            break;
+        case MmlCommand::MmlEx_Mod3Period: {
+            int16_t arg{static_cast<int16_t>(commandArg1)};
+            trackParam.lfoParam[2].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            break;
+        }
+        case MmlCommand::MmlEx_Mod4Curve:
+            trackParam.lfoParam[3].curve = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod4Phase:
+            trackParam.lfoParam[3].phase = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod4Depth:
+            trackParam.lfoParam[3].depth = static_cast<uint8_t>(commandArg1) / 128.0f;
+            break;
+        case MmlCommand::MmlEx_Mod4Speed:
+            trackParam.lfoParam[3].speed = static_cast<uint8_t>(commandArg1) * ModSpeedBase;
+            break;
+        case MmlCommand::MmlEx_Mod4Type:
+            trackParam.lfoTarget[3] = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod4Range:
+            trackParam.lfoParam[3].range = commandArg1;
+            break;
+        case MmlCommand::MmlEx_Mod4Delay:
+            trackParam.lfoParam[3].delay = commandArg1 * 5;
+            break;
+        case MmlCommand::MmlEx_Mod4Period: {
+            int16_t arg{static_cast<int16_t>(commandArg1)};
+            trackParam.lfoParam[3].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            break;
+        }
+        case MmlCommand::MmlEx_CallSeqUserProc:
+            player->CallSequenceUserprocCallback(commandArg1, track);
+            break;
+        }
+    }
+}
 
 int32_t MmlParser::ReadArg(const uint8_t** ptr, SequenceSoundPlayer* player, SequenceTrack* track,
                            SeqArgType argType) const {
