@@ -130,7 +130,6 @@ public:
         m_PriorityList.clear();
     }
 
-    // NON_MATCHING
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     Sound* Alloc(int32_t priority, int32_t ambientPriority)
 #else
@@ -140,13 +139,19 @@ public:
         int allocPriority{priority + ambientPriority};
         allocPriority = fnd::Clamp(allocPriority, PlayerPriorityMin, PlayerPriorityMax);
 
-        Sound* sound;
+        Sound* sound{};
 
-        if (!m_FreeList.empty()) {
-            sound = &m_FreeList.front();
-            m_FreeList.pop_front();
+        while (sound == nullptr) {
+            if (!m_FreeList.empty()) {
+                sound = &m_FreeList.front();
+                m_FreeList.pop_front();
+                continue;
+            }
 
-            while (m_FreeList.empty()) {
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+            while (m_FreeList.empty())
+#endif
+            {
                 Sound* lowPrioSound{GetLowestPrioritySound()};
                 if (lowPrioSound == nullptr)
                     return nullptr;
