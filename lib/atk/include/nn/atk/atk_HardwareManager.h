@@ -434,6 +434,24 @@ public:
     bool IsFinishedClearEffectFromFinalMix() const;
     bool IsFinishedClearEffectFromAdditionalSubMix() const;
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    bool AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer, size_t bufferSize,
+                      OutputDevice device, int32_t subMixIndex);
+    bool AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer, size_t bufferSize,
+                      OutputDevice device, int32_t subMixIndex);
+    bool AppendEffectToFinalMix(EffectAux* pEffect, void* buffer, size_t bufferSize);
+    bool AppendEffectToAdditionalSubMix(EffectAux* pEffect, void* buffer, size_t bufferSize);
+
+    void RemoveEffect(AuxBus bus, EffectBase* pEffect, OutputDevice device, int32_t subMixIndex);
+    void RemoveEffect(AuxBus bus, EffectAux* pEffect, OutputDevice device, int32_t subMixIndex);
+    void RemoveEffectFromFinalMix(EffectAux* pEffect);
+    void RemoveEffectFromAdditionalSubMix(EffectAux* pEffect);
+
+    void ClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex);
+    void ClearEffectFromFinalMix();
+    void ClearEffectFromAdditionalSubMix();
+#endif
+
     size_t GetUserCircularBufferSinkBufferSize() {
         if (!m_IsInitialized)
             return 0;
@@ -492,9 +510,7 @@ private:
     audio::AudioRendererParameter m_AudioRendererParameter;
     audio::DeviceSinkType m_Sink;
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];  // SMO: 0x708 = 1800, BTD5: 0x8f8 = 2296
-    MoveValue<float, int32_t>
-        m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];  // SMO: 0x740 = 1856,
-                                                                             // BTD5: 0x928 = 2344
+    MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];  // SMO: 0x740 = 1856, // BTD5: 0x928 = 2344
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     uint8_t _0[272];
 #endif

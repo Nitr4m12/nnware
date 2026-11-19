@@ -158,12 +158,13 @@ public:
     void SetTrackTvMainSend(uint32_t trackBitFlag, float send);
     void SetTrackTvFxSend(uint32_t trackBitFlag, AuxBus bus, float send);
 
-    void SetTrackDrcVolume(uint32_t, uint32_t, float);
-    void SetTrackChannelDrcMixParameter(uint32_t, uint32_t, uint32_t, const MixParameter&);
-    void SetTrackDrcPan(uint32_t, uint32_t, float);
-    void SetTrackDrcSurroundPan(uint32_t, uint32_t, float);
-    void SetTrackDrcMainSend(uint32_t, uint32_t, float);
-    void SetTrackDrcFxSend(uint32_t, uint32_t, AuxBus, float);
+    void SetTrackDrcVolume(uint32_t drcIndex, uint32_t trackBitFlag, float volume);
+    void SetTrackChannelDrcMixParameter(uint32_t drcIndex, uint32_t trackBitFlag, uint32_t srcChNo,
+                                        const MixParameter& param);
+    void SetTrackDrcPan(uint32_t drcIndex, uint32_t trackBitFlag, float pan);
+    void SetTrackDrcSurroundPan(uint32_t drcIndex, uint32_t trackBitFlag, float span);
+    void SetTrackDrcMainSend(uint32_t drcIndex, uint32_t trackBitFlag, float send);
+    void SetTrackDrcFxSend(uint32_t drcIndex, uint32_t trackBitFlag, AuxBus bus, float send);
 
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     bool ReadStreamDataInfo(StreamDataInfo* info) const;
@@ -297,9 +298,10 @@ private:
     void ApplyTvOutputParamForMultiChannel(OutputParam* outputParam, MultiVoice* pVoice,
                                            int32_t channelIndex, MixMode mixMode);
 #else
-    void ApplyTvOutputParamForMultiChannel(
-        const OutputParam& outputParam, const OutputAdditionalParam* const pOutputAdditionalParam,
-        MultiVoice* pVoice, int32_t channelIndex, MixMode mixMode);
+    void
+    ApplyTvOutputParamForMultiChannel(const OutputParam& outputParam,
+                                      const OutputAdditionalParam* const pOutputAdditionalParam,
+                                      MultiVoice* pVoice, int32_t channelIndex, MixMode mixMode);
 #endif
 
     void ApplyDrcOutputParamForMultiChannel(const OutputParam& outputParam, MultiVoice* pVoice,

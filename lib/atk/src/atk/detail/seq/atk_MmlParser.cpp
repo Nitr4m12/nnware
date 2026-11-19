@@ -428,7 +428,10 @@ void MmlParser::CommandProc(MmlSequenceTrack* track, uint32_t command, int32_t c
             break;
         case MmlCommand::Mml_ModPeriod: {
             int16_t arg{static_cast<int16_t>(commandArg1)};
-            trackParam.lfoParam[0].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            if (arg == 0)
+                trackParam.lfoParam[0].speed = 0.0f;
+            else
+                trackParam.lfoParam[0].speed = 100.0f / arg;
             break;
         }
         case MmlCommand::Mml_EnvReset:
@@ -586,7 +589,10 @@ void MmlParser::CommandProc(MmlSequenceTrack* track, uint32_t command, int32_t c
             break;
         case MmlCommand::MmlEx_Mod2Period: {
             int16_t arg{static_cast<int16_t>(commandArg1)};
-            trackParam.lfoParam[1].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            if (arg == 0)
+                trackParam.lfoParam[1].speed = 0.0f;
+            else
+                trackParam.lfoParam[1].speed = 100.0f / arg;
             break;
         }
         case MmlCommand::MmlEx_Mod3Curve:
@@ -612,7 +618,10 @@ void MmlParser::CommandProc(MmlSequenceTrack* track, uint32_t command, int32_t c
             break;
         case MmlCommand::MmlEx_Mod3Period: {
             int16_t arg{static_cast<int16_t>(commandArg1)};
-            trackParam.lfoParam[2].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            if (arg == 0)
+                trackParam.lfoParam[2].speed = 0.0f;
+            else
+                trackParam.lfoParam[2].speed = 100.0f / arg;
             break;
         }
         case MmlCommand::MmlEx_Mod4Curve:
@@ -638,7 +647,10 @@ void MmlParser::CommandProc(MmlSequenceTrack* track, uint32_t command, int32_t c
             break;
         case MmlCommand::MmlEx_Mod4Period: {
             int16_t arg{static_cast<int16_t>(commandArg1)};
-            trackParam.lfoParam[3].speed = arg != 0 ? 100.0f / arg : 0.0f;
+            if (arg == 0)
+                trackParam.lfoParam[3].speed = 0.0f;
+            else
+                trackParam.lfoParam[3].speed = 100.0f / arg;
             break;
         }
         case MmlCommand::MmlEx_CallSeqUserProc:
