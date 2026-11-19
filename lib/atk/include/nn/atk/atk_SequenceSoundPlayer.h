@@ -282,13 +282,13 @@ public:
     void SetTrackTvMainSend(uint32_t trackBitFlag, float send);
     void SetTrackTvFxSend(uint32_t trackBitFlag, AuxBus bus, float send);
 
-    void SetTrackDrcVolume(uint32_t, uint32_t, float volume);
-    void SetTrackChannelDrcMixParameter(uint32_t, uint32_t, uint32_t srcChNo,
+    void SetTrackDrcVolume(uint32_t drcIndex, uint32_t trackBitFlag, float volume);
+    void SetTrackChannelDrcMixParameter(uint32_t drcIndex, uint32_t trackBitFlag, uint32_t srcChNo,
                                         const MixParameter& param);
-    void SetTrackDrcPan(uint32_t, uint32_t, float pan);
-    void SetTrackDrcSurroundPan(uint32_t, uint32_t, float surroundPan);
-    void SetTrackDrcMainSend(uint32_t, uint32_t, float send);
-    void SetTrackDrcFxSend(uint32_t, uint32_t, AuxBus bus, float send);
+    void SetTrackDrcPan(uint32_t drcIndex, uint32_t trackBitFlag, float pan);
+    void SetTrackDrcSurroundPan(uint32_t drcIndex, uint32_t trackBitFlag, float surroundPan);
+    void SetTrackDrcMainSend(uint32_t drcIndex, uint32_t trackBitFlag, float send);
+    void SetTrackDrcFxSend(uint32_t drcIndex, uint32_t trackBitFlag, AuxBus bus, float send);
 
     int16_t GetLocalVariable(int32_t varNo) const;
     static int16_t GetGlobalVariable(int32_t varNo);

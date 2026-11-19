@@ -103,7 +103,7 @@ public:
         if (m_pTvAdditionalParam == nullptr)
             return;
 
-        if (!m_pTvAdditionalParam->IsBusMixVolumeUsed())
+        if (!m_pTvAdditionalParam->IsBusMixVolumeEnabled())
             return;
 
         m_pTvAdditionalParam->SetBusMixVolumeUsed(isUsed);
@@ -154,9 +154,6 @@ public:
             return;
 
         if (!m_pTvAdditionalParam->IsVolumeThroughModeEnabled())
-            return;
-
-        if (bus < 0)
             return;
 
         m_pTvAdditionalParam->GetVolumeThroughModePacketAddr()->TrySetVolumeThroughMode(

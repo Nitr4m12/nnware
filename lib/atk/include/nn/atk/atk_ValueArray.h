@@ -43,7 +43,7 @@ public:
     T GetValue(int index) const { return m_pValue[index]; }
 
     bool TrySetValue(int index, T value) {
-        if (index >= m_Count)
+        if (index < 0 || index >= m_Count)
             return false;
 
         m_pValue[index] = value;
