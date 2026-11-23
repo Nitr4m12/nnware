@@ -108,7 +108,7 @@ size_t FileStreamImpl::GetSize() const {
     if (result.IsSuccess())
         return fileSize & 0xffffffff;
 
-    diag::detail::AbortImpl("", "", "", 0);
+    NN_ABORT;
 }
 
 int FileStreamImpl::GetIoBufferAlignment() const {
