@@ -486,7 +486,7 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
         return result;
     }
 
-    diag::detail::AbortImpl("", "", "", 0);
+    NN_ABORT;
 }
 
 void SoundSystem::detail_InitializeDriverCommandManager(const SoundSystemParam& param,

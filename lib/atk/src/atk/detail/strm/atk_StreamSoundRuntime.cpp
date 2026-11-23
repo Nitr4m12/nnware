@@ -249,7 +249,6 @@ StreamSound* StreamSoundRuntime::AllocSound(SoundArchive::ItemId soundId, int32_
 }
 #endif
 
-// NON_MATCHING on versions lower than 4.0.0
 SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
     const SoundArchive* pSoundArchive, const SoundDataManager* pSoundDataManager,
     SoundArchive::ItemId soundId, StreamSound* sound, const SoundArchive::SoundInfo* commonInfo,
@@ -334,7 +333,6 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
             if (startInfoReader.GetStrmInfo()->pStreamBufferPool == nullptr) {
                 arg.pBufferPool = &m_StreamBufferPool;
             }
-
         } else {
             arg.pBufferPool = &m_StreamBufferPool;
         }
@@ -419,28 +417,28 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
             if (externalStrmInfo != nullptr)
                 externalPathEnable = externalStrmInfo->externalPath != nullptr;
 
+            if (!externalPathEnable && externalStrmInfo != nullptr &&
+                externalStrmInfo->pExternalData != nullptr) {
+                arg.pExternalData = externalStrmInfo->pExternalData;
+                arg.externalDataSize = externalStrmInfo->externalDataSize;
+            }
+
             if (externalPathEnable) {
                 util::Strlcpy(arg.filePath, externalStrmInfo->externalPath, FilePathMax);
-            } else {
-                if (externalStrmInfo != nullptr && externalStrmInfo->pExternalData != nullptr) {
-                    arg.pExternalData = externalStrmInfo->pExternalData;
-                    arg.externalDataSize = externalStrmInfo->externalDataSize;
-                }
+            } else if (m_pSoundArchiveFilesHook == nullptr ||
+                       !m_pSoundArchiveFilesHook->GetIsEnable()) {
+                SoundArchive::FileInfo fileInfo;
+                if (!pSoundArchive->detail_ReadFileInfo(commonInfo->fileId, &fileInfo))
+                    return SoundStartable::StartResult::ResultCode_ErrorInvalidStreamFileId;
 
-                if (m_pSoundArchiveFilesHook == nullptr || !m_pSoundArchiveFilesHook->GetIsEnable()) {
-                    SoundArchive::FileInfo fileInfo;
-                    if (!pSoundArchive->detail_ReadFileInfo(commonInfo->fileId, &fileInfo))
-                        return SoundStartable::StartResult::ResultCode_ErrorInvalidStreamFileId;
+                if (fileInfo.externalFilePath == nullptr)
+                    return SoundStartable::StartResult::ResultCode_ErrorInvalidStreamFilePath;
 
-                    if (fileInfo.externalFilePath == nullptr)
-                        return SoundStartable::StartResult::ResultCode_ErrorInvalidStreamFilePath;
+                char buf[FilePathMax];
+                pSoundArchive->detail_GetExternalFileFullPath(fileInfo.externalFilePath, buf,
+                                                              sizeof(buf));
 
-                    char buf[FilePathMax];
-                    pSoundArchive->detail_GetExternalFileFullPath(fileInfo.externalFilePath, buf,
-                                                                  sizeof(buf));
-
-                    util::Strlcpy(arg.filePath, buf, sizeof(buf));
-                }
+                util::Strlcpy(arg.filePath, buf, sizeof(buf));
             }
         }
 

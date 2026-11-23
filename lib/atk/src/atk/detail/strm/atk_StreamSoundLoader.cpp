@@ -327,7 +327,7 @@ void StreamSoundLoader::StreamHeaderLoadTask::Execute([[maybe_unused]] TaskProfi
         }
 
         if (m_pLoader->m_IsStreamOpenFailureHalt)
-            NN_DETAIL_ASSERT;
+            NN_ABORT;
 
         m_pLoader->ForceFinish();
         return;
