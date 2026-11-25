@@ -512,7 +512,6 @@ const void* SoundArchiveLoader::LoadWaveArchiveTable(SoundArchive::ItemId warcId
     return buffer;
 }
 
-// NON_MATCHING: missing check for restSize in restSize > 0 loop
 size_t SoundArchiveLoader::ReadFile(SoundArchive::FileId fileId, void* buffer, size_t size,
                                     int offset, size_t loadBlockSize) {
     FileStreamHandle stream{m_pSoundArchive->detail_OpenFileStream(
@@ -542,9 +541,12 @@ size_t SoundArchiveLoader::ReadFile(SoundArchive::FileId fileId, void* buffer, s
             if (result.IsFailed())
                 return 0;
 
-            restSize -= readByte;
-            if (restSize + readByte > readByte)
+            if (restSize > readByte) {
+                restSize -= readByte;
                 ptr += readByte;
+            } else {
+                restSize = 0;
+            }
         }
     }
 
