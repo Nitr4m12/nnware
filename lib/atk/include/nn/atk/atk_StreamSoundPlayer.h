@@ -176,7 +176,7 @@ public:
         if (!IsActive())
             return -1;
 
-        return m_PlayingBlockLoopCounter;
+        return m_LoopCounter;
     }
 
     position_t GetPlaySamplePosition(bool isOriginalSamplePosition) const;
@@ -336,8 +336,10 @@ private:
     position_t GetOriginalPlaySamplePosition(position_t playSamplePosition,
                                              const StreamDataInfoDetail& streamDataInfo) const;
 
-    int GetOriginalLoopCount(position_t playSamplePosition,
-                             const StreamDataInfoDetail& streamDataInfo) const;
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
+    int32_t GetOriginalLoopCount(position_t playSamplePosition,
+                                 const StreamDataInfoDetail& streamDataInfo) const;
+#endif
 
     position_t GetStartOffsetSamples(const StreamDataInfoDetail& streamDataInfo);
 
@@ -392,11 +394,11 @@ private:
     bool m_IsStoppedByLoadingDelay;
     bool m_IsRegisterPlayerCallback{false};
     bool m_UseDelayCount;
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     uint8_t m_Padding1[2];
-#endif
     int m_LoopCounter;
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
     int m_PlayingBlockLoopCounter;
+#endif
     int m_PrepareCounter;
     StreamSoundLoaderManager* m_pLoaderManager{};
     StreamSoundLoader* m_pLoader{};
