@@ -35,10 +35,12 @@ void StreamSoundPlayer::Initialize(OutputReceiver* pOutputReceiver)
     BasicSoundPlayer::Initialize();
 #else
     BasicSoundPlayer::Initialize(pOutputReceiver);
-    m_LoopCounter = 0;
 #endif
+    m_LoopCounter = 0;
 
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
     m_PlayingBlockLoopCounter = 0;
+#endif
     m_PrefetchOffset = 0;
     m_IsPrefetchRevisionCheckEnabled = false;
     m_PrefetchRevisionValue = 0;
@@ -958,7 +960,88 @@ void StreamSoundPlayer::Update() {
         m_ReportLoadingDelayFlag = false;
 }
 
-// TODO: void StreamSoundPlayer::UpdateBuffer()
+void StreamSoundPlayer::UpdateBuffer() {
+    if (!IsStarted())
+        return;
+
+    if (!m_Tracks[0].m_ActiveFlag)
+        return;
+
+    if (m_IsPreparedPrefetch && !m_IsPrepared)
+        return;
+
+    if (CheckDiskDriveError()) {
+        m_LoadWaitFlag = true;
+        UpdatePauseStatus();
+    }
+
+    while (true) {
+        bool isAllDone{true};
+        for (int ch{0}; ch < m_ChannelCount; ++ch) {
+            if (m_Channels[ch].m_WaveBuffer[m_PlayingBufferBlockIndex].status !=
+                WaveBuffer::Status_Done) {
+                isAllDone = false;
+                break;
+            }
+        }
+
+        if (!isAllDone)
+            break;
+
+        for (int ch{0}; ch < m_ChannelCount; ++ch)
+            m_Channels[ch].m_WaveBuffer[m_PlayingBufferBlockIndex].Initialize();
+
+        const WaveBufferInfo* waveBufferInfo{&m_WaveBufferInfo[m_PlayingBufferBlockIndex]};
+        m_LoopCounter += waveBufferInfo->loopCount;
+        UpdateLoadingBlockIndex();
+        m_LastPlayFinishBufferBlockIndex = m_PlayingBufferBlockIndex;
+        ++m_PlayingBufferBlockIndex;
+        if (m_PlayingBufferBlockIndex >= m_BufferBlockCount)
+            m_PlayingBufferBlockIndex = 0;
+    }
+
+    if (!m_LoadWaitFlag && IsLoadingDelayState()) {
+        m_ReportLoadingDelayFlag = true;
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+        m_IsStoppedByLoadingDelay = true;
+#endif
+        m_LoadWaitFlag = true;
+        UpdatePauseStatus();
+    }
+
+    position_t playSamplePosition{0};
+    if (IsLoadingDelayState() || (IsBufferEmpty() && m_LoadFinishFlag)) {
+        int32_t previousBufferBlockIndex{static_cast<int32_t>(m_PlayingBufferBlockIndex) - 1};
+        if (previousBufferBlockIndex < 0)
+            previousBufferBlockIndex = m_BufferBlockCount - 1;
+
+        playSamplePosition += m_WaveBufferInfo[previousBufferBlockIndex].sampleBegin;
+        playSamplePosition += m_WaveBufferInfo[previousBufferBlockIndex].sampleLength;
+    } else {
+        MultiVoice* pMultiVoice{m_Channels[0].m_pVoice};
+        if (pMultiVoice != nullptr)
+            playSamplePosition += pMultiVoice->GetCurrentPlayingSample();
+
+        playSamplePosition += m_WaveBufferInfo[m_PlayingBufferBlockIndex].sampleBegin;
+    }
+
+    m_PlaySamplePosition = playSamplePosition;
+
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
+    int32_t loopCount{0};
+#endif
+    if (m_StreamDataInfo.loopFlag) {
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
+        loopCount = GetOriginalLoopCount(m_PlaySamplePosition, m_StreamDataInfo);
+#endif
+        playSamplePosition = GetOriginalPlaySamplePosition(m_PlaySamplePosition, m_StreamDataInfo);
+    }
+
+    m_OriginalPlaySamplePosition = playSamplePosition;
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
+    m_PlayingBlockLoopCounter = loopCount;
+#endif
+}
 
 void StreamSoundPlayer::UpdateVoiceParams(StreamTrack* track) {
     if (!track->m_ActiveFlag)
@@ -1197,18 +1280,32 @@ StreamSoundPlayer::GetOriginalPlaySamplePosition(position_t playSamplePosition,
     position_t loopRegionSize{streamDataInfo.originalLoopEnd - streamDataInfo.originalLoopStart};
 
     if (loopRegionSize < LoopRegionSizeMin) {
-        playSamplePosition =
-            streamDataInfo.originalLoopStart +
-            (playSamplePosition - streamDataInfo.originalLoopStart) % loopRegionSize;
-
+        playSamplePosition -= streamDataInfo.originalLoopStart;
+        playSamplePosition %= loopRegionSize;
+        playSamplePosition += streamDataInfo.originalLoopStart;
     } else {
-        playSamplePosition += streamDataInfo.originalLoopStart - streamDataInfo.originalLoopEnd;
+        playSamplePosition -= streamDataInfo.originalLoopEnd;
+        playSamplePosition += streamDataInfo.originalLoopStart;
     }
 
     return playSamplePosition;
 }
 
-// TODO: int StreamSoundPlayer::GetOriginalLoopCount
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
+int32_t StreamSoundPlayer::GetOriginalLoopCount(position_t playSamplePosition,
+                                                const StreamDataInfoDetail& streamDataInfo) const {
+    if (playSamplePosition <= streamDataInfo.originalLoopEnd)
+        return 0;
+
+    position_t loopRegionSize{streamDataInfo.originalLoopEnd - streamDataInfo.originalLoopStart};
+    if (loopRegionSize < LoopRegionSizeMin) {
+        playSamplePosition -= streamDataInfo.originalLoopStart;
+        return playSamplePosition / loopRegionSize;
+    }
+
+    return 1;
+}
+#endif
 
 bool StreamSoundPlayer::IsValidStartOffset(const StreamDataInfoDetail& streamDataInfo) {
     if (!streamDataInfo.loopFlag) {
