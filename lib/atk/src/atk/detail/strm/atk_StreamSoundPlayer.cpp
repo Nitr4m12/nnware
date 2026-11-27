@@ -265,7 +265,9 @@ void StreamSoundPlayer::SetPrepareBaseArg(const PrepareBaseArg& baseArg) {
     m_pLoader->SetStreamSoundPlayer(this);
     m_pLoader->SetStreamDataInfo(&m_StreamDataInfo);
     m_pLoader->SetFileType(static_cast<StreamFileType>(m_FileType));
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_pLoader->SetDecodeMode(m_DecodeMode);
+#endif
 
     SetActiveFlag(true);
 }
@@ -996,7 +998,7 @@ void StreamSoundPlayer::UpdateBuffer() {
         UpdateLoadingBlockIndex();
         m_LastPlayFinishBufferBlockIndex = m_PlayingBufferBlockIndex;
         ++m_PlayingBufferBlockIndex;
-        if (m_PlayingBufferBlockIndex >= m_BufferBlockCount)
+        if (m_PlayingBufferBlockIndex >= static_cast<uint32_t>(m_BufferBlockCount))
             m_PlayingBufferBlockIndex = 0;
     }
 
@@ -1185,7 +1187,7 @@ void StreamSoundPlayer::ApplyTvOutputParamForMultiChannel(
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     float prevPan{outputParam->pan};
     MixParameter prevParameters[2];
-    for (int i{0}; i < WaveChannelMax; ++i) {
+    for (int i{0}; i < static_cast<int>(WaveChannelMax); ++i) {
         for (int j{0}; j < ChannelIndex_Count; ++j)
             prevParameters[i].ch[j] = outputParam->mixParameter[i].ch[j];
     }
@@ -1194,7 +1196,7 @@ void StreamSoundPlayer::ApplyTvOutputParamForMultiChannel(
     pVoice->SetTvParam(*outputParam);
 
     outputParam->pan = prevPan;
-    for (int i{0}; i < WaveChannelMax; ++i) {
+    for (int i{0}; i < static_cast<int>(WaveChannelMax); ++i) {
         for (int j{0}; j < ChannelIndex_Count; ++j)
             outputParam->mixParameter[i].ch[j] = prevParameters[i].ch[j];
     }

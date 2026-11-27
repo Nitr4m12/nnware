@@ -43,7 +43,7 @@ bool SoundHeap::Create(void* startAddress, size_t size, bool enableAutoMemoryPoo
             util::BytePtr(startAddress).AlignUp(audio::MemoryPoolType::AddressAlignment).Get(),
         };
         ptrdiff_t alignedSizeDistance{util::BytePtr(startAddress).Distance(alignedStartAddress)};
-        if (alignedSizeDistance > size)
+        if (static_cast<size_t>(alignedSizeDistance) > size)
             return false;
 
         frameHeapAddress = alignedStartAddress;

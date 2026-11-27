@@ -1120,10 +1120,7 @@ bool SoundArchivePlayer::IsSequenceSoundEdited(const char* soundName) const {
 }
 
 bool SoundArchivePlayer::IsStreamSoundEdited(const char* soundName) const {
-    if (soundName == nullptr)
-        return false;
-
-    return true;
+    return soundName != nullptr;
 }
 
 bool SoundArchivePlayer::IsWaveSoundEdited(const char* soundName) const {
@@ -1230,7 +1227,6 @@ Result SoundArchivePlayer::ReadWaveSoundDataInfo(WaveSoundDataInfo* pOutInfo,
     return ReadWaveSoundDataInfo(pOutInfo, waveSoundName, nullptr);
 }
 
-// NON_MATCHING: mismatched stack size
 Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo,
                                                    const SoundArchive* pSoundArchive,
                                                    SoundArchive::ItemId streamSoundId) const {
@@ -1260,8 +1256,9 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
         return result::detail::ErrorResultBase<209, 108>();
     }
 
+    // Aligned up to 32 bytes
     const size_t HeaderSize{sizeof(detail::StreamSoundFile::FileHeader) + 0x1c};
-    char headerBuffer[HeaderSize];
+    alignas(64) char headerBuffer[HeaderSize];
     size_t readSize{fileStream.Read(headerBuffer, HeaderSize, nullptr)};
     if (readSize != HeaderSize) {
         fileStream.Close();
@@ -1277,8 +1274,8 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
     fileStream.Seek(header->GetInfoBlockOffset(), detail::fnd::Stream::SeekOrigin_Begin);
 
     detail::StreamSoundFile::InfoBlock infoBlock;
-    readSize = fileStream.Read(&infoBlock, sizeof(detail::StreamSoundFile::InfoBlock), nullptr);
-    if (readSize != sizeof(detail::StreamSoundFile::InfoBlock)) {
+    readSize = fileStream.Read(&infoBlock, sizeof(infoBlock), nullptr);
+    if (readSize != sizeof(infoBlock)) {
         fileStream.Close();
         return result::detail::ErrorResultBase<209, 108>();
     }
@@ -1288,12 +1285,9 @@ Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo
                     detail::fnd::Stream::SeekOrigin_Begin);
 
     detail::StreamSoundFile::StreamSoundInfo strmInfo;
-    readSize =
-        fileStream.Read(&strmInfo, sizeof(detail::StreamSoundFile::StreamSoundInfo), nullptr);
-
+    readSize = fileStream.Read(&strmInfo, sizeof(strmInfo), nullptr);
     fileStream.Close();
-
-    if (readSize != sizeof(detail::StreamSoundFile::StreamSoundInfo))
+    if (readSize != sizeof(strmInfo))
         return result::detail::ErrorResultBase<209, 108>();
 
     pOutInfo->channelCount = strmInfo.channelCount;

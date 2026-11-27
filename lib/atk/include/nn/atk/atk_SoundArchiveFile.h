@@ -450,7 +450,7 @@ public:
         uint32_t GetFileSize() const { return toFileImageFromFileBlockBody.size; }
 
         uint32_t GetOffsetFromFileBlockHead() const {
-            if (toFileImageFromFileBlockBody.offset == InvalidOffset)
+            if (toFileImageFromFileBlockBody.offset == static_cast<int32_t>(InvalidOffset))
                 return InvalidOffset;
 
             return toFileImageFromFileBlockBody.offset + 8;

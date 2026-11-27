@@ -453,7 +453,7 @@ struct OutputBusMixVolume {
     float volume[WaveChannelMax][OutputMix::ChannelCountMax];
 
     void Initialize() {
-        for (int i{0}; i < WaveChannelMax; ++i) {
+        for (int i{0}; i < static_cast<int32_t>(WaveChannelMax); ++i) {
             for (int j{0}; j < OutputMix::ChannelCountMax; ++j)
                 volume[i][j] = 1.0f;
         }

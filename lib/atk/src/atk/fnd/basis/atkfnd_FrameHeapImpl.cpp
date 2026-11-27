@@ -11,7 +11,7 @@ FrameHeapImpl* FrameHeapImpl::Create(void* startAddress, size_t size, uint16_t o
     startAddress = RoundUp(startAddress, HeapBase::DefaultAlignment);
 
     if (startAddress <= endAddress &&
-        GetOffsetFromPtr(startAddress, endAddress) >= sizeof(FrameHeapImpl)) {
+        static_cast<size_t>(GetOffsetFromPtr(startAddress, endAddress)) >= sizeof(FrameHeapImpl)) {
         FrameHeapImpl* pHeap{new (startAddress) FrameHeapImpl};
         pHeap->Initialize(HeapBase::FrameHeapSignature,
                           AddOffsetToPtr(pHeap, sizeof(FrameHeapImpl)), endAddress, optFlag);

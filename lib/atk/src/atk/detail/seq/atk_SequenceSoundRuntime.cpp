@@ -254,7 +254,7 @@ SequenceSoundRuntime::PrepareImpl(const SoundArchiveManager::SnapShot& snapShot,
         SequenceSound::Resource res;
         res.seq = prepareContext.pSequenceSoundFile;
 
-        for (int i{0}; i < SeqBankMax; ++i) {
+        for (int i{0}; i < static_cast<int32_t>(SeqBankMax); ++i) {
             res.banks[i] = prepareContext.loadTargetBankInfos[i].address;
             res.warcs[i] = prepareContext.loadTargetWaveArchiveInfos[i].address;
             res.warcIsIndividuals[i] = prepareContext.isLoadIndividuals[i];
@@ -274,7 +274,7 @@ bool SequenceSoundRuntime::SetupSequenceSoundInfo(
         return false;
 
     if (pExternalSequenceSoundInfo != nullptr) {
-        for (int i{0}; i < static_cast<int>(SeqBankMax); ++i) {
+        for (int i{0}; i < static_cast<int32_t>(SeqBankMax); ++i) {
             if (pExternalSequenceSoundInfo->bankIds[i] != InvalidSoundId)
                 pOutInfo->bankIds[i] = pExternalSequenceSoundInfo->bankIds[i];
         }
@@ -483,7 +483,7 @@ void SequenceSoundRuntime::SetupBankFileAndWaveArchiveFileFromHook(
     if (soundLabel == nullptr)
         return;
 
-    for (int i{0}; i < SeqBankMax; ++i) {
+    for (int i{0}; i < static_cast<int32_t>(SeqBankMax); ++i) {
         bool isSeqHookDisabled{!m_pSoundArchiveFilesHook->GetIsEnable()};
         if (isSeqHookDisabled) {
             soundArchive.detail_GetParametersHook()->SetIsEnable(true);
