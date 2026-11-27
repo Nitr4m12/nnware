@@ -292,6 +292,7 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
             return SoundStartable::StartResult::ResultCode_ErrorUnknown;
         }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         switch (info.decodeMode) {
         case SoundArchive::DecodeMode_Default:
             arg.decodeMode = DecodeMode_Default;
@@ -305,8 +306,9 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
         default:
             return SoundStartable::StartResult::ResultCode_ErrorUnknown;
         }
+#endif
 
-        for (int i{0}; i < StreamTrackCount; ++i) {
+        for (int i{0}; i < static_cast<int>(StreamTrackCount); ++i) {
             arg.trackInfos.track[i].volume = info.trackInfo[i].volume;
             arg.trackInfos.track[i].pan = info.trackInfo[i].pan;
             arg.trackInfos.track[i].span = info.trackInfo[i].surroundPan;
@@ -321,7 +323,7 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
             arg.trackInfos.track[i].biquadValue = info.trackInfo[i].biquadValue;
             arg.trackInfos.track[i].channelCount = info.trackInfo[i].channelCount;
 
-            for (int j{0}; j < WaveChannelMax; ++j)
+            for (int j{0}; j < static_cast<int>(WaveChannelMax); ++j)
                 arg.trackInfos.track[i].channelIndex[j] = info.trackInfo[i].globalChannelIndex[j];
         }
 

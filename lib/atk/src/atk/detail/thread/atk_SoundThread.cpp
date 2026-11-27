@@ -90,8 +90,10 @@ void SoundThread::Destroy() {
 
     m_BlockingQueue.Jam(Message_Shutdown);
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     if (m_IsUserThreadRenderingEnabled)
         HardwareManager::GetInstance().ExecuteAudioRendererRendering();
+#endif
 
     m_Thread.WaitForExit();
     m_Thread.Release();
@@ -212,6 +214,7 @@ void SoundThread::UnregisterSoundThreadUpdateProfileReader(
     m_UpdateProfileReaderList.erase(m_UpdateProfileReaderList.iterator_to(profileReader));
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void SoundThread::RegisterSoundThreadInfoRecorder(ThreadInfoRecorder& recorder) {
     fnd::ScopedLock<fnd::CriticalSection> lock{m_LockRecordInfo};
 
@@ -223,6 +226,7 @@ void SoundThread::UnregisterSoundThreadInfoRecorder(ThreadInfoRecorder& recorder
 
     m_InfoRecorderList.erase(m_InfoRecorderList.iterator_to(recorder));
 }
+#endif
 
 void SoundThread::FrameProcess(UpdateType updateType) {
     m_CriticalSection.Lock();
@@ -405,7 +409,10 @@ void SoundThread::RecordPerformanceInfo(audio::PerformanceInfo& src, os::Tick be
             break;
         case audio::PerformanceEntryType_Sink: {
             const HardwareManager& hardwareManager{HardwareManager::GetInstance()};
-            if (!m_IsUserThreadRenderingEnabled &&
+            if (
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+                !m_IsUserThreadRenderingEnabled &&
+#endif
                 audio::GetSinkNodeId(&hardwareManager.GetDeviceSink()) == performanceEntry.id) {
                 dst.sinkProcess = time;
                 break;

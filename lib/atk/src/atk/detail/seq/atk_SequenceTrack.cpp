@@ -231,7 +231,8 @@ void SequenceTrack::UpdateChannelParam() {
 
     float volume;
     volume = m_ParserTrackParam.volume.GetValue() * m_ParserTrackParam.volume2.GetValue() *
-             m_pSequenceSoundPlayer->GetParserPlayerParam().volume.GetValue() / static_cast<float>(PauseReleaseValue * MuteReleaseValue * MaxEnvelopeValue);
+             m_pSequenceSoundPlayer->GetParserPlayerParam().volume.GetValue() /
+             static_cast<float>(PauseReleaseValue * MuteReleaseValue * MaxEnvelopeValue);
     volume = volume * volume * m_ExtVolume * m_pSequenceSoundPlayer->GetVolume();
 
     float pitch{(m_ParserTrackParam.pitchBend.GetValue() / 128.0f) * m_ParserTrackParam.bendRange};
@@ -251,7 +252,10 @@ void SequenceTrack::UpdateChannelParam() {
     if (m_ParserTrackParam.outputLine != -1)
         outputLine = m_ParserTrackParam.outputLine;
 
-    float panBase{fnd::Clamp(m_ParserTrackParam.pan.GetValue() / 63.0f, -1.0f, 1.0f) * m_PanRange * m_pSequenceSoundPlayer->GetPanRange()};
+    float panBase{
+        fnd::Clamp(m_ParserTrackParam.pan.GetValue() / 63.0f, -1.0f, 1.0f) * m_PanRange *
+            m_pSequenceSoundPlayer->GetPanRange(),
+    };
 
     float spanBase{fnd::Clamp(m_ParserTrackParam.surroundPan.GetValue() / 63.0f, 0.0f, 2.0f)};
 
@@ -265,7 +269,7 @@ void SequenceTrack::UpdateChannelParam() {
     {
         tvParam.volume *= m_TvParam.volume;
 
-        for (int i{0}; i < WaveChannelMax; ++i) {
+        for (int i{0}; i < static_cast<int>(WaveChannelMax); ++i) {
             for (int j{0}; j < ChannelIndex_Count; ++j)
                 tvParam.mixParameter[i].ch[j] *= m_TvParam.mixParameter[i].ch[j];
         }

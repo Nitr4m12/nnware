@@ -416,7 +416,7 @@ void MultiVoice::SetOutputParamImpl(const OutputParam& in, OutputParam& out) {
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     if (out.mixMode == MixMode_Mixparameter) {
 #endif
-        for (int i{0}; i < WaveChannelMax; ++i) {
+        for (int i{0}; i < static_cast<int>(WaveChannelMax); ++i) {
             for (int j{0}; j < ChannelIndex_Count; ++j) {
                 if (in.mixParameter[i].ch[j] != out.mixParameter[i].ch[j]) {
                     out.mixParameter[i].ch[j] = in.mixParameter[i].ch[j];
@@ -504,7 +504,7 @@ void MultiVoice::SetOutputBusMixVolumeImpl(const BusMixVolumePacket& in,
         const int MixBufferCount{
             m_pOutputReceiver->GetBusCount() * m_pOutputReceiver->GetChannelCount(),
         };
-        for (int i{0}; i < WaveChannelMax; ++i) {
+        for (int i{0}; i < static_cast<int>(WaveChannelMax); ++i) {
             for (int j{0}; j < MixBufferCount; ++j) {
                 if (busMixVolume.volume[i][j] != out.GetBusMixVolume(i, j)) {
                     out.SetBusMixVolume(i, j, busMixVolume.volume[i][j]);

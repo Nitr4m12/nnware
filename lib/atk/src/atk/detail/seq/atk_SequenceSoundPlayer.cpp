@@ -787,7 +787,7 @@ void SequenceSoundLoader::DataLoadTask::Execute([[maybe_unused]] TaskProfileLogg
     LoadItemInfo warcInfos[SeqBankMax];
     bool isLoadIndividuals[SeqBankMax]{};
 
-    for (int i{0}; i < SeqBankMax; ++i) {
+    for (int i{0}; static_cast<uint32_t>(i) < SeqBankMax; ++i) {
         if (m_Arg.loadInfoBanks[i].address == nullptr) {
             SoundArchive::ItemId bankId{m_Arg.loadInfoBanks[i].itemId};
             if (bankId != SoundArchive::InvalidId) {
@@ -830,7 +830,7 @@ void SequenceSoundLoader::DataLoadTask::Execute([[maybe_unused]] TaskProfileLogg
     }
 
     m_Data.seqFile = m_Arg.loadInfoSeq.address;
-    for (int i{0}; i < SeqBankMax; ++i) {
+    for (int i{0}; i < static_cast<int>(SeqBankMax); ++i) {
         m_Data.bankFiles[i] = m_Arg.loadInfoBanks[i].address;
         m_Data.warcFiles[i] = warcInfos[i].address;
         m_Data.warcIsIndividuals[i] = isLoadIndividuals[i];

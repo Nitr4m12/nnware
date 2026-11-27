@@ -1,4 +1,5 @@
 #pragma once
+#pragma clang diagnostic ignored "-Wignored-qualifiers"
 
 #include <cstddef>
 #include <cstdint>

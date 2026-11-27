@@ -85,7 +85,7 @@ public:
         bool isReleasePriorityFix{false};
 
         SequenceSoundInfo() {
-            for (int i{0}; i < SequenceBankMax; ++i)
+            for (int i{0}; i < static_cast<int32_t>(SequenceBankMax); ++i)
                 bankIds[i] = InvalidId;
         }
     };
@@ -106,7 +106,7 @@ public:
         int8_t globalChannelIndex[WaveChannelMax];
 
         StreamTrackInfo() {
-            for (int i{0}; i < WaveChannelMax; ++i)
+            for (int i{0}; i < static_cast<int32_t>(WaveChannelMax); ++i)
                 globalChannelIndex[i] = -1;
 
             for (int i{0}; i < AuxBus_Count; ++i)

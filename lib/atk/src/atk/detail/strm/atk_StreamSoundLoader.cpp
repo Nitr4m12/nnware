@@ -299,7 +299,7 @@ void StreamSoundLoader::Close() {
     m_FileLoader.Finalize();
 }
 
-void StreamSoundLoader::StreamCloseTask::Execute([[maybe_unused]] TaskProfileLogger &logger) {
+void StreamSoundLoader::StreamCloseTask::Execute([[maybe_unused]] TaskProfileLogger& logger) {
     m_pLoader->Close();
 }
 
@@ -616,7 +616,7 @@ void StreamSoundLoader::LoadData(void** bufferAddress, uint32_t bufferBlockIndex
     cmdmgr.FlushCommand(true, false);
 }
 
-// NON_MATCHING: the checks for startOffsetSamples and prefetchOffsetSamples seem to be wrong
+// NON_MATCHING: reason unknown
 bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, void** bufferAddress,
                                   uint32_t bufferBlockIndex, size_t startOffsetSamples,
                                   size_t prefetchOffsetSamples, TaskProfileLogger& logger) {
@@ -626,8 +626,9 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
     position_t startOffsetSamplesInFrame{0};
     bool updateAdpcmContext{false};
     int loopCount{0};
+    updateAdpcmContext = prefetchOffsetSamples & 1;
 
-    if (startOffsetSamples != 0 || prefetchOffsetSamples & 1) {
+    if (updateAdpcmContext || startOffsetSamples != 0 || prefetchOffsetSamples & 1) {
         if (!ApplyStartOffset(startOffsetSamples + prefetchOffsetSamples, &loopCount)) {
             loadDataParam.samples = 0;
             return true;
@@ -640,17 +641,19 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
     position_t destAddressOffset{0};
     position_t sampleBegin{m_RegionManager.GetCurrentRegion().current};
 
-    bool firstBlock{true};
+    bool firstBlock{false};
+    if (prefetchOffsetSamples & 1)
+        firstBlock = true;
+
     bool isFirstDataLoad{true};
 
     loadDataParam.isStartOffsetOfLastBlockApplied = false;
-
     while (totalBlockSamples < DataBlockSizeMarginSamples ||
            m_RegionManager.GetCurrentRegion().Rest() < DataBlockSizeMarginSamples) {
         BlockInfo blockInfo;
         CalculateBlockInfo(blockInfo);
 
-        if (prefetchOffsetSamples & 1) {
+        if (firstBlock) {
             startOffsetSamplesInFrame = blockInfo.GetStartOffsetInFrame();
             if (updateAdpcmContext && !LoadAdpcmContextForStartOffset())
                 return false;
@@ -674,10 +677,12 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
             if (MoveNextRegion(&loopCount))
                 UpdateLoadingDataBlockIndex();
 
-            if (startOffsetSamples != 0 || prefetchOffsetSamples & 1) {
-                if (isFirstDataLoad && totalBlockSamples < DataBlockSizeMarginSamples)
-                    loadDataParam.isStartOffsetOfLastBlockApplied = true;
-            }
+            if (startOffsetSamples == 0 && !(prefetchOffsetSamples & 1))
+                break;
+
+            if (isFirstDataLoad && totalBlockSamples < DataBlockSizeMarginSamples)
+                loadDataParam.isStartOffsetOfLastBlockApplied = true;
+
             break;
         }
 
@@ -747,9 +752,6 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
                                         size_t startOffsetSamples,
                                         [[maybe_unused]] size_t prefetchOffsetSamples,
                                         TaskProfileLogger& logger) {
-    // if (command == nullptr)
-    //     return false;
-
     const os::Tick beginTick{os::GetSystemTick()};
     LoadDataParam& loadDataParam{command->loadDataParam};
 

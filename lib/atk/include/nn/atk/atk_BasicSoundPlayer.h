@@ -85,9 +85,12 @@ public:
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     void SetTvAdditionalParamAddr(OutputAdditionalParam* pParam) { m_pTvAdditionalParam = pParam; }
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wignored-qualifiers"
     const OutputAdditionalParam* const GetTvAdditionalParamAddr() const {
         return m_pTvAdditionalParam;
     }
+#pragma clang diagnostic pop
 
     void SetTvAdditionalSend(int bus, float send) {
         if (m_pTvAdditionalParam == nullptr)

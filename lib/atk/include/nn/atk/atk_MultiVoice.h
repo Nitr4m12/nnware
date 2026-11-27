@@ -123,9 +123,12 @@ public:
                               const OutputBusMixVolume* pBusMixVolume,
                               const VolumeThroughModePacket* pVolumeThroughModePacket);
 
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wignored-qualifiers"
     const OutputAdditionalParam* const GetTvAdditionalParamAddr() const {
         return m_pTvAdditionalParam;
     }
+#pragma clang diagnostic pop
 #endif
 
     position_t GetCurrentPlayingSample() const;

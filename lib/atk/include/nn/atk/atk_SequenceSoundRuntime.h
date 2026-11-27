@@ -102,7 +102,7 @@ private:
             pSequenceSoundFile = nullptr;
             sequenceOffset = 0;
             allocateTrackFlags = 0;
-            for (int i{0}; i < SeqBankMax; ++i)
+            for (int i{0}; i < static_cast<int32_t>(SeqBankMax); ++i)
                 isLoadIndividuals[i] = false;
             canUsePlayerHeap = false;
             isRegisterDataLoadTaskNeeded = false;
