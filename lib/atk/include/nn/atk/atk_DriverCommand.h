@@ -104,7 +104,7 @@ enum DriverCommandId {
     DriverCommandId_SubMixUpdateMixVolume,
 #endif
     DriverCommandId_AuxBusVolume,
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     DriverCommandId_MainBusVolumeForAdditionalEffect,
     DriverCommandId_AuxBusVolumeForAdditionalEffect,
 #endif
@@ -398,17 +398,31 @@ static_assert(sizeof(DriverCommandStreamSoundPreparePrefetch) == 0x2f8);
 
 struct DriverCommandStreamSoundLoadHeader : Command {
     driver::StreamSoundPlayer* player;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool result;
+    AdpcmParam* adpcmParam[16];
+#else
     AdpcmParam* adpcmParam[16];
     bool result;
+#endif
     uint16_t assignNumber;
 };
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+static_assert(sizeof(DriverCommandStreamSoundLoadHeader) == 0xb0);
+#else
 static_assert(sizeof(DriverCommandStreamSoundLoadHeader) == 0xa8);
+#endif
 
 struct DriverCommandStreamSoundLoadData : Command {
     driver::StreamSoundPlayer* player;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool result;
+    LoadDataParam loadDataParam;
+#else
     LoadDataParam loadDataParam;
     bool result;
     uint16_t assignNumber;
+#endif
 };
 static_assert(sizeof(DriverCommandStreamSoundLoadData) == 0xc0);
 

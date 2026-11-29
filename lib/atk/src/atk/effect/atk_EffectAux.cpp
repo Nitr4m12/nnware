@@ -51,6 +51,9 @@ bool EffectAux::AddEffect(audio::AudioRendererConfig* pConfig,
     SplitEffectBuffer(&bufferSet, m_EffectBuffer, sendReturnBufferSize);
     m_AuxReadBuffer = static_cast<int32_t*>(bufferSet.readBuffer);
     {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        detail::driver::HardwareManager::UpdateAudioRendererScopedLock lock;
+#endif
         m_AudioRendererUpdateCountWhenAddedAux =
             detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
         nn::Result result;
@@ -95,6 +98,9 @@ bool EffectAux::AddEffect(audio::AudioRendererConfig* pConfig,
     SplitEffectBuffer(&bufferSet, m_EffectBuffer, sendReturnBufferSize);
     m_AuxReadBuffer = static_cast<int32_t*>(bufferSet.readBuffer);
     {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        detail::driver::HardwareManager::UpdateAudioRendererScopedLock lock;
+#endif
         m_AudioRendererUpdateCountWhenAddedAux =
             detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
         nn::Result result;
@@ -183,6 +189,10 @@ void EffectAux::RemoveEffect(audio::AudioRendererConfig* pConfig, audio::FinalMi
     if (!m_IsActive)
         return;
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    detail::driver::HardwareManager::UpdateAudioRendererScopedLock lock;
+#endif
+
     audio::RemoveAux(pConfig, &m_AuxType, pFinalMix);
 
     m_IsActive = false;
@@ -191,6 +201,10 @@ void EffectAux::RemoveEffect(audio::AudioRendererConfig* pConfig, audio::FinalMi
 void EffectAux::RemoveEffect(audio::AudioRendererConfig* pConfig, audio::SubMixType* pSubMix) {
     if (!m_IsActive)
         return;
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    detail::driver::HardwareManager::UpdateAudioRendererScopedLock lock;
+#endif
 
     audio::RemoveAux(pConfig, &m_AuxType, pSubMix);
 

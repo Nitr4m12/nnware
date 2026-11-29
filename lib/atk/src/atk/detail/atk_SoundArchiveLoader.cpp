@@ -1041,10 +1041,12 @@ bool SoundArchiveLoader::detail_LoadWaveArchiveByWaveSoundFile(const void* wsdFi
         waveIndex = info.waveIndex;
     }
 
+    // NOLINTBEGIN(readability-simplify-boolean-expr)
     if (!LoadWaveArchiveImpl(warcId, waveIndex, pAllocator, LoadFlag_Warc, 0))
         return false;
 
     return true;
+    // NOLINTEND(readability-simplify-boolean-expr)
 }
 
 }  // namespace nn::atk::detail

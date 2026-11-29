@@ -109,8 +109,10 @@ public:
 
 private:
     bool m_IsRegionInfoEnabled;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool m_IsRegionInitialized;
+#else
     bool m_IsRegionIndexCheckEnabled;
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     bool m_IsRegionInitialized;
     bool m_IsCurrentRegionNameEnabled;
 #endif

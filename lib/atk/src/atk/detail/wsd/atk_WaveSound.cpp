@@ -27,8 +27,8 @@ bool WaveSound::Initialize(OutputReceiver* pOutputReceiver)
     m_pTempSpecialHandle = nullptr;
     m_pWaveFile = nullptr;
     m_WaveType = WaveType_Invalid;
-    m_InitializeFlag = true;
     m_IsCalledPrepare = false;
+    m_InitializeFlag = true;
     m_ChannelCount = 0;
     return true;
 }
@@ -49,6 +49,10 @@ void WaveSound::Prepare(const void* wsdFile, const void* waveFile,
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandWaveSoundPrepare>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_WsdPrepare;
         command->player = &m_PlayerInstance;
         command->startInfo = startInfo;
@@ -78,6 +82,10 @@ void WaveSound::RegisterDataLoadTask(const driver::WaveSoundLoader::LoadInfo& lo
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandWaveSoundLoad>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_WsdLoad;
         command->player = &m_PlayerInstance;
         command->startInfo = startInfo;
@@ -97,6 +105,10 @@ void WaveSound::SetChannelPriority(int32_t priority) {
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandWaveSoundChannelPrio>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_WsdChannelPrio;
         command->player = &m_PlayerInstance;
         command->priority = uint8_t_prio;
@@ -111,6 +123,10 @@ void WaveSound::InitializeChannelParam(int32_t priority, bool isReleasePriorityF
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandWaveSoundChannelParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_WsdChannelParam;
         command->player = &m_PlayerInstance;
         command->priority = uint8_t_prio;

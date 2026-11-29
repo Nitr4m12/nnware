@@ -13,6 +13,7 @@ struct CurveLfoParam {
     uint8_t phase;
     uint8_t padding[1];
 
+    // NOLINTNEXTLINE(readability-enum-initial-value)
     enum CurveType {
         CurveType_Min,
 

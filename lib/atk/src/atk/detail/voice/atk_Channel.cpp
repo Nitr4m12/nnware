@@ -30,7 +30,7 @@ uint8_t GetNwInterpolationTypeFromHardwareManager() {
 
 }  // anonymous namespace
 
-const float Channel::SilenceVolumeMaxR{1.0f / Channel::SilenceVolumeMax};
+const float Channel::SilenceVolumeMaxR{1.0f / 255};
 
 Channel* Channel::AllocChannel(int voiceChannelCount, int priority, ChannelCallback callback,
                                void* callbackData) {
@@ -84,6 +84,7 @@ void Channel::VoiceCallbackFunc(MultiVoice* voice, MultiVoice::VoiceCallbackStat
         chStatus = ChannelCallbackStatus_Cancel;
         break;
 
+    // NOLINTNEXTLINE(bugprone-branch-clone)
     case MultiVoice::VoiceCallbackStatus_DropVoice:
         chStatus = ChannelCallbackStatus_Drop;
         break;

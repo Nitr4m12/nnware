@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nn/util/util_BinTypes.h>
+
 #include <nn/atk/atk_BankFile.h>
 
 namespace nn::atk::detail {
@@ -16,13 +18,14 @@ struct VelocityRegionInfo {
     uint8_t keyGroup;
     uint8_t interpolationType;
 
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject)
     VelocityRegionInfo() : adshrCurve(0, 0, 0, 0, 0) {}
 };
 static_assert(sizeof(VelocityRegionInfo) == 0x18);
 
 class BankFileReader {
 public:
-    static const uint32_t SignatureFile{0x4b4e4246};  // FBNK
+    static const uint32_t SignatureFile{util::MakeSignature('F', 'B', 'N', 'K')};
 
     BankFileReader();
     explicit BankFileReader(const void* bankFile);

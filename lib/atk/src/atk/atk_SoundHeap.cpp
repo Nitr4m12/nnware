@@ -89,6 +89,10 @@ void SoundHeap::DisposeCallbackFunc(void* mem, size_t size, [[maybe_unused]] voi
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     if (cmdmgr.IsAvailable()) {
         auto* command{cmdmgr.AllocCommand<detail::DriverCommandInvalidateData>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = detail::DriverCommandId_InvalidateData;
         command->mem = mem;
         command->size = size;

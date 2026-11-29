@@ -30,6 +30,7 @@ SequenceSoundPlayer::SequenceSoundPlayer() {
 }
 
 SequenceSoundPlayer::~SequenceSoundPlayer() {
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
     Finalize();
 }
 
@@ -45,31 +46,45 @@ void SequenceSoundPlayer::Initialize(OutputReceiver* pOutputReceiver)
     BasicSoundPlayer::Initialize(pOutputReceiver);
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     SetPauseFlag(false);
     m_ReleasePriorityFixFlag = false;
+#endif
 
     SetStartedFlag(false);
     SetActiveFlag(false);
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    SetPauseFlag(false);
+    m_ReleasePriorityFixFlag = false;
+#endif
 
     m_TickFraction = 0.0f;
     m_SkipTickCounter = 0;
     m_SkipTimeCounter = 0.0f;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_DelayCount = 0;
+#endif
 
     m_PanRange = 1.0f;
     m_TempoRatio = 1.0f;
 
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     m_DelayCount = 0;
+#endif
     m_TickCounter = 0;
 
     m_UpdateType = UpdateType_AudioFrame;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_SubMixIndex = 0;
+#endif
 
     m_SequenceUserprocCallback = nullptr;
     m_pSequenceUserprocCallbackArg = nullptr;
 
     m_ParserParam.tempo = DefaultTempo;
+    m_ParserParam.timebase = DefaultTimebase;
     m_ParserParam.volume.InitValue(127);
     m_ParserParam.priority = 64;
-    m_ParserParam.timebase = DefaultTimebase;
     m_ParserParam.callback = nullptr;
 
     for (int varNo{0}; varNo < PlayerVariableCount; ++varNo)
@@ -455,6 +470,9 @@ void SequenceSoundPlayer::Update() {
         arg.delayTime = m_StartInfo.delayTime;
         arg.delayCount = m_StartInfo.delayCount;
         arg.updateType = m_StartInfo.updateType;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        arg.subMixIndex = m_StartInfo.subMixIndex;
+#endif
 
         for (int i{0}; i < static_cast<int>(SeqBankMax); ++i) {
             arg.bankFiles[i] = data.bankFiles[i];
@@ -561,6 +579,9 @@ void SequenceSoundPlayer::PrepareForPlayerHeap(const PrepareArg& arg) {
     m_IsRegisterPlayerCallback = true;
 
     m_UpdateType = arg.updateType;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_SubMixIndex = arg.subMixIndex;
+#endif
 }
 
 void SequenceSoundPlayer::SkipTick() {
@@ -686,7 +707,12 @@ void SequenceSoundPlayer::RequestLoad(const StartInfo& info, const SequenceSound
     m_IsRegisterPlayerCallback = true;
 }
 
-os::Tick SequenceSoundPlayer::GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+os::Tick SequenceSoundPlayer::GetProcessTick(SoundProfile& profile)
+#else
+os::Tick SequenceSoundPlayer::GetProcessTick(const SoundProfile& profile)
+#endif
+{
     os::Tick totalTick{0};
     for (int trackIndex{0}; trackIndex < TrackCountPerPlayer; ++trackIndex) {
         SequenceTrack* pTrack{m_pTracks[trackIndex]};

@@ -17,13 +17,7 @@ public:
     ~StreamSoundPrefetchFileReader() override;
 
     void Initialize(const void* streamSoundPrefetchFile);
-    void Finalize() {
-        m_pHeader = nullptr;
-        m_pInfoBlockBody = nullptr;
-        m_pPrefetchDataBlockBody = nullptr;
-        m_RegionDataOffset = 0;
-        m_RegionInfoBytes = 0;
-    }
+    void Finalize();
 
     bool IsAvailable() const { return m_pHeader != nullptr; }
 
@@ -48,20 +42,8 @@ public:
         return m_pPrefetchDataBlockBody->GetPrefetchDataCount();
     }
 
-    uint32_t GetRegionDataOffset() const {
-        uint32_t result{0};
-
-        if (IsAvailable() && m_pHeader->HasRegionBlock()) {
-            result = m_pHeader->GetRegionBlockOffset() + sizeof(BinaryBlockHeader) +
-                     m_pInfoBlockBody->GetStreamSoundInfo()->regionDataOffset.offset;
-        }
-
-        return result;
-    }
-
-    uint16_t GetRegionInfoBytes() const {
-        return m_pInfoBlockBody->GetStreamSoundInfo()->regionInfoBytes;
-    }
+    uint32_t GetRegionDataOffset() const;
+    uint16_t GetRegionInfoBytes() const;
 
 private:
     const StreamSoundPrefetchFile::FileHeader* m_pHeader{};

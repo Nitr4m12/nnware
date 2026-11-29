@@ -120,6 +120,7 @@ public:
     Result ReadWaveSoundDataInfo(WaveSoundDataInfo* pOutInfo, const char* waveSoundName,
                                  const char* soundArchiveName) const;
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     Result ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo,
                                    SoundArchive::ItemId streamSoundId) const;
     Result ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo,
@@ -171,6 +172,7 @@ public:
                                          const char* const* pRegionName, int32_t infoCount,
                                          const SoundArchive* pSoundArchive, void* buffer,
                                          size_t bufferSize) const;
+#endif
 
     void DumpMemory() const;
 
@@ -216,7 +218,7 @@ public:
     }
 
     bool detail_SetupStreamBufferPool(void* buffer, size_t bufferSize,
-                                      detail::driver::StreamBufferPool* pool); // TODO
+                                      detail::driver::StreamBufferPool* pool);  // TODO
 
     void AddAddonSoundArchive(const char* name, const AddonSoundArchive* pSoundArchive,
                               const SoundDataManager* pSoundDataManager);
@@ -301,7 +303,9 @@ private:
     uint8_t m_Padding[1];
 #endif
 };
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+static_assert(sizeof(SoundArchivePlayer) == 0x2d8);
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(SoundArchivePlayer) == 0x2e0);
 #else
 static_assert(sizeof(SoundArchivePlayer) == 0x310);

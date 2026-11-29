@@ -120,6 +120,7 @@ public:
 };
 static_assert(sizeof(SequenceSoundLoader) == 0x4b0);
 
+// NOLINTNEXTLINE(misc-multiple-inheritance)
 class SequenceSoundPlayer : public BasicSoundPlayer,
                             public DisposeCallback,
                             public SoundThread::PlayerCallback {
@@ -320,7 +321,11 @@ public:
 
     virtual void ChannelCallback(Channel* channel);
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile);
+#else
     os::Tick GetProcessTick(const SoundProfile& profile);
+#endif
 
 protected:
     friend SequenceTrack;

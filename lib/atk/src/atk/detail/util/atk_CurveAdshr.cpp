@@ -37,7 +37,8 @@ void CurveAdshr::Reset(float initDecibel) {
 void CurveAdshr::Update(int msec) {
     switch (m_Status) {
     case Status_Attack:
-        for (; msec > 0; --msec) {
+        while (msec > 0) {
+            --msec;
             m_Value *= m_Attack;
 
             if (m_Value > -1.0f / 32.0f) {

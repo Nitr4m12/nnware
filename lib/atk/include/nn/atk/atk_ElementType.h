@@ -2,6 +2,7 @@
 
 namespace nn::atk::detail {
 
+// NOLINTNEXTLINE(readability-enum-initial-value)
 enum ElementType {
     ElementType_Category_Tables = 0x100,
     ElementType_Category_Parameters = 0x200,
@@ -139,7 +140,7 @@ enum ElementType {
 
     ElementType_AnimSoundFile_DataBlock = ElementType_Category_AnimSoundFile_Blocks,
 
-    ElementType_AnimSoundFile_EventInfo = ElementType_Category_AnimSoundFile_Items
+    ElementType_AnimSoundFile_EventInfo = ElementType_Category_AnimSoundFile_Items,
 };
 
 }  // namespace nn::atk::detail

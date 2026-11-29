@@ -16,7 +16,9 @@ size_t GetRequiredDriverCommandManagerMemSize(const nn::atk::SoundSystem::SoundS
     size_t result{0};
     result += param.soundThreadCommandBufferSize;
     result += param.taskThreadCommandBufferSize;
-    result += 0x1000;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    result += param.voiceCommandBufferSize * 2;
+#endif
 
     return result;
 }
@@ -51,7 +53,9 @@ static void SetupHardwareManagerParameter(
 #else
     pOutValue->SetCompatibleBusVolumeEnabled(parameter.enableCompatibleBusVolume);
 #endif
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     pOutValue->SetUserThreadRenderingEnabled(parameter.enableUserThreadRendering);
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     pOutValue->SetMemoryPoolAttachCheckEnabled(parameter.enableMemoryPoolAttachCheck);
 #endif
@@ -99,7 +103,7 @@ size_t GetRequiredSoundSystemMemSize(const nn::atk::SoundSystem::SoundSystemPara
 
     if (param.enableProfiler) {
         result += nn::atk::detail::driver::HardwareManager::GetInstance()
-                      .GetRequiredPerformanceFramesBufferSize(&hardwareManagerParameter) *
+                      .GetRequiredPerformanceFramesBufferSize(hardwareManagerParameter) *
                   3;
         result += 0x1040;
     } else {
@@ -144,6 +148,10 @@ GetRequiredSoundSystemMemSizeForMemoryPool(const nn::atk::SoundSystem::SoundSyst
     result +=
         nn::atk::detail::driver::HardwareManager::GetInstance().GetRequiredMemSizeForMemoryPool(
             param.voiceCountMax);
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    result += nn::atk::detail::LowLevelVoiceCommand::GetRequiredWaveBufferMemSize(
+        param.voiceCommandWaveBufferPacketCount);
+#endif
 
     return result;
 }
@@ -195,6 +203,7 @@ size_t SoundSystem::GetRequiredMemSize(const SoundSystemParam& param) {
 #endif
 
     result += GetRequiredDriverCommandManagerMemSize(param);
+    result += 0x1000;
 
     if (param.enableCircularBufferSink && param.enableCircularBufferSinkBufferManagement)
         result += GetRequiredMemSizeForCircularBufferSink(param);
@@ -252,15 +261,20 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
     uintptr_t ptrCircularBufferSink{bufferSet.circularBufferSinkMem};
 
     if (!g_IsInitializedDriverCommandManager) {
-        size_t workMemSizeForDriverCommandManager{
-            param.soundThreadCommandBufferSize + param.taskThreadCommandBufferSize,
-        };
+        size_t workMemSizeForDriverCommandManager{GetRequiredDriverCommandManagerMemSize(param)};
+
         size_t workMemSizeForDriverCommandManagerForMemoryPool{0};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        workMemSizeForDriverCommandManagerForMemoryPool =
+            detail::LowLevelVoiceCommand::GetRequiredWaveBufferMemSize(
+                param.voiceCommandWaveBufferPacketCount);
+#endif
 
         detail_InitializeDriverCommandManager(param, ptr, workMemSizeForDriverCommandManager,
                                               ptrMemoryPool,
                                               workMemSizeForDriverCommandManagerForMemoryPool);
         ptr += workMemSizeForDriverCommandManager;
+        ptrMemoryPool += workMemSizeForDriverCommandManagerForMemoryPool;
     }
 
     ptr = util::align_up(ptr, 4096);
@@ -291,15 +305,21 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
             if (param.enableCircularBufferSink) {
                 circularBufferSinkBuffer = reinterpret_cast<void*>(ptrCircularBufferSink);
                 circularBufferSinkBufferSize =
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                    detail::driver::HardwareManager::GetInstance()
+                        .GetRequiredCircularBufferSinkWithMemoryPoolBufferSize(
+                            hardwareManagerParameter);
+#else
                     detail::driver::HardwareManager::GetInstance()
                         .GetRequiredCircularBufferSinkBufferSize(hardwareManagerParameter);
+#endif
             }
 
             nn::Result hardwareManagerResult{
                 detail::driver::HardwareManager::GetInstance().Initialize(
                     workBuffer, workBufferSize, memoryPoolBuffer, memoryPoolBufferSize,
                     circularBufferSinkBuffer, circularBufferSinkBufferSize,
-                    &hardwareManagerParameter),
+                    hardwareManagerParameter),
             };
 
             if (pOutResult != nullptr)
@@ -307,6 +327,12 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
 
             if (hardwareManagerResult.IsFailure()) {
                 if (g_IsInitializedDriverCommandManager) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                    detail::LowLevelVoiceCommand::GetInstance().Finalize();
+                    detail::VoiceReplyCommand::GetInstance().Finalize();
+                    g_VoiceCommandBufferSize = 0;
+#endif
+
                     detail::DriverCommand::GetInstance().Finalize();
                     detail::DriverCommand::GetInstanceForTaskThread().Finalize();
                     g_SoundThreadCommandBufferSize = 0;
@@ -328,7 +354,7 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
                 performanceFrameBuffer = ptr;
                 performanceFrameBufferSize =
                     detail::driver::HardwareManager::GetInstance()
-                        .GetRequiredPerformanceFramesBufferSize(&hardwareManagerParameter);
+                        .GetRequiredPerformanceFramesBufferSize(hardwareManagerParameter);
                 ptr += performanceFrameBufferSize * 3;
             }
 
@@ -371,7 +397,9 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
         g_IsPreviousSdkVersionLowPassFilterCompatible = param.enableCompatibleLowPassFilter;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         g_IsUnusedEffectChannelMutingEnabled = param.enableUnusedEffectChannelMuting;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         g_IsUserThreadRenderingEnabled = param.enableUserThreadRendering;
+#endif
 #else
         g_IsUserThreadRenderingEnabled = param.enableUserThreadRendering;
         g_IsUnusedEffectChannelMutingEnabled = param.enableUnusedEffectChannelMuting;
@@ -470,10 +498,24 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
         g_IsTaskThreadEnabled = false;
     }
 
-#if NN_WARE_VER > +NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER > NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand::GetInstance().FlushCommand(false);
 #endif
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (g_IsSoundThreadEnabled) {
+        detail::driver::SoundThread::GetInstance().CreateSoundThread(
+            param.soundThreadPriority, g_SoundThreadStackPtr, g_SoundThreadStackSize,
+            param.soundThreadCoreNumber, attribute);
+    }
+
+    detail::CurveLfo::InitializeCurveTable();
+    result = true;
+    g_IsInitialized = true;
+
+    return result;
+
+#else
     if (g_IsSoundThreadEnabled) {
         detail::driver::SoundThread::GetInstance().CreateSoundThread(
             param.soundThreadPriority, g_SoundThreadStackPtr, g_SoundThreadStackSize,
@@ -485,6 +527,7 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
 
         return result;
     }
+#endif
 
     NN_ABORT;
 }
@@ -500,16 +543,33 @@ void SoundSystem::detail_InitializeDriverCommandManager(const SoundSystemParam& 
     uintptr_t ptr{workMem};
     uintptr_t soundThreadCommandBufferPtr{ptr};
     ptr += param.soundThreadCommandBufferSize;
+    uintptr_t taskThreadCommandBufferPtr{ptr};
+    ptr += param.taskThreadCommandBufferSize;
 
     detail::DriverCommand::GetInstance().Initialize(
         reinterpret_cast<void*>(soundThreadCommandBufferPtr), param.soundThreadCommandBufferSize);
 
-    uintptr_t taskThreadCommandBufferPtr{ptr};
     detail::DriverCommand::GetInstanceForTaskThread().Initialize(
         reinterpret_cast<void*>(taskThreadCommandBufferPtr), param.taskThreadCommandBufferSize);
 
     g_SoundThreadCommandBufferSize = param.soundThreadCommandBufferSize;
     g_TaskThreadCommandBufferSize = param.taskThreadCommandBufferSize;
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    uintptr_t lowLevelVoiceCommandBufferPtr{ptr};
+    ptr += param.voiceCommandBufferSize;
+    detail::LowLevelVoiceCommand::GetInstance().Initialize(
+        reinterpret_cast<void*>(lowLevelVoiceCommandBufferPtr), param.voiceCommandBufferSize,
+        reinterpret_cast<void*>(memoryPoolMem), memoryPoolMemSize,
+        param.voiceCommandWaveBufferPacketCount);
+
+    uintptr_t voiceReplyCommandBufferPtr{ptr};
+    detail::VoiceReplyCommand::GetInstance().Initialize(
+        reinterpret_cast<void*>(voiceReplyCommandBufferPtr), param.voiceCommandBufferSize);
+
+    g_VoiceCommandBufferSize = param.voiceCommandBufferSize;
+#endif
+
     g_IsInitializedDriverCommandManager = true;
 }
 
@@ -665,6 +725,12 @@ void SoundSystem::Finalize() {
     detail::driver::SoundThread::GetInstance().Finalize();
 
     if (g_IsInitializedDriverCommandManager) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        detail::LowLevelVoiceCommand::GetInstance().Finalize();
+        detail::VoiceReplyCommand::GetInstance().Finalize();
+        g_VoiceCommandBufferSize = 0;
+#endif
+
         detail::DriverCommand::GetInstance().Finalize();
         detail::DriverCommand::GetInstanceForTaskThread().Finalize();
         g_SoundThreadCommandBufferSize = 0;
@@ -715,11 +781,7 @@ int32_t SoundSystem::GetAudioRendererRenderingTimeLimit() {
 
 void SoundSystem::SetAudioRendererRenderingTimeLimit(int32_t limitPercent) {
     detail::driver::HardwareManager::GetInstance().SetAudioRendererRenderingTimeLimit(limitPercent);
-    // TODO: figure out this variable and scope. The function still matches without it, so it's not
-    // a priority
-    // {
-    //     const nn::Result& nnDetailAssertArgValue_arg1;
-    // }
+    NN_ABORT_IF_FAIL(nn::ResultSuccess());
 }
 
 void SoundSystem::AttachMemoryPool(audio::MemoryPoolType* pMemoryPool, void* address, size_t size) {
@@ -865,6 +927,10 @@ bool SoundSystem::AppendEffect(AuxBus bus, EffectBase* pEffect, void* effectBuff
     case EffectBase::SampleRate_48000: {
         detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
         auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffect>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return false;
+#endif
         command->id = detail::DriverCommandId_AppendEffect;
         command->bus = bus;
         command->effect = pEffect;
@@ -901,10 +967,14 @@ bool SoundSystem::AppendEffect(AuxBus bus, EffectAux* pEffect, void* effectBuffe
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectAux>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return false;
+#endif
     command->id = detail::DriverCommandId_AppendEffectAux;
     command->bus = bus;
-    command->effect = pEffect;
     command->effectBuffer = effectBuffer;
+    command->effect = pEffect;
     command->effectBufferSize = effectBufferSize;
     command->device = device;
     command->subMixIndex = subMixIndex;
@@ -924,6 +994,10 @@ bool SoundSystem::AppendEffectToFinalMix(EffectAux* pEffect, void* effectBuffer,
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectForMix>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return false;
+#endif
     command->id = detail::DriverCommandId_AppendEffectAuxToFinalMix;
     command->effect = pEffect;
     command->effectBuffer = effectBuffer;
@@ -942,6 +1016,10 @@ bool SoundSystem::AppendEffectToAdditionalSubMix(EffectAux* pEffect, void* effec
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectForMix>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return false;
+#endif
     command->id = detail::DriverCommandId_AppendEffectAuxToAdditionalSubMix;
     command->effect = pEffect;
     command->effectBuffer = effectBuffer;
@@ -972,6 +1050,10 @@ void SoundSystem::RemoveEffect(AuxBus bus, EffectBase* pEffect,
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffect>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_RemoveEffect;
     command->effect = pEffect;
     command->bus = bus;
@@ -1001,6 +1083,10 @@ void SoundSystem::RemoveEffect(AuxBus bus, EffectAux* pEffect, [[maybe_unused]] 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectAux>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_RemoveEffectAux;
     command->effect = pEffect;
     command->bus = bus;
@@ -1021,6 +1107,10 @@ void SoundSystem::RemoveEffectFromFinalMix(EffectAux* pEffect) {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectForMix>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_RemoveEffectAuxFromFinalMix;
     command->effect = pEffect;
 
@@ -1036,6 +1126,10 @@ void SoundSystem::RemoveEffectFromAdditionalSubMix(EffectAux* pEffect) {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectForMix>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_RemoveEffectAuxFromAdditionalSubMix;
     command->effect = pEffect;
 
@@ -1061,6 +1155,10 @@ void SoundSystem::ClearEffect(AuxBus bus, [[maybe_unused]] OutputDevice device,
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffect>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_ClearEffect;
     command->bus = bus;
     command->device = device;
@@ -1078,6 +1176,10 @@ void SoundSystem::ClearEffectFromFinalMix() {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectForMix>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_ClearEffectFromFinalMix;
 
     cmdmgr.PushCommand(command);
@@ -1092,6 +1194,10 @@ void SoundSystem::ClearEffectFromAdditionalSubMix() {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandEffectForMix>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_ClearEffectFromAdditionalSubMix;
 
     cmdmgr.PushCommand(command);
@@ -1153,6 +1259,10 @@ void SoundSystem::SetAuxBusVolume(AuxBus bus, float volume, TimeSpan fadeTimes,
 
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandAuxBusVolume>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = detail::DriverCommandId_AuxBusVolume;
     command->bus = bus;
     command->subMixIndex = subMixIndex;
@@ -1170,6 +1280,7 @@ float SoundSystem::GetAuxBusVolume(AuxBus bus, int32_t subMixIndex) {
     return detail::driver::HardwareManager::GetInstance().GetAuxBusVolume(bus, subMixIndex);
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void SoundSystem::SetMainBusChannelVolumeForAdditionalEffect(float volume, int32_t srcChannelIndex,
                                                              int32_t destChannelIndex) {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
@@ -1233,6 +1344,7 @@ void SoundSystem::SetAllBusChannelVolumeForAdditionalEffect(float volume, int32_
     SetMainBusChannelVolumeForAdditionalEffect(volume, srcChannelIndex, destChannelIndex);
     SetAllAuxBusChannelVolumeForAdditionalEffect(volume, srcChannelIndex, destChannelIndex);
 }
+#endif
 
 void SoundSystem::VoiceCommandProcess(UpdateType updateType, uint32_t frameCount) {
     if (!g_IsInitialized)
@@ -1270,7 +1382,7 @@ int32_t SoundSystem::GetDroppedLowLevelVoiceCount() {
 }
 
 void SoundSystem::RegisterSoundThreadUpdateProfileReader(
-    SoundThreadUpdateProfileReader profileReader) {
+    SoundThreadUpdateProfileReader& profileReader) {
     detail::driver::SoundThread::GetInstance().RegisterSoundThreadUpdateProfileReader(
         profileReader);
 }
@@ -1297,11 +1409,15 @@ size_t SoundSystem::ReadCircularBufferSink(void* pOutBuffer, size_t bufferSize) 
         return 0;
     }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    return detail::driver::HardwareManager::ReadUserCircularBufferSink(pOutBuffer, bufferSize);
+#else
     return detail::driver::HardwareManager::GetInstance().ReadUserCircularBufferSink(pOutBuffer,
                                                                                      bufferSize);
+#endif
 }
 
-// NON_MATCHING: reason unknown
+// NON_MATCHING on SMO specifically
 size_t SoundSystem::GetCircularBufferSinkBufferSize() {
     return detail::driver::HardwareManager::GetInstance().GetUserCircularBufferSinkBufferSize();
 }
@@ -1350,7 +1466,9 @@ void SoundSystem::SetupHardwareManagerParameterFromCurrentSetting(
     pOutValue->SetPreviousSdkVersionLowPassFilterCompatible(
         g_IsPreviousSdkVersionLowPassFilterCompatible);
     pOutValue->SetUnusedEffectChannelMutingEnabled(g_IsUnusedEffectChannelMutingEnabled);
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     pOutValue->SetUserThreadRenderingEnabled(g_IsUserThreadRenderingEnabled);
+#endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     pOutValue->SetSubMixParameter(g_IsStereoModeEnabled, g_IsEffectEnabled, g_IsSubMixEnabled,

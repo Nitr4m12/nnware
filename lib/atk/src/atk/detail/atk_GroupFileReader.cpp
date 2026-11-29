@@ -4,12 +4,12 @@ namespace nn::atk::detail {
 
 namespace {
 
-const uint32_t SignatureInfoBlockGroup{1330007625};    // INFO
-const uint32_t SignatureFileBlockGroup{1162627398};    // FILE
-const uint32_t SignatureInfoexBlockGroup{1481002569};  // INFX
+const uint32_t SignatureInfoBlockGroup{util::MakeSignature('I', 'N', 'F', 'O')};
+const uint32_t SignatureFileBlockGroup{util::MakeSignature('F', 'I', 'L', 'E')};
+const uint32_t SignatureInfoexBlockGroup{util::MakeSignature('I', 'N', 'F', 'X')};
 
-const uint32_t SupportedFileVersionGroup{0x10000};
-const uint32_t CurrentFileVersionGroup{0x10000};
+const uint32_t SupportedFileVersionGroup{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentFileVersionGroup{NN_MAKE_VER(1, 0, 0)};
 
 bool IsValidFileHeaderGroup(const void* groupFile) {
     const BinaryFileHeader* header{util::ConstBytePtr(groupFile).Get<BinaryFileHeader>()};

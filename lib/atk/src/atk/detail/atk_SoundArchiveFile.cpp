@@ -130,9 +130,7 @@ const char* SoundArchiveFile::StringBlockBody::GetString(SoundArchive::StringId 
     return table->GetString(static_cast<int>(stringId));
 }
 
-void SoundArchiveFile::StringBlockBody::DumpTree() const {
-    // TODO: Empty only in release builds
-}
+void SoundArchiveFile::StringBlockBody::DumpTree() const {}
 
 uint32_t SoundArchiveFile::StringBlockBody::GetItemIdImpl(Sections section, const char* str) const {
     const PatriciaTree* tree{GetPatriciaTree(section)};
@@ -142,6 +140,7 @@ uint32_t SoundArchiveFile::StringBlockBody::GetItemIdImpl(Sections section, cons
         return SoundArchive::InvalidId;
 
     const char* nodeDataStr{GetString(nodeData->stringId)};
+    // NOLINTNEXTLINE(clang-analyzer-unix.cstring.NullArg)
     if (std::strcmp(str, nodeDataStr) != 0)
         return SoundArchive::InvalidId;
 
@@ -708,6 +707,7 @@ SoundArchiveFile::FileLocationType SoundArchiveFile::FileInfo::GetFileLocationTy
     case ElementType_SoundArchiveFile_ExternalFileInfo:
         return FileLocationType_External;
 
+    // NOLINTNEXTLINE(bugprone-branch-clone)
     case 0:
         return FileLocationType_None;
 

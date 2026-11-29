@@ -12,6 +12,7 @@ class SoundStartable {
 public:
     class StartResult {
     public:
+        // NOLINTNEXTLINE(readability-enum-initial-value)
         enum ResultCode {
             ResultCode_Success,
             ResultCode_ErrorLowPriority,

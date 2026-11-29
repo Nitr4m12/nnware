@@ -2,13 +2,13 @@
 
 namespace nn::atk::detail {
 
-const uint32_t SignatureInfoBlockWav{0x4f464e49};  // INFO
-const uint32_t SignatureDataBlockWav{0x41544144};  // DATA
+const uint32_t SignatureInfoBlockWav{util::MakeSignature('I', 'N', 'F', 'O')};
+const uint32_t SignatureDataBlockWav{util::MakeSignature('D', 'A', 'T', 'A')};
 
-const uint32_t SupportedFileVersionWav{0x10000};
-const uint32_t CurrentFileVersionWav{0x10200};
+const uint32_t SupportedFileVersionWav{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentFileVersionWav{NN_MAKE_VER(1, 2, 0)};
 
-const uint32_t IncludeOriginalLoopVersionWav{0x10200};
+const uint32_t IncludeOriginalLoopVersionWav{NN_MAKE_VER(1, 2, 0)};
 
 namespace {
 
@@ -32,6 +32,7 @@ SampleFormat WaveFileReader::GetSampleFormat(uint8_t format) {
         return SampleFormat_PcmS8;
     case 1:
         return SampleFormat_PcmS16;
+    // NOLINTNEXTLINE(bugprone-branch-clone)
     case 2:
         return SampleFormat_DspAdpcm;
     default:
@@ -58,7 +59,10 @@ WaveFileReader::WaveFileReader(const void* waveFile, int8_t waveType) {
     case WaveType::WaveType_Dspadpcm:
         m_DspadpcmReader.Initialize(waveFile);
         break;
+    // NOLINTNEXTLINE(bugprone-branch-clone)
     case WaveType::WaveType_Invalid:
+        break;
+    default:
         break;
     }
 }
@@ -89,7 +93,7 @@ bool WaveFileReader::ReadWaveInfo(WaveInfo* info, const void* waveDataOffsetOrig
             info->originalLoopStartFrame = m_pInfoBlockBody->loopStartFrame;
 
         for (int i{0}; i < channelCount; ++i) {
-            if (i < 2) {
+            if (static_cast<uint32_t>(i) < WaveChannelMax) {
                 WaveInfo::ChannelParam& channelParam{info->channelParam[i]};
                 const WaveFile::ChannelInfo& channelInfo{m_pInfoBlockBody->GetChannelInfo(i)};
 
@@ -114,7 +118,10 @@ bool WaveFileReader::ReadWaveInfo(WaveInfo* info, const void* waveDataOffsetOrig
     case WaveType_Dspadpcm:
         m_DspadpcmReader.ReadWaveInfo(info);
         break;
+    // NOLINTNEXTLINE(bugprone-branch-clone)
     case WaveType_Invalid:
+        break;
+    default:
         break;
     }
 

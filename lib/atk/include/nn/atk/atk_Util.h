@@ -184,7 +184,8 @@ public:
             if (count == 0)
                 return false;
 
-            *value = (&bitFlag)[count];
+            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
+            *value = *util::ConstBytePtr(&bitFlag, count * sizeof(uint32_t)).Get<uint32_t>();
             return true;
         }
 
@@ -193,7 +194,8 @@ public:
             if (count == 0)
                 return false;
 
-            *value = reinterpret_cast<const float*>(&bitFlag)[count];
+            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
+            *value = *util::ConstBytePtr(&bitFlag, count * sizeof(float)).Get<float>();
             return true;
         }
 
@@ -211,10 +213,10 @@ public:
                 }
             }
 
-            if (ret)
-                return count;
+            if (!ret)
+                return 0;
 
-            return 0;
+            return count;
         }
     };
     static_assert(sizeof(BitFlag) == 0x4);
@@ -293,9 +295,7 @@ public:
     static int GetOutputReceiverMixBufferIndex(const OutputReceiver* pOutputReceiver, int bus,
                                                int channel);
 
-    static int GetAdditionalSendIndex(int bus) {
-        return bus - 4;
-    }
+    static int GetAdditionalSendIndex(int bus) { return bus - 4; }
 
     class WarningLogger : public Singleton<WarningLogger> {
     public:

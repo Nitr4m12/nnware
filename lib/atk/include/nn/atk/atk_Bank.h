@@ -9,6 +9,7 @@ namespace nn::atk::detail::driver {
 class Bank {
 public:
     Bank();
+    // NOLINTNEXTLINE(performance-trivially-destructible)
     ~Bank();
 
     Channel* NoteOn(const BankFileReader& bankReader, const WaveArchiveFileReader& warcReader,

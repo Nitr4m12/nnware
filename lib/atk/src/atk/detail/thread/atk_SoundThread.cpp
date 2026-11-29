@@ -6,6 +6,7 @@
 #include <nn/atk/atk_ChannelManager.h>
 #include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_MultiVoiceManager.h>
+#include <nn/atk/atk_VoiceCommand.h>
 #include <nn/atk/fnd/os/atkfnd_ScopedLock.h>
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
@@ -82,6 +83,10 @@ void SoundThread::Initialize(void* performanceFrameBuffer, size_t performanceFra
         m_pPerformanceFrameUpdateBuffer[i] = reinterpret_cast<void*>(ptr);
         ptr += bufferSize;
     }
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    VirtualVoiceManager::GetInstance().Initialize();
+#endif
 }
 
 void SoundThread::Destroy() {
@@ -117,12 +122,20 @@ void SoundThread::Finalize() {
 }
 
 void SoundThread::UpdateLowLevelVoices() {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    LowLevelVoiceCommand::GetInstance().ProcessCommand();
+#endif
     OutputMode outputMode{HardwareManager::GetInstance().GetOutputMode(OutputDevice_Main)};
     HardwareManager::GetInstance().GetLowLevelVoiceAllocator().UpdateAllVoiceState(outputMode);
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    VirtualVoiceManager::GetInstance().UpdateVoiceInfo();
+#endif
 }
 
 void SoundThread::ForceWakeup() {
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_BlockingQueue.TrySend(Message_ForceWakeup);
+#endif
 }
 
 void SoundThread::RegisterSoundFrameUserCallback(SoundFrameUserCallback callback, uintptr_t arg) {
@@ -418,8 +431,13 @@ void SoundThread::RecordPerformanceInfo(audio::PerformanceInfo& src, os::Tick be
                 break;
             }
 
-            if (hardwareManager.GetUserCircularBufferSinkState() !=
+            if (
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                hardwareManager.IsCircularBufferSinkEnabled() &&
+#else
+                hardwareManager.GetUserCircularBufferSinkState() !=
                     CircularBufferSinkState_Invalid &&
+#endif
                 audio::GetSinkNodeId(&hardwareManager.GetUserCircularBufferSink()) ==
                     performanceEntry.id) {
                 dst.circularBufferSinkProcess = time;
@@ -484,12 +502,14 @@ uint32_t SoundThread::Run([[maybe_unused]] void* param) {
         switch (msg) {
         case Message_Shutdown:
             return 0;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         case Message_ForceWakeup:
             while (DriverCommand::GetInstance().ProcessCommand()) {
             }
             while (DriverCommand::GetInstanceForTaskThread().ProcessCommand()) {
             }
             break;
+#endif
         default:
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
             m_pSoundThreadProfileFunc(&m_LastUpdateProfile._updateLowLevelVoiceProcess.begin);
@@ -499,12 +519,14 @@ uint32_t SoundThread::Run([[maybe_unused]] void* param) {
             m_pSoundThreadProfileFunc(&m_LastUpdateProfile._updateLowLevelVoiceProcess.end);
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
             m_pSoundThreadProfileFunc(&m_LastUpdateProfile._frameProcess.begin);
 #endif
             FrameProcess(UpdateType_AudioFrame);
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
             m_pSoundThreadProfileFunc(&m_LastUpdateProfile._frameProcess.end);
+#endif
 #endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)

@@ -4,11 +4,11 @@ namespace nn::atk::detail {
 
 namespace {
 
-const uint32_t SignatureDataBlockSeq{0x41544144};   // DATA
-const uint32_t SignatureLabelBlockSeq{0x4c42414c};  // LABL
+const uint32_t SignatureDataBlockSeq{util::MakeSignature('D', 'A', 'T', 'A')};
+const uint32_t SignatureLabelBlockSeq{util::MakeSignature('L', 'A', 'B', 'L')};
 
-const uint32_t SupportedFileVersionSeq{0x10000};
-const uint32_t CurrentFileVersionSeq{0x20000};
+const uint32_t SupportedFileVersionSeq{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentFileVersionSeq{NN_MAKE_VER(2, 0, 0)};
 
 bool IsValidFileHeaderSeq(const void* sequenceFile) {
     const BinaryFileHeader* header{util::ConstBytePtr(sequenceFile).Get<BinaryFileHeader>()};

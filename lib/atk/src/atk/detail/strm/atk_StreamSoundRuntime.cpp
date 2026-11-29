@@ -262,7 +262,7 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
     } else {
         if (!pSoundArchive->ReadStreamSoundInfo(&info, soundId))
             return SoundStartable::StartResult::ResultCode_ErrorInvalidSoundId;
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         info.decodeMode = SoundArchive::DecodeMode_Default;
 #endif
     }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nn/util.h>
+
 #include <nn/atk/atk_Adpcm.h>
 #include <nn/atk/atk_Config.h>
 
@@ -113,6 +115,7 @@ enum PanCurve {
     PanCurve_Invalid,
 };
 
+// NOLINTNEXTLINE(readability-enum-initial-value)
 enum SinglePlayType {
     SinglePlayType_None,
     SinglePlayType_PrioritizeOldest,
@@ -172,6 +175,7 @@ private:
 };
 static_assert(sizeof(AdshrCurve) == 0x5);
 
+// NOLINTNEXTLINE(readability-enum-initial-value)
 enum BiquadFilterType {
     BiquadFilterType_Inherit = -1,
 
@@ -373,6 +377,7 @@ enum UpdateType {
     UpdateType_GameFrame,
 };
 
+// NOLINTNEXTLINE(readability-enum-initial-value)
 enum PauseMode {
     PauseMode_Default = 0,
 
@@ -436,7 +441,7 @@ struct OutputParam {
     MixParameter mixParameter[WaveChannelMax];
     float pan;
     float span;
-    float send[DefaultBusCount];
+    float send[DefaultBusCount];  // Split into mainSend and fsSend[3] for lower versions
 
     void Initialize() {
         volume = 1.0f;
@@ -498,10 +503,7 @@ struct VoiceParam {
     uint16_t m_MonoFilterCutoff;
     uint8_t m_InterpolationType;
 
-    void Initialize() {
-        m_Volume = 1.0f;
-        m_Pitch = 1.0f;
-    }
+    void Initialize();
 };
 static_assert(sizeof(VoiceParam) == 0x78);
 

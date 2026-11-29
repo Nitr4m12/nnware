@@ -7,14 +7,16 @@ namespace nn::atk::detail {
 class StreamSoundFileReader {
 public:
     struct TrackInfo {
-        uint8_t volume;
-        uint8_t pan;
+        uint8_t volume{0};
+        uint8_t pan{0};
         uint8_t span;
         uint8_t flags;
-        uint8_t channelCount;
+        uint8_t channelCount{0};
+        // NOLINTNEXTLINE(modernize-use-default-member-init)
         uint8_t globalChannelIndex[WaveChannelMax];
 
-        TrackInfo() : volume{0}, pan{0}, channelCount{0}, globalChannelIndex() {}
+        // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject)
+        TrackInfo() : globalChannelIndex() {};
     };
 
     StreamSoundFileReader();
@@ -29,7 +31,11 @@ public:
     bool IsCrc32CheckAvailable() const;
     bool IsRegionIndexCheckAvailable() const;
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool IsValidFileHeader(const void* streamSoundFile) const;
+#else
     static bool IsValidFileHeader(const void* streamSoundFile);
+#endif
 
     bool ReadStreamSoundInfo(StreamSoundFile::StreamSoundInfo* strmInfo) const;
     bool ReadStreamTrackInfo(TrackInfo* pTrackInfo, int trackIndex) const;

@@ -61,10 +61,12 @@ bool OutputMixer::HasEffect(int32_t bus) const {
         return false;
 
     detail::fnd::ScopedLock<detail::fnd::CriticalSection> lock{m_EffectListLock};
+    // NOLINTBEGIN(readability-simplify-boolean-expr)
     if (m_pEffectList[bus].empty() && m_pEffectAuxList[bus].empty())
         return false;
 
     return true;
+    // NOLINTEND(readability-simplify-boolean-expr)
 }
 
 bool OutputMixer::AppendEffect(EffectBase* pEffect, int32_t bus, void* buffer, size_t bufferSize) {

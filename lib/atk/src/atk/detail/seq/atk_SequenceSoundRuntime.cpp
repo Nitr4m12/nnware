@@ -436,6 +436,7 @@ void SequenceSoundRuntime::SetupSequenceSoundPlayerStartInfo(
     case SoundStartable::StartInfo::StartOffsetType_Tick:
         startOffsetType = driver::SequenceSoundPlayer::StartOffsetType_Tick;
         break;
+    // NOLINTNEXTLINE(bugprone-branch-clone)
     case SoundStartable::StartInfo::StartOffsetType_Sample:
         startOffsetType = driver::SequenceSoundPlayer::StartOffsetType_Tick;
         startOffset = 0;

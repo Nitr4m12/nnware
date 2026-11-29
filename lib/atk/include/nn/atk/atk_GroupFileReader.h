@@ -2,6 +2,8 @@
 
 #include <nn/atk/atk_GroupFile.h>
 
+#include <nn/util/util_BinTypes.h>
+
 namespace nn::atk::detail {
 
 struct GroupItemLocationInfo {
@@ -12,7 +14,7 @@ static_assert(sizeof(GroupItemLocationInfo) == 0x10);
 
 class GroupFileReader {
 public:
-    static const uint32_t SignatureFile{0x50524746};  // FGRP
+    static const uint32_t SignatureFile{util::MakeSignature('F', 'G', 'R', 'P')};
 
     explicit GroupFileReader(const void* groupFile);
 

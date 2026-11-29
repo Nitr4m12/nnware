@@ -1,7 +1,5 @@
 #include <nn/atk/atk_FsSoundArchive.h>
 
-#include <new>
-
 #include <nn/util/util_StringUtil.h>
 
 #include <nn/atk/fnd/io/atkfnd_FileStreamProxy.h>
@@ -12,6 +10,7 @@ namespace nn::atk {
 FsSoundArchive::FsSoundArchive() = default;
 
 FsSoundArchive::~FsSoundArchive() {
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
     Close();
 }
 
@@ -54,6 +53,7 @@ bool FsSoundArchive::Open(const char* path) {
 }
 
 void FsSoundArchive::Close() {
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
     FileAccessBegin();
 
     if (m_IsOpened) {

@@ -45,6 +45,10 @@ void SequenceSound::Setup(driver::SequenceTrackAllocator* trackAllocator, uint32
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundSetup>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_SeqSetup;
         command->player = &m_PlayerInstance;
 
@@ -69,6 +73,10 @@ void SequenceSound::Prepare(const Resource& res,
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundPrepare>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_SeqPrepare;
         command->player = &m_PlayerInstance;
 
@@ -105,6 +113,10 @@ void SequenceSound::Skip(driver::SequenceSoundPlayer::StartOffsetType offsetType
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundSkip>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_SeqSkip;
         command->player = &m_PlayerInstance;
         command->offsetType = offsetType;
@@ -118,6 +130,10 @@ void SequenceSound::SetTempoRatio(float tempoRatio) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTempoRatio>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTempoRatio;
     command->player = &m_PlayerInstance;
     command->tempoRatio = tempoRatio;
@@ -129,6 +145,10 @@ void SequenceSound::SetChannelPriority(int32_t priority) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundChannelPrio>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqChannelPrio;
     command->player = &m_PlayerInstance;
     command->priority = static_cast<uint8_t>(priority);
@@ -145,6 +165,10 @@ void SequenceSound::SetTrackMute(uint32_t trackBitFlag, SequenceMute mute) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackMute>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackMute;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -157,6 +181,10 @@ void SequenceSound::SetTrackMute(uint32_t trackBitFlag, bool muteFlag) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackMute>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackMute;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -169,6 +197,10 @@ void SequenceSound::SetTrackSilence(uint32_t trackBitFlag, bool silenceFlag, int
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackSilence>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackSilence;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -182,6 +214,10 @@ void SequenceSound::SetTrackVolume(uint32_t trackBitFlag, float volume) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackVolume;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -194,6 +230,10 @@ void SequenceSound::SetTrackPitch(uint32_t trackBitFlag, float pitch) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackPitch;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -206,6 +246,10 @@ void SequenceSound::SetTrackMainOutVolume(uint32_t trackBitFlag, float volume) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackTvVolume;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -219,6 +263,10 @@ void SequenceSound::SetTrackChannelMixParameter(uint32_t trackBitFlag, uint32_t 
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackMixParameter>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackTvMixParameter;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -234,6 +282,10 @@ void SequenceSound::SetTrackPan(uint32_t trackBitFlag, float pan) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackTvPan;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -246,6 +298,10 @@ void SequenceSound::SetTrackSurroundPan(uint32_t trackBitFlag, float surroundPan
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackTvSpan;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -258,6 +314,10 @@ void SequenceSound::SetTrackMainSend(uint32_t trackBitFlag, float send) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackTvMainSend;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -270,6 +330,10 @@ void SequenceSound::SetTrackFxSend(uint32_t trackBitFlag, AuxBus bus, float send
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackTvFxSend;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -283,6 +347,10 @@ void SequenceSound::SetTrackLpfFreq(uint32_t trackBitFlag, float lpfFreq) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackLpf;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -295,6 +363,10 @@ void SequenceSound::SetTrackBiquadFilter(uint32_t trackBitFlag, int32_t type, fl
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackBiquad>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackBiquad;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -308,6 +380,10 @@ void SequenceSound::SetTrackBankIndex(uint32_t trackBitFlag, int32_t bankIndex) 
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackBankIndex>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackBankIndex;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -320,6 +396,10 @@ void SequenceSound::SetTrackTranspose(uint32_t trackBitFlag, int8_t transpose) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackTranspose>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackTranspose;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -332,6 +412,10 @@ void SequenceSound::SetTrackVelocityRange(uint32_t trackBitFlag, uint8_t velocit
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackVelocityRange>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackVelocityRange;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -344,6 +428,10 @@ void SequenceSound::SetTrackOutputLine(uint32_t trackBitFlag, uint32_t outputLin
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackOutputLine>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackOutputline;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -356,6 +444,10 @@ void SequenceSound::ResetTrackOutputLine(uint32_t trackBitFlag) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundTrackOutputLine>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqTrackOutputlineReset;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -395,6 +487,10 @@ void SequenceSound::WriteVariable(int32_t varNo, int16_t var) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundSetVar>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqSetVar;
     command->player = &m_PlayerInstance;
     command->varNo = varNo;
@@ -407,6 +503,10 @@ void SequenceSound::WriteGlobalVariable(int32_t varNo, int16_t var) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundSetVar>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqSetGvar;
     command->varNo = varNo;
     command->var = var;
@@ -418,6 +518,10 @@ void SequenceSound::WriteTrackVariable(int32_t trackNo, int32_t varNo, int16_t v
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundSetVar>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_SeqSetTvar;
     command->player = &m_PlayerInstance;
     command->trackNo = trackNo;
@@ -448,6 +552,10 @@ void SequenceSound::RegisterDataLoadTask(const driver::SequenceSoundLoader::Load
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandSequenceSoundLoad>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_SeqLoad;
         command->player = &m_PlayerInstance;
         command->startInfo = startInfo;

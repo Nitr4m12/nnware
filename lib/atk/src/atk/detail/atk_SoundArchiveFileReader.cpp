@@ -350,6 +350,7 @@ bool SoundArchiveFileReader::ReadStreamSoundInfo(SoundArchive::ItemId soundId,
         SoundArchive::StreamTrackInfo& tmp{info->trackInfo[i]};
         const SoundArchiveFile::StreamTrackInfo* pTrackInfo{GetStreamTrackInfo(i, *table)};
 
+        // NOLINTNEXTLINE(clang-analyzer-core.NullDereference)
         tmp.volume = pTrackInfo->volume;
         tmp.pan = pTrackInfo->pan;
         tmp.surroundPan = pTrackInfo->span;

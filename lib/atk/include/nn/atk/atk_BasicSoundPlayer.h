@@ -20,17 +20,7 @@ struct PlayerParamSet {
 
     PlayerParamSet() { Initialize(); }
 
-    void Initialize() {
-        volume = 1.0f;
-        pitch = 1.0f;
-        lpfFreq = 0.0f;
-        biquadValue = 0.0f;
-        biquadType = BiquadFilterType_Inherit;
-        panMode = PanMode_Dual;
-        panCurve = PanCurve_Sqrt;
-        outputLineFlag = 1;
-        tvParam.Initialize();
-    }
+    void Initialize();
 };
 static_assert(sizeof(PlayerParamSet) == 0x70);
 
@@ -87,6 +77,7 @@ public:
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wignored-qualifiers"
+    // NOLINTNEXTLINE(readability-const-return-type)
     const OutputAdditionalParam* const GetTvAdditionalParamAddr() const {
         return m_pTvAdditionalParam;
     }

@@ -85,6 +85,11 @@ bool Thread::Create(Handle& handle, [[maybe_unused]] int64_t& id, const RunArgs&
 }
 
 void Thread::Detach() {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (!m_IsTerminated)
+        return;
+#endif
+
     os::DestroyThread(&m_Handle);
 }
 

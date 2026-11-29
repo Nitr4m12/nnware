@@ -12,6 +12,7 @@ namespace nn::atk::detail::driver {
 
 class ChannelManager;
 
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 class Channel {
 public:
     enum LfoTarget {
@@ -177,7 +178,12 @@ public:
     }
 #endif
 
-    os::Tick GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile)
+#else
+    os::Tick GetProcessTick(const SoundProfile& profile)
+#endif
+    {
         return m_pVoice->GetProcessTick(profile);
     }
 

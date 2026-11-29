@@ -637,6 +637,7 @@ float Util::CalcPanRatio(float pan, const PanInfo& info, OutputMode mode) {
     else
         table = PanTableTable[info.curve];
 
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings)
     float ratio{table[static_cast<int32_t>(pan * PanTableMax + 0.5f)]};
 
     if (info.centerZeroFlag)
@@ -655,6 +656,7 @@ float Util::CalcSurroundPanRatio(float surroundPan, const PanInfo& info) {
 
     const float* table{PanTableTableForSurround[info.curve]};
 
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings)
     float ratio{table[static_cast<int32_t>(surroundPan * PanTableMax + 0.5f)]};
 
     ratio = fnd::Clamp(ratio, 0.0f, 2.0f);

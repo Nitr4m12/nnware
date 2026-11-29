@@ -16,6 +16,7 @@ public:
 
 }  // namespace detail
 
+// NOLINTNEXTLINE(misc-multiple-inheritance)
 class SoundDataManager : public detail::driver::DisposeCallback, public detail::SoundArchiveLoader {
 public:
     static const uint32_t BufferAlignSize{8};

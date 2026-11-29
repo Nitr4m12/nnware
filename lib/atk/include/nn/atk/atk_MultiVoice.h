@@ -125,6 +125,7 @@ public:
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wignored-qualifiers"
+    // NOLINTNEXTLINE(readability-const-return-type)
     const OutputAdditionalParam* const GetTvAdditionalParamAddr() const {
         return m_pTvAdditionalParam;
     }
@@ -150,7 +151,12 @@ public:
     void SetOutputReceiver(OutputReceiver* pOutputReceiver);
 #endif
 
-    os::Tick GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile)
+#else
+    os::Tick GetProcessTick(const SoundProfile& profile)
+#endif
+    {
         os::Tick totalTick{0};
 
         for (int channelIndex{0}; channelIndex < m_ChannelCount; ++channelIndex)
@@ -165,11 +171,16 @@ private:
     struct PreMixVolume {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         float volume[ChannelIndex_Count];
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        float channelMix;
+#endif
 #else
         float volume[OutputMix::ChannelCountMax];
 #endif
     };
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    static_assert(sizeof(PreMixVolume) == 0x1c);
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     static_assert(sizeof(PreMixVolume) == 0x18);
 #else
     static_assert(sizeof(PreMixVolume) == 0x60);

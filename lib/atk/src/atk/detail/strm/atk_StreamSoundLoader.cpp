@@ -350,7 +350,11 @@ void StreamSoundLoader::LoadHeader() {
         result = LoadHeader1(command);
         break;
     case StreamFileType_Opus:
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        result = LoadHeaderForOpus(command);
+#else
         result = LoadHeaderForOpus(command, m_FileType, m_DecodeMode);
+#endif
         break;
     }
 
@@ -400,7 +404,9 @@ bool StreamSoundLoader::LoadHeader1(DriverCommandStreamSoundLoadHeader* command)
         m_DataStartFilePos + m_DataInfo->blockSize * m_ChannelCount * m_LoopStartBlockIndex;
     m_LoopStartBlockSampleOffset = 0;
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_DataInfo->isRegionIndexCheckEnabled = reader.IsRegionIndexCheckAvailable();
+#endif
     if (!m_RegionManager.InitializeRegion(&m_FileLoader, m_DataInfo))
         return false;
 
@@ -408,8 +414,13 @@ bool StreamSoundLoader::LoadHeader1(DriverCommandStreamSoundLoadHeader* command)
     return true;
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+bool StreamSoundLoader::LoadHeaderForOpus(DriverCommandStreamSoundLoadHeader* command)
+#else
 bool StreamSoundLoader::LoadHeaderForOpus(DriverCommandStreamSoundLoadHeader* command,
-                                          StreamFileType type, DecodeMode decodeMode) {
+                                          StreamFileType type, DecodeMode decodeMode)
+#endif
+{
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     if (g_pStreamDataDecoderManager == nullptr)
         return false;
@@ -473,13 +484,14 @@ bool StreamSoundLoader::LoadHeaderForOpus(DriverCommandStreamSoundLoadHeader* co
     m_LoopStartBlockIndex = loopStartBlockIndex;
     m_LoopStartBlockSampleOffset = loopStartBlockSampleOffset;
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_DataInfo->isRegionIndexCheckEnabled = false;
+#endif
     return m_RegionManager.InitializeRegion(&m_FileLoader, m_DataInfo);
 }
 
 bool StreamSoundLoader::ReadTrackInfoFromStreamSoundFile(StreamSoundFileReader& reader) {
-    uint32_t trackCount{reader.GetTrackCount()};
-    trackCount = trackCount < StreamTrackCount ? trackCount : StreamTrackCount;
+    uint32_t trackCount{std::min(reader.GetTrackCount(), StreamTrackCount)};
 
     for (uint32_t i{0}; i < trackCount; ++i) {
         StreamSoundFileReader::TrackInfo trackInfo;
@@ -594,7 +606,9 @@ void StreamSoundLoader::LoadData(void** bufferAddress, uint32_t bufferBlockIndex
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundLoadData>(false)};
 
     command->id = DriverCommandId_StrmLoadData;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     command->assignNumber = m_AssignNumber;
+#endif
 
     bool result{false};
     if (m_pFileStream != nullptr) {
@@ -788,7 +802,7 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
         UpdateLoadingDataBlockIndexForOpus(bufferAddress);
 
         startOffsetSamplesInFrame = m_RegionManager.GetCurrentRegion().current -
-                                    m_DataInfo->blockSampleCount * m_LoadingDataBlockIndex;
+                                    m_LoadingDataBlockIndex * m_DataInfo->blockSampleCount;
 
     } else if (m_LoopJumpFlag) {
         startOffsetSamplesInFrame = m_LoopStartBlockSampleOffset;
@@ -805,8 +819,9 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
     if (m_LoadingDataBlockIndex != m_LastBlockIndex) {
         blockSamples = m_DataInfo->blockSampleCount;
         decodeType = IStreamDataDecoder::DecodeType_Normal;
-    } else
+    } else {
         blockSamples = m_DataInfo->lastBlockSampleCount;
+    }
 
     if (m_pFileStream->GetCurrentPosition() >= static_cast<position_t>(m_pFileStream->GetSize()))
         blockSamples = 0;
@@ -830,10 +845,12 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
     m_LoadingDataBlockIndex += 1;
 
     if (m_LoadingDataBlockIndex > m_LastBlockIndex) {
-        if (m_DataInfo->loopFlag)
-            ++loopCount;
-        else
+        if (!m_DataInfo->loopFlag)
             m_LoadFinishFlag = true;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+        else
+            ++loopCount;
+#endif
     }
 
     loadDataParam.adpcmContextEnable = false;
@@ -1016,11 +1033,10 @@ bool StreamSoundLoader::DecodeStreamData(void** pOutBufferAddresses,
     if (m_pStreamDataDecoderManager == nullptr)
         return false;
 #endif
-    int16_t* pDecodedBufferAddresses[StreamChannelCount];
 
-    for (int i{0}; i < m_ChannelCount; ++i) {
+    int16_t* pDecodedBufferAddresses[StreamChannelCount];
+    for (int i{0}; i < m_ChannelCount; ++i)
         pDecodedBufferAddresses[i] = static_cast<int16_t*>(pOutBufferAddresses[i]);
-    }
 
     return m_pStreamDataDecoder->DecodeStreamData(pDecodedBufferAddresses, m_pFileStream,
                                                   m_ChannelCount, decodeType);
@@ -1039,13 +1055,8 @@ void StreamSoundLoader::UpdateLoadingDataBlockIndexForOpus(void** bufferAddress)
             continue;
         }
 
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-        if (i != 0 && g_pStreamDataDecoderManager != nullptr)
+        if (i != 0)
             DecodeStreamData(bufferAddress, IStreamDataDecoder::DecodeType_Idling);
-#else
-        if (i != 0 && m_pStreamDataDecoderManager != nullptr)
-            DecodeStreamData(bufferAddress, IStreamDataDecoder::DecodeType_Idling);
-#endif
     }
 }
 

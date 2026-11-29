@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nn/util/util_BinTypes.h>
+
 #include <nn/atk/atk_DspadpcmReader.h>
 #include <nn/atk/atk_WaveFile.h>
 
@@ -7,7 +9,7 @@ namespace nn::atk::detail {
 
 class WaveFileReader {
 public:
-    static const int SignatureFile = 0x56415746;  // FWAV
+    static const int32_t SignatureFile{util::MakeSignature('F', 'W', 'A', 'V')};
 
     static SampleFormat GetSampleFormat(uint8_t format);
 

@@ -8,10 +8,10 @@ namespace nn::atk::detail {
 
 void RegionManager::Initialize() {
     m_IsRegionInfoEnabled = false;
-    m_IsRegionIndexCheckEnabled = false;
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
-    m_IsRegionInitialized = false;
+    m_IsRegionIndexCheckEnabled = false;
 #endif
+    m_IsRegionInitialized = false;
     m_StreamRegionCallbackFunc = nullptr;
     m_StreamRegionCallbackArg = nullptr;
     m_AdpcmContextForStartOffsetFrame = 0xffffffff;
@@ -19,13 +19,8 @@ void RegionManager::Initialize() {
 
 bool RegionManager::InitializeRegion(IRegionInfoReadable* pRegionReader,
                                      StreamDataInfoDetail* pStreamDataInfo) {
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    if (m_IsRegionIndexCheckEnabled)
-        return true;
-#else
     if (m_IsRegionInitialized)
         return true;
-#endif
 
     m_CurrentRegionNo = 0;
 
@@ -36,7 +31,9 @@ bool RegionManager::InitializeRegion(IRegionInfoReadable* pRegionReader,
 
     StreamSoundFile::RegionInfo regionInfo;
     m_IsRegionInfoEnabled = pRegionReader->ReadRegionInfo(&regionInfo, 0);
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_IsRegionIndexCheckEnabled = pStreamDataInfo->isRegionIndexCheckEnabled;
+#endif
 
     if (IsPreparedForRegionJump()) {
         if (!ChangeRegion(0, pRegionReader, pStreamDataInfo))
@@ -47,10 +44,7 @@ bool RegionManager::InitializeRegion(IRegionInfoReadable* pRegionReader,
     }
     m_CurrentRegion.current = m_CurrentRegion.begin;
 
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_IsRegionInitialized = true;
-#endif
-
     return true;
 }
 

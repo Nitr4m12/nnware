@@ -157,22 +157,28 @@ void* CommandManager::AllocMemory(size_t size, bool forceProcessCommandFlag) {
         return ptr;
     }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (!forceProcessCommandFlag)
+        return nullptr;
+#endif
+
     while (ptr == nullptr) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        ProcessCommand();
+#else
         if (m_CommandListBegin != nullptr) {
             uint32_t tag{FlushCommand(true, forceProcessCommandFlag)};
             WaitCommandReply(tag);
         } else {
             RecvCommandReplySync();
         }
+#endif
 
         ptr = TryAllocMemory(size);
-        if (ptr != nullptr) {
-            ++m_AllocatedCommandCount;
-            return ptr;
-        }
     }
 
-    return nullptr;
+    ++m_AllocatedCommandCount;
+    return ptr;
 }
 
 void* CommandManager::TryAllocMemory(size_t size) {
@@ -218,17 +224,20 @@ uint32_t CommandManager::PushCommand(Command* command) {
 }
 
 uint32_t CommandManager::FlushCommand(bool forceFlag) {
-    return FlushCommand(forceFlag, false);
+    return FlushCommand(forceFlag, true);
 }
 
 uint32_t CommandManager::FlushCommand(bool forceFlag,
                                       [[maybe_unused]] bool forceProcessCommandFlag) {
     if (m_CommandListBegin == nullptr) {
-        if (!forceFlag) {
+        if (!forceFlag)
             return 0;
-        }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        Command* command{AllocCommand<Command>()};
+#else
         Command* command{AllocCommand<Command>(false)};
+#endif
         command->id = InvalidCommand;
         PushCommand(command);
     }
@@ -242,6 +251,11 @@ uint32_t CommandManager::FlushCommand(bool forceFlag,
 
         if (m_pRequestProcessCommandFunc != nullptr)
             m_pRequestProcessCommandFunc();
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (forceProcessCommandFlag)
+            ProcessCommand();
+#endif
 
         os::SendMessageQueue(&m_SendCommandQueue, msg);
     }

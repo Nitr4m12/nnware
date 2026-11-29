@@ -27,16 +27,22 @@ struct SoundSystem {
         static const int32_t DefaultRecordingAudioFrameCount{8};
         static const int32_t DefaultTaskThreadCoreNumber{0};
         static const int32_t DefaultSoundThreadCoreNumber{0};
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         static const int32_t DefaultBusCountMax{4};
         static const int32_t InvalidMixBufferCount{-1};
         static const FsPriority DefaultTaskThreadFsPriority{FsPriority_Normal};
+#endif
 
         SoundSystemParam();
 
         int32_t soundThreadPriority{DefaultSoundThreadPriority};
         size_t soundThreadStackSize{DefaultSoundThreadStackSize};
         size_t soundThreadCommandBufferSize{DefaultSoundThreadCommandBufferSize};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        size_t voiceCommandBufferSize{0x80000};
+#else
         size_t voiceCommandBufferSize;
+#endif
         int32_t taskThreadPriority{DefaultTaskThreadPriority};
         size_t taskThreadStackSize{DefaultTaskThreadStackSize};
         size_t taskThreadCommandBufferSize{DefaultTaskThreadCommandBufferSize};
@@ -48,7 +54,7 @@ struct SoundSystem {
         int32_t rendererSampleRate{DefaultRendererSampleRate};
         int32_t effectCount{DefaultUserEffectCount};
         int32_t voiceCountMax{DefaultVoiceCountMax};
-        int32_t voiceCommandWaveBufferPacketCount{512};
+        int32_t voiceCommandWaveBufferPacketCount{1 << 9};
         bool enableProfiler{false};
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         bool enableDetailSoundThreadProfile{false};
@@ -77,7 +83,9 @@ struct SoundSystem {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         bool enableMemoryPoolAttachCheck{false};
 #endif
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         bool enableUserThreadRendering{false};
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         bool enableCustomSubMix{false};
         int32_t subMixCount{0};
@@ -330,6 +338,7 @@ struct SoundSystem {
     static float GetAuxBusVolume(AuxBus bus);
     static float GetAuxBusVolume(AuxBus bus, int32_t subMixIndex);
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     static void SetMainBusChannelVolumeForAdditionalEffect(float volume, int32_t srcChannelIndex,
                                                            int32_t destChannelIndex);
     static float GetMainBusChannelVolumeForAdditionalEffect(int32_t srcChannelIndex,
@@ -345,6 +354,7 @@ struct SoundSystem {
                                                              int32_t destChannelIndex);
     static void SetAllBusChannelVolumeForAdditionalEffect(float volume, int32_t srcChannelIndex,
                                                           int32_t destChannelIndex);
+#endif
 
     static void SetSampleRateConverterType(SampleRateConverterType sampleRateConverter) {
         detail::driver::HardwareManager::GetInstance().SetSrcType(sampleRateConverter);
@@ -401,7 +411,7 @@ struct SoundSystem {
     }
 
     static void
-    RegisterSoundThreadUpdateProfileReader(SoundThreadUpdateProfileReader profileReader);
+    RegisterSoundThreadUpdateProfileReader(SoundThreadUpdateProfileReader& profileReader);
     static void
     UnregisterSoundThreadUpdateProfileReader(SoundThreadUpdateProfileReader& profileReader);
 
@@ -444,7 +454,8 @@ private:
                                                       uintptr_t memoryPoolMem,
                                                       size_t memoryPoolMemSize);
 
-    static void SetupInitializeBufferSet(InitializeBufferSet* pOutValue, const SoundSystemParam& param,
+    static void SetupInitializeBufferSet(InitializeBufferSet* pOutValue,
+                                         const SoundSystemParam& param,
                                          const InitializeBufferSet& bufferSet);
 
     static void SetupHardwareManagerParameterFromCurrentSetting(

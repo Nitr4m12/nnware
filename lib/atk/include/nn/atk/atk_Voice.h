@@ -17,6 +17,7 @@ public:
     static const uint32_t PriorityNoDrop{255};
 
     Voice();
+    // NOLINTNEXTLINE(performance-trivially-destructible)
     ~Voice();
 
     bool AllocVoice(uint32_t priority);
@@ -58,7 +59,12 @@ public:
     float GetPitch() const { return m_VoiceParam.m_Pitch; }
     const OutputMix& GetTvMix() const { return m_VoiceParam.m_TvMix; }
 
-    os::Tick GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile)
+#else
+    os::Tick GetProcessTick(const SoundProfile& profile)
+#endif
+    {
         if (m_pLowLevelVoice == nullptr)
             return 0;
 
@@ -89,13 +95,21 @@ private:
 #else
     OutputReceiver* m_pOutputReceiver;
 #endif
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    uint32_t m_VoiceId{0xffffffff};
+#else
     uint32_t m_VoiceId;
+#endif
     position_t m_PlayPosition;
     uint32_t m_VoiceInfoEnableFlag;
     uint32_t m_CommandTag;
     WaveBuffer* m_WaveBufferListBegin;
     WaveBuffer* m_WaveBufferListEnd;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    LowLevelVoice* m_pLowLevelVoice;
+#else
     LowLevelVoice* m_pLowLevelVoice{};
+#endif
 };
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(Voice) == 0xd8);
@@ -109,7 +123,7 @@ public:
 
     static const int32_t VirtualVoiceCount{256};
 
-    static VirtualVoiceManager& GetInstance();
+    __attribute__((noinline)) static VirtualVoiceManager& GetInstance();
 
     void Initialize();
 
@@ -122,8 +136,12 @@ public:
 
     LowLevelVoice* GetLowLevelVoice(uint32_t voiceId) { return m_LowLevelVoiceTable[voiceId]; }
 
-    VoiceInfo* GetVoiceInfo(uint32_t voiceId) { return &m_VoiceInfoTable[0][voiceId]; }
-    const VoiceInfo* GetVoiceInfo(uint32_t voiceId) const { return &m_VoiceInfoTable[0][voiceId]; }
+    VoiceInfo* GetVoiceInfo(uint32_t voiceId) {
+        return &m_VoiceInfoTable[m_VoiceInfoTableRead][voiceId];
+    }
+    const VoiceInfo* GetVoiceInfo(uint32_t voiceId) const {
+        return &m_VoiceInfoTable[m_VoiceInfoTableRead][voiceId];
+    }
 
     void UpdateVoiceInfo();
 

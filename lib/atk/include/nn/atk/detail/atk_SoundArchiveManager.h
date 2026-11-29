@@ -22,6 +22,7 @@ public:
 
         const SoundDataManager& GetMainSoundDataManager() const { return m_MainSoundDataManager; }
 
+        // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn)
         const SoundArchive& GetCurrentSoundArchive() const { return m_CurrentSoundArchive; }
 
         const SoundDataManager& GetCurrentSoundDataManager() const {
@@ -36,6 +37,7 @@ public:
     };
 
     SoundArchiveManager();
+    // NOLINTNEXTLINE(performance-trivially-destructible)
     ~SoundArchiveManager();
 
     void Initialize(const SoundArchive* pSoundArchive, const SoundDataManager* pSoundDataManager);
@@ -57,6 +59,7 @@ public:
     const SoundArchive* GetMainSoundArchive() const { return m_pMainSoundArchive; }
     const SoundDataManager* GetMainSoundDataManager() const { return m_pMainSoundDataManager; }
 
+    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn)
     const SoundArchive* GetCurrentSoundArchive() const { return m_pCurrentSoundArchive; }
     const SoundDataManager* GetCurrentSoundDataManager() const {
         return m_pCurrentSoundDataManager;
@@ -71,7 +74,9 @@ public:
     const SoundDataManager* GetAddonSoundDataManager(const char* soundArchiveName) const;
 
     void SetParametersHook(SoundArchiveParametersHook* parametersHook);
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     SoundArchiveParametersHook* GetParametersHook() const;
+#endif
 
 private:
     using ContainerList = IntrusiveList<AddonSoundArchiveContainer>;
@@ -81,8 +86,14 @@ private:
     ContainerList m_ContainerList;
     const SoundArchive* m_pCurrentSoundArchive{};
     const SoundDataManager* m_pCurrentSoundDataManager{};
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     SoundArchiveParametersHook* m_pParametersHook;
+#endif
 };
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+static_assert(sizeof(SoundArchiveManager) == 0x30);
+#else
 static_assert(sizeof(SoundArchiveManager) == 0x38);
+#endif
 
 }  // namespace nn::atk::detail

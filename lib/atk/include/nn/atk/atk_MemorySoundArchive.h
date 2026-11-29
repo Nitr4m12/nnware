@@ -11,6 +11,7 @@ public:
     ~MemorySoundArchive() override;
 
     bool Initialize(const void* buffer);
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
     void Finalize();
 
     const void* detail_GetFileAddress(FileId fileId) const override;

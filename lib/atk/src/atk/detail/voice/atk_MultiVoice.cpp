@@ -204,6 +204,11 @@ void MultiVoice::UpdateVoiceStatus() {
     if (!m_IsActive || !m_IsStarted)
         return;
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    for (int ch{0}; ch < m_ChannelCount; ++ch)
+        m_Voice[ch].UpdateVoiceStatus();
+#endif
+
     if (IsPlayFinished()) {
         if (m_Callback)
             m_Callback(this, VoiceCallbackStatus_FinishWave, m_pCallbackData);
@@ -696,6 +701,9 @@ void MultiVoice::CalcPreMixVolume(PreMixVolume* mix, const OutputParam& param,
     float rR = 0;
     float fC = 0;
     float lfe = 0;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    float channelMix = 0;
+#endif
     if (param.mixMode == MixMode_Pan) {
         float left = 0;
         float right = 0;
@@ -751,6 +759,9 @@ void MultiVoice::CalcPreMixVolume(PreMixVolume* mix, const OutputParam& param,
         rL = rear * left;
         rR = rear * right;
         lfe = fC;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        channelMix = (left + right) / 2;
+#endif
     } else {
         fL = param.mixParameter[channelIndex].fL;
         fR = param.mixParameter[channelIndex].fR;
@@ -758,6 +769,9 @@ void MultiVoice::CalcPreMixVolume(PreMixVolume* mix, const OutputParam& param,
         rR = param.mixParameter[channelIndex].rR;
         fC = param.mixParameter[channelIndex].fC;
         lfe = param.mixParameter[channelIndex].lfe;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        channelMix = (fL + fR + rL + rR) / 4;
+#endif
     }
 
     const OutputMode endUserMode{HardwareManager::GetInstance().GetEndUserOutputMode(device)};
@@ -814,6 +828,9 @@ void MultiVoice::CalcPreMixVolume(PreMixVolume* mix, const OutputParam& param,
     mix->volume[ChannelIndex_RearRight] = rR;
     mix->volume[ChannelIndex_FrontCenter] = fC;
     mix->volume[ChannelIndex_Lfe] = lfe;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    mix->channelMix = channelMix;
+#endif
 #else
     for (int i{0}; i < OutputMix::ChannelCountMax; ++i) {
         const int BusIndex{i / m_pOutputReceiver->GetChannelCount()};

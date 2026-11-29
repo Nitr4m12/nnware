@@ -6,18 +6,23 @@
 #include <nn/util/util_StringUtil.h>
 
 #include <nn/atk/atk_DriverCommand.h>
+#include <nn/atk/atk_MultiVoiceManager.h>
 #include <nn/atk/atk_SoundActor.h>
 #include <nn/atk/atk_SoundArchiveFilesHook.h>
 #include <nn/atk/atk_SoundArchiveParametersHook.h>
 #include <nn/atk/atk_SoundPlayer.h>
 #include <nn/atk/atk_SoundSystem.h>
+#include <nn/atk/atk_VoiceCommand.h>
 #include <nn/atk/atk_WaveFileReader.h>
 #include <nn/atk/fnd/io/atkfnd_FileStreamImpl.h>
 
 namespace {
 
 const int32_t MemAlignSize{64};
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 const size_t FileLoadAlignSize{256};
+#endif
 
 size_t
 GetRequiredSoundArchivePlayerMemSizeWithoutStreamSoundInstance(const nn::atk::SoundArchive* arc,
@@ -131,6 +136,32 @@ void SoundArchivePlayer::Finalize() {
         return;
 
     StopAllSound(0, true);
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    while (detail::driver::MultiVoiceManager::GetInstance().GetVoiceCount() != 0) {
+        SoundSystem::VoiceCommandProcess(1);
+        if (!SoundSystem::detail_IsSoundThreadEnabled())
+            SoundSystem::VoiceCommandUpdate();
+
+        os::SleepThread(TimeSpan::FromMicroSeconds(SoundSystem::SoundThreadIntervalUsec));
+    }
+
+    {
+        detail::LowLevelVoiceCommand& voiceCmdmgr{detail::LowLevelVoiceCommand::GetInstance()};
+        voiceCmdmgr.FlushCommand(true, false);
+        while (voiceCmdmgr.GetCommandListCount() != 0) {
+            if (!SoundSystem::detail_IsSoundThreadEnabled())
+                SoundSystem::VoiceCommandUpdate();
+            os::SleepThread(TimeSpan::FromMicroSeconds(SoundSystem::SoundThreadIntervalUsec));
+        }
+    }
+
+    {
+        detail::driver::SoundThreadLock lock;
+        detail::VirtualVoiceManager::GetInstance().GetUnreleasedLowLevelVoiceCount();
+    }
+#endif
+
     DisposeInstances();
 
     if (m_IsMemoryPoolForStreamInstanceAttached) {
@@ -652,8 +683,10 @@ void SoundArchivePlayer::AddAddonSoundArchive(const char* name,
 
     pContainer->Initialize(name, pSoundArchive, pSoundDataManager);
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     AddonSoundArchive* pEditableSoundArchive{const_cast<AddonSoundArchive*>(pSoundArchive)};
     pEditableSoundArchive->detail_SetParametersHook(m_SoundArchiveManager.GetParametersHook());
+#endif
 
     m_SoundArchiveManager.Add(*pContainer);
 
@@ -676,8 +709,10 @@ void SoundArchivePlayer::RemoveAddonSoundArchive(const AddonSoundArchive* pSound
     if (pContainer == nullptr)
         return;
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     AddonSoundArchive* pEditableSoundArchive{const_cast<AddonSoundArchive*>(pSoundArchive)};
     pEditableSoundArchive->detail_SetParametersHook(nullptr);
+#endif
 
     pContainer->Finalize();
     m_SoundArchiveManager.Remove(*pContainer);
@@ -1227,6 +1262,7 @@ Result SoundArchivePlayer::ReadWaveSoundDataInfo(WaveSoundDataInfo* pOutInfo,
     return ReadWaveSoundDataInfo(pOutInfo, waveSoundName, nullptr);
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 Result SoundArchivePlayer::ReadStreamSoundDataInfo(StreamSoundDataInfo* pOutInfo,
                                                    const SoundArchive* pSoundArchive,
                                                    SoundArchive::ItemId streamSoundId) const {
@@ -1519,6 +1555,7 @@ Result SoundArchivePlayer::ReadStreamSoundRegionDataInfo(StreamSoundRegionDataIn
     return ReadStreamSoundRegionDataInfo(pOutInfo, streamSoundId, pRegionName, infoCount,
                                          pSoundArchive, buffer, bufferSize);
 }
+#endif
 
 void SoundArchivePlayer::DumpMemory() const {}
 
@@ -1532,6 +1569,7 @@ bool SoundArchivePlayer::ReadStreamSoundInstanceState(StreamSoundInstanceState* 
     return true;
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 Result SoundArchivePlayer::CheckStreamSoundFileExisting(SoundArchive::ItemId streamSoundId) const {
     return CheckStreamSoundFileExisting(streamSoundId, nullptr);
 }
@@ -1571,6 +1609,7 @@ Result SoundArchivePlayer::CheckStreamSoundFileExisting(const SoundArchive* pSou
     fs::DirectoryEntryType entryType;
     return fs::GetEntryType(&entryType, filePath);
 }
+#endif
 
 void SoundArchivePlayer::StopAllSound(int32_t fadeFrames, bool isCommandFlushed) {
     for (SoundArchive::ItemId playerId{0}; playerId < m_SoundPlayerCount; ++playerId)
@@ -1578,7 +1617,11 @@ void SoundArchivePlayer::StopAllSound(int32_t fadeFrames, bool isCommandFlushed)
 
     if (isCommandFlushed) {
         detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        uint32_t tag{cmdmgr.FlushCommand(true)};
+#else
         uint32_t tag{cmdmgr.FlushCommand(true, true)};
+#endif
         cmdmgr.WaitCommandReply(tag);
     }
 }

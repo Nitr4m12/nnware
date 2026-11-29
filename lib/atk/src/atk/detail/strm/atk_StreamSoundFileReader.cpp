@@ -1,21 +1,28 @@
 #include <nn/atk/atk_StreamSoundFileReader.h>
 
+#include <nn/util/util_BinTypes.h>
+
 namespace nn::atk::detail {
 
-const uint32_t SignatureFileStm{0x4d545346};       // FSTM
-const uint32_t SignatureInfoBlockStm{0x4f464e49};  // INFO
+const uint32_t SignatureFileStm{util::MakeSignature('F', 'S', 'T', 'M')};
+const uint32_t SignatureInfoBlockStm{util::MakeSignature('I', 'N', 'F', 'O')};
 
-const uint32_t SupportedFileVersionStm{0x10000};
-const uint32_t CurrentFileVersionStm{0x60200};
+const uint32_t SupportedFileVersionStm{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentFileVersionStm{NN_MAKE_VER(6, 2, 0)};
 
-const uint32_t IncludeTrackinfoVersionStm{0x20000};
-const uint32_t IncludeOriginalloopVersionStm{0x40000};
-const uint32_t IncludeCrc32CheckVersionStm{0x50000};
-const uint32_t IncludeRegionIndexCheckVersionStm{0x60100};
+const uint32_t IncludeTrackinfoVersionStm{NN_MAKE_VER(2, 0, 0)};
+const uint32_t IncludeOriginalloopVersionStm{NN_MAKE_VER(4, 0, 0)};
+const uint32_t IncludeCrc32CheckVersionStm{NN_MAKE_VER(5, 0, 0)};
+const uint32_t IncludeRegionIndexCheckVersionStm{NN_MAKE_VER(6, 1, 0)};
 
 StreamSoundFileReader::StreamSoundFileReader() = default;
 
-bool StreamSoundFileReader::IsValidFileHeader(const void* streamSoundFile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+bool StreamSoundFileReader::IsValidFileHeader(const void* streamSoundFile) const
+#else
+bool StreamSoundFileReader::IsValidFileHeader(const void* streamSoundFile)
+#endif
+{
     const BinaryFileHeader& header{*util::ConstBytePtr(streamSoundFile).Get<BinaryFileHeader>()};
 
     bool isSupportedVersion{
@@ -117,8 +124,7 @@ bool StreamSoundFileReader::ReadStreamTrackInfo(TrackInfo* pTrackInfo, int track
         pTrackInfo->channelCount = src->GetTrackChannelCount();
 
         uint32_t count{pTrackInfo->channelCount};
-        if (count > 1)
-            count = 2;
+        count = std::min(count, 2u);
 
         for (uint32_t i{0}; i < count; ++i)
             pTrackInfo->globalChannelIndex[i] = src->GetGlobalChannelIndex(i);

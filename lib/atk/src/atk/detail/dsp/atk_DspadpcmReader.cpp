@@ -32,6 +32,7 @@ static_assert(sizeof(InternalDSPADPCMInfo) == 0x60);
 
 DspadpcmReader::DspadpcmReader() = default;
 
+// NON_MATCHING
 bool DspadpcmReader::ReadWaveInfo(WaveInfo* info) const {
     const InternalDSPADPCMInfo& data{
         *util::ConstBytePtr(m_pDspadpcmData).Get<InternalDSPADPCMInfo>(),

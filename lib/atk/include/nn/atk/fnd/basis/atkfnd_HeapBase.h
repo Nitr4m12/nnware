@@ -1,7 +1,6 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
+#include <nn/util/util_BinTypes.h>
 #include <nn/util/util_IntrusiveList.h>
 
 namespace nn::atk::detail::fnd {
@@ -24,18 +23,17 @@ public:
         FillType_Max,
     };
 
-    static const int DefaultAlignment = 4;
+    static const int32_t DefaultAlignment{4};
 
-    static const uint32_t ExpHeapSignature = 0x45585048;    // HPXE
-    static const uint32_t FrameHeapSignature = 0x46524D48;  // HMRF
-    static const uint32_t UnitHeapSignature = 0x554E5448;   // HTNU
+    static const uint32_t ExpHeapSignature{util::MakeSignature('H', 'P', 'X', 'E')};
+    static const uint32_t FrameHeapSignature{util::MakeSignature('H', 'M', 'R', 'F')};
+    static const uint32_t UnitHeapSignature{util::MakeSignature('H', 'T', 'N', 'U')};
 
-    static const int OptionZeroClear = 1 << 0;
-    static const int OptionDebugFill = 1 << 1;
-    static const int OptionThreadSafe = 1 << 2;
+    static const int32_t OptionZeroClear{1 << 0};
+    static const int32_t OptionDebugFill{1 << 1};
+    static const int32_t OptionThreadSafe{1 << 2};
 
-    static const int ErrorPrint = 1;
-
+    static const int32_t ErrorPrint{1};
 
     static HeapBase* FindContainHeap(const void* memBlock);
     static HeapBase* FindParentHeap(const HeapBase* pChild);
