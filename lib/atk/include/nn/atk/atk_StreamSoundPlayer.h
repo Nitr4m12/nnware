@@ -44,6 +44,7 @@ static_assert(sizeof(StreamSoundRegionDataInfo) == 0x4c);
 
 namespace detail::driver {
 
+// NOLINTNEXTLINE(misc-multiple-inheritance)
 class StreamSoundPlayer : public BasicSoundPlayer, public SoundThread::PlayerCallback {
 public:
     enum StartOffsetType {
@@ -203,14 +204,24 @@ public:
 
     bool LoadHeader(bool result, AdpcmParam** adpcmParam, uint16_t assignNumber);
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool LoadStreamData(bool result, const LoadDataParam& loadDataParam);
+    bool LoadStreamData(bool result, const LoadDataParam& loadDataParam, bool usePrefetchFlag,
+                        uint32_t currentPrefetchBlockIndex, size_t currentPrefetchBlockBytes);
+#else
     bool LoadStreamData(bool result, const LoadDataParam& loadDataParam, uint16_t assignNumber);
     bool LoadStreamData(bool result, const LoadDataParam& loadDataParam, uint16_t assignNumber,
                         bool usePrefetchFlag, uint32_t currentPrefetchBlockIndex,
                         size_t currentPrefetchBlockBytes);
+#endif
 
     void ForceFinish() { SetFinishFlag(true); }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile);
+#else
     os::Tick GetProcessTick(const SoundProfile& profile);
+#endif
 
     void* detail_SetFsAccessLog(fnd::FsAccessLog* fsAccessLog) {
         return m_pLoader->detail_SetFsAccessLog(fsAccessLog);

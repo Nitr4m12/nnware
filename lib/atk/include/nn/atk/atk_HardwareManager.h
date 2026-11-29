@@ -4,6 +4,7 @@
 
 #include <nn/os.h>
 
+#include <nn/audio.h>
 #include <nn/audio/audio_MemoryPoolTypes.h>
 #include <nn/audio/audio_SinkTypes.h>
 
@@ -196,10 +197,12 @@ public:
         }
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         bool IsUserThreadRenderingEnabled() const { return m_IsUserThreadRenderingEnabled; }
         void SetUserThreadRenderingEnabled(bool isUserThreadRenderingEnabled) {
             m_IsUserThreadRenderingEnabled = isUserThreadRenderingEnabled;
         }
+#endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         int32_t IsCustomSubMixEnabled() const { return m_IsCustomSubMixEnabled; }
@@ -250,7 +253,9 @@ public:
         bool m_IsUnusedEffectChannelMutingEnabled{false};
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         bool m_IsMemoryPoolAttachCheckEnabled{false};
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         bool m_IsUserThreadRenderingEnabled{false};
+#endif
 #else
         bool m_IsCompatibleBusVolumeEnabled{false};
         bool m_IsUserThreadRenderingEnabled{false};
@@ -297,7 +302,16 @@ public:
 
     void StopUserCircularBufferSink();
     void StartUserCircularBufferSink(bool isForceStartMode);
-    uint64_t ReadUserCircularBufferSink(void* buffer, size_t bufferSize);
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    static size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
+        UpdateAudioRendererScopedLock lock;
+        return audio::ReadCircularBufferSink(&GetInstance().GetUserCircularBufferSink(), pOutBuffer,
+                                             bufferSize);
+    }
+#else
+    size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize);
+#endif
 
     void AttachMemoryPool(audio::MemoryPoolType* pPool, void* buffer, size_t bufferSize,
                           bool isSoundThreadEnabled);
@@ -316,12 +330,13 @@ public:
 
     int32_t GetDroppedLowLevelVoiceCount() const;
 
-    size_t
-    GetRequiredPerformanceFramesBufferSize(HardwareManagerParameter* hardwareManagerParameter);
+    size_t GetRequiredPerformanceFramesBufferSize(
+        const HardwareManagerParameter& hardwareManagerParameter) const;
 
     Result Initialize(void* buffer, size_t bufferSize, void* memoryPoolBuffer,
                       size_t memoryPoolBufferSize, void* circularBufferSinkBuffer,
-                      size_t circularBufferSinkBufferSize, HardwareManagerParameter* parameter);
+                      size_t circularBufferSinkBufferSize,
+                      const HardwareManagerParameter& parameter);
 
     void SetBiquadFilterCallback(int32_t, const BiquadFilterCallback* callback);
     void SetOutputMode(OutputMode mode, OutputDevice device);
@@ -405,7 +420,10 @@ public:
     bool IsEffectInitialized() const { return m_IsInitializedEffect; }
     bool IsPresetSubMixEnabled() const { return m_IsPresetSubMixEnabled; }
     bool IsAdditionalEffectEnabled() const { return m_IsAdditionalEffectEnabled; }
-    bool IsPreviousSdkVersionLowPassFilterCompatible() {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool IsCircularBufferSinkEnabled() const { return m_IsCircularBufferSinkEnabled; }
+#endif
+    bool IsPreviousSdkVersionLowPassFilterCompatible() const {
         return m_IsPreviousSdkVersionLowPassFilterCompatible;
     }
 
@@ -459,6 +477,8 @@ public:
         return m_UserCircularBufferSinkBufferSize;
     }
 
+    audio::CircularBufferSinkType& GetUserCircularBufferSink() { return m_UserCircularBufferSink; }
+
     const audio::CircularBufferSinkType& GetUserCircularBufferSink() const {
         return m_UserCircularBufferSink;
     }
@@ -511,7 +531,9 @@ private:
     audio::DeviceSinkType m_Sink;
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];  // SMO: 0x708 = 1800, BTD5: 0x8f8 = 2296
     MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];  // SMO: 0x740 = 1856, // BTD5: 0x928 = 2344
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    uint8_t _0[128];
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     uint8_t _0[272];
 #endif
     bool m_IsInitializedEffect;  // SMO: 0x7f0 = 2032, BTD5: 0x948 = 2376
@@ -520,6 +542,9 @@ private:
     bool m_IsAdditionalSubMixEnabled;
     bool m_IsStereoModeEnabled;
     bool m_IsInitializedSoundThread;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool m_IsCircularBufferSinkEnabled;
+#endif
     bool m_IsPreviousSdkVersionLowPassFilterCompatible;
     bool m_IsMemoryPoolAttachCheckEnabled;
     fnd::CriticalSection m_UpdateAudioRendererLock;  // SMO: 0x7f8 = 2040, BTD5: 0x950 = 2384
@@ -530,13 +555,17 @@ private:
     audio::CircularBufferSinkType m_RecordingCircularBufferSink;
     CircularBufferSinkState m_RecordingCircularBufferSinkState;
     audio::MemoryPoolType m_RecordingCircularBufferSinkMemoryPool;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     void* m_RecordingCircularBufferSinkBuffer;
     bool m_IsRecordingCircularBufferSinkAllocated;
+#endif
     void* m_RecordingBuffer;
     size_t m_RecordingBufferSize;
     DeviceOutRecorder* m_pRecorder;
     audio::CircularBufferSinkType m_UserCircularBufferSink;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     audio::MemoryPoolType m_UserCircularBufferSinkMemoryPool;
+#endif
     void* m_UserCircularBufferSinkBuffer;
     size_t m_UserCircularBufferSinkBufferSize;
     CircularBufferSinkState m_UserCircularBufferSinkState;

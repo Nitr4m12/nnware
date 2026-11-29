@@ -17,7 +17,7 @@ public:
     ~FsSoundArchive() override;
 
     bool Open(const char* path);
-    bool Open(const char* path, const OpenArg* arg); // TODO
+    bool Open(const char* path, const OpenArg* arg);  // TODO
 
     void Close();
 

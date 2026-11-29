@@ -43,7 +43,7 @@ void BiquadFilterHpf::GetCoefficients(Coefficients* pOutValue, [[maybe_unused]] 
 void BiquadFilterBpf512::GetCoefficients(Coefficients* pOutValue, [[maybe_unused]] int type,
                                          float value) const {
     int coefSize{CoefficientsTableSize};
-    int coefIndex{static_cast<int>(value * static_cast<float>(coefSize - 1))};
+    int coefIndex{static_cast<int>((2.0f - value) * value * static_cast<float>(coefSize - 1))};
 
     coefIndex = fnd::Clamp(coefIndex, 0, coefSize - 1);
     *pOutValue = CoefficientsTable32000[coefIndex];

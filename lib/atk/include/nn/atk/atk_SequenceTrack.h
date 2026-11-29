@@ -134,11 +134,23 @@ public:
     void SetOutputLine(int outputLine);
 
     void SetTvVolume(float volume) { m_TvParam.volume = volume; }
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    void SetTvMixParameter(uint32_t srcChNo, int mixChNo, float param) {
+        m_TvParam.mixParameter[srcChNo].ch[mixChNo] = param;
+    }
+#else
     void SetTvMixParameter(uint32_t srcChNo, int mixChNo, float param);
+#endif
     void SetTvPan(float pan) { m_TvParam.pan = pan; }
     void SetTvSurroundPan(float span) { m_TvParam.span = span; }
     void SetTvMainSend(float mainSend) { m_TvParam.send[0] = mainSend; }
-    void SetTvFxSend(AuxBus bus, float send) { m_TvParam.send[bus + 1] = send; }
+    void SetTvFxSend(AuxBus bus, float send) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        (m_TvParam.send + 1)[bus] = send;
+#else
+        m_TvParam.send[bus + 1] = send;
+#endif
+    }
 
     float GetVolume() const { return m_ExtVolume; }
     float GetPitch() const { return m_ExtPitch; }
@@ -161,7 +173,12 @@ public:
 
     void UpdateChannelRelease(Channel* channel);
 
-    os::Tick GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile)
+#else
+    os::Tick GetProcessTick(const SoundProfile& profile)
+#endif
+    {
         if (!IsOpened())
             return 0;
 
@@ -184,6 +201,7 @@ private:
 
     void AddChannel(Channel* channel);
 
+    // NOLINTBEGIN(modernize-use-default-member-init)
     uint8_t m_PlayerTrackNo;
     bool m_OpenFlag;
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
@@ -197,6 +215,7 @@ private:
     volatile int16_t m_TrackVariable[TrackVariableCount];
     SequenceSoundPlayer* m_pSequenceSoundPlayer;
     Channel* m_pChannelList;
+    // NOLINTEND(modernize-use-default-member-init)
 };
 static_assert(sizeof(SequenceTrack) == 0x1e8);
 

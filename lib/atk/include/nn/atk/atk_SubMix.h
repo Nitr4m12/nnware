@@ -126,6 +126,7 @@ public:
 
     bool Initialize(const SubMixParam& param, void* buffer, size_t bufferSize);
 
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
     void Finalize();
 
     bool IsRemovable() const;
@@ -168,6 +169,7 @@ public:
     void SetMuteUnusedEffectChannel(bool isUnusedEffectChannelMuted);
     bool IsUnusedEffectChannelMuted() const;
 
+    // NOLINTBEGIN(bugprone-derived-method-shadowing-base-method)
     bool AppendEffect(EffectBase* pEffect, int32_t bus, void* buffer, size_t bufferSize);
     bool AppendEffect(EffectAux* pEffect, int32_t bus, void* buffer, size_t bufferSize);
 
@@ -177,6 +179,7 @@ public:
     bool ClearEffect(int32_t bus);
 
     bool IsEffectEnabled() const;
+    // NOLINTEND(bugprone-derived-method-shadowing-base-method)
 
     void AppendEffectImpl(EffectBase* pEffect, int32_t bus, void* buffer,
                           size_t bufferSize) override;

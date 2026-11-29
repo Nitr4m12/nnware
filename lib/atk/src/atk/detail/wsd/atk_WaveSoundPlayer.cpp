@@ -9,6 +9,7 @@ namespace nn::atk::detail::driver {
 WaveSoundPlayer::WaveSoundPlayer() = default;
 
 WaveSoundPlayer::~WaveSoundPlayer() {
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
     Finalize();
 }
 

@@ -6,6 +6,7 @@
 
 namespace nn::atk::detail {
 
+// NOLINTNEXTLINE(misc-multiple-inheritance)
 class PlayerHeapDataManager : public driver::DisposeCallback, public SoundArchiveLoader {
 public:
     static const int FileAddressCount{9};

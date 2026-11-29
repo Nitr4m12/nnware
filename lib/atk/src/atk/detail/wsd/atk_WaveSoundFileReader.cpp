@@ -4,11 +4,11 @@ namespace nn::atk::detail {
 
 namespace {
 
-const uint32_t SignatureInfoBlockWsd{0x4f464e49};  // INFO
+const uint32_t SignatureInfoBlockWsd{util::MakeSignature('I', 'N', 'F', 'O')};
 
-const uint32_t SupportedFileVersionWsd{0x10000};
-const uint32_t CurrentFileVersionWsd{0x10100};
-const uint32_t FilterSupportedVersionWsd{0x10100};
+const uint32_t SupportedFileVersionWsd{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentFileVersionWsd{NN_MAKE_VER(1, 1, 0)};
+const uint32_t FilterSupportedVersionWsd{NN_MAKE_VER(1, 1, 0)};
 
 bool IsValidFileHeaderWsd(const void* waveSoundFile) {
     const BinaryFileHeader& header{*util::ConstBytePtr(waveSoundFile).Get<BinaryFileHeader>()};

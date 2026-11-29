@@ -176,6 +176,12 @@ void LowLevelVoice::UpdateVoiceInfo(VoiceInfo* voiceInfo) const {
 }
 
 void LowLevelVoice::UpdateVoiceParam(const VoiceParam& voiceParam, OutputMode outputMode) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (!m_IsRun)
+        return;
+
+    m_IsRun = false;
+#endif
     UpdateVolume(voiceParam);
     UpdatePitch(voiceParam);
     UpdateBiquadFilter(voiceParam);
@@ -380,9 +386,11 @@ void LowLevelVoice::UpdateMixVolume(const OutputMix& outputMix, OutputMode outpu
                 GetOutputReceiverMixBufferIndex(m_pOutputReceiver, channelIndex, busIndex),
             };
             const float volume{
+                // NOLINTBEGIN(readability-avoid-nested-conditional-operator)
                 isSurroundMode   ? GetClampedVoiceVolume(outputMix.channelGain[mixBufferIndex]) :
                 channelIndex < 2 ? GetClampedVoiceVolume(outputMix.channelGain[mixBufferIndex]) :
                                    0.0f,
+                // NOLINTEND(readability-avoid-nested-conditional-operator)
             };
             SetVoiceMixVolume(volume, mixBufferIndex);
         }
@@ -390,8 +398,6 @@ void LowLevelVoice::UpdateMixVolume(const OutputMix& outputMix, OutputMode outpu
 #endif
 }
 
-// TODO: These require work done towards figuring out the structure of HardwareManager
-// on lower versions
 // TODO: LowLevelVoice::UpdateMixVolumeOnSubMix
 // TODO: LowLevelVoice::UpdateMixVolumeOnFinalMix
 

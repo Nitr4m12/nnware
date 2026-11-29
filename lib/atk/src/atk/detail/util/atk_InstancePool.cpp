@@ -37,7 +37,7 @@ void PoolImpl::DestroyImpl() {
     PoolImpl* prev{this};
 
     for (; ptr != nullptr; ptr = ptr->m_pNext) {
-        if (ptr >= begin && ptr < end)
+        if (begin <= ptr && ptr < end)
             prev->m_pNext = ptr->m_pNext;
         else
             prev = ptr;

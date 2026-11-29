@@ -33,10 +33,10 @@ position_t GetSeekPosition(FileStreamImpl& target, position_t offset, Stream::Se
 
     switch (origin) {
     case Stream::SeekOrigin_Begin:
-        result = std::max(offset, 0L);
+        result = std::max(0L, offset);
         break;
     case Stream::SeekOrigin_End:
-        result = targetSizeEnd - std::min(offset, 0L);
+        result = targetSizeEnd - std::min(0L, offset);
         break;
     case Stream::SeekOrigin_Current:
         if (offset > 0)

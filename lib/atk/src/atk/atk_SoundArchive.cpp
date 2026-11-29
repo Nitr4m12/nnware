@@ -133,7 +133,7 @@ bool SoundArchive::ReadSoundUserParam(uint32_t* pOutValue, ItemId soundId, int i
 }
 
 SoundArchive::SoundType SoundArchive::GetSoundType(ItemId soundId) const {
-#if NN_WARE_VER > NN_MAKE_VER(1, 6, 0)
+#if NN_WARE_VER > NN_MAKE_VER(3, 0, 0)
     if (m_pParametersHook != nullptr) {
         const char* label{m_pParametersHook->GetItemLabel(soundId)};
         if (label != nullptr) {
@@ -310,7 +310,7 @@ detail::fnd::FileStream* SoundArchive::OpenExtStreamImpl(void* buffer, size_t si
             return nullptr;
 
         ++dirLen;
-        util::Strlcpy(pathBuffer, m_ExtFileRoot, std::min<int>(dirLen, sizeof(pathBuffer)));
+        util::Strlcpy(pathBuffer, m_ExtFileRoot, std::min<int>(sizeof(pathBuffer), dirLen));
         detail::fnd::strncat(pathBuffer, FilePathMax, fullPath, fileLen + 1);
         pathBuffer[FilePathMax - 1] = '\0';
         fullPath = pathBuffer;
@@ -335,11 +335,18 @@ void SoundArchive::SetExternalFileRoot(const char* extFileRoot) {
         m_ExtFileRoot[len] = '/';
         ++len;
     }
+    // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
     m_ExtFileRoot[len] = '\0';
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
 bool SoundArchive::ReadStreamSoundFilePath(char* outFilePathBuffer, size_t filePathBufferSize,
-                                           ItemId soundId) const {
+                                           ItemId soundId)
+#else
+bool SoundArchive::ReadStreamSoundFilePath(char* outFilePathBuffer, size_t filePathBufferSize,
+                                           ItemId soundId) const
+#endif
+{
     if (GetSoundType(soundId) == SoundType_Stream) {
         SoundInfo soundInfo;
         if (!ReadSoundInfo(&soundInfo, soundId))
@@ -373,8 +380,7 @@ const char* SoundArchive::detail_GetExternalFileFullPath(const char* externalFil
             return nullptr;
 
         ++dirLen;
-        if (bufSize <= dirLen)
-            dirLen = bufSize;
+        dirLen = std::min(bufSize, dirLen);
 
         util::Strlcpy(pathBuffer, m_ExtFileRoot, static_cast<int>(dirLen));
         detail::fnd::strncat(pathBuffer, bufSize, externalFilePath, fileLen + 1);

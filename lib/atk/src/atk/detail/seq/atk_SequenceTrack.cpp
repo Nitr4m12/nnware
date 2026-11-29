@@ -437,9 +437,11 @@ void SequenceTrack::SetOutputLine(int outputLine) {
     m_ParserTrackParam.outputLine = outputLine;
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 void SequenceTrack::SetTvMixParameter(uint32_t srcChNo, int mixChNo, float param) {
     m_TvParam.mixParameter[srcChNo].ch[mixChNo] = param;
 }
+#endif
 
 int16_t SequenceTrack::GetTrackVariable(int varNo) const {
     return m_TrackVariable[varNo];
@@ -492,6 +494,7 @@ Channel* SequenceTrack::NoteOn(int key, int velocity, int length, bool tieFlag) 
         noteOnInfo.key = key;
         noteOnInfo.velocity = velocity;
         noteOnInfo.length = tieFlag ? -1 : length;
+        // NOLINTNEXTLINE(bugprone-signed-char-misuse)
         noteOnInfo.initPan = m_ParserTrackParam.initPan;
         noteOnInfo.priority = playerParam.priority + m_ParserTrackParam.priority;
         noteOnInfo.channelCallback = ChannelCallbackFunc;

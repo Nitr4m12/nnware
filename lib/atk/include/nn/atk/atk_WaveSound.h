@@ -58,7 +58,12 @@ public:
 
     DebugSoundType GetSoundType() const { return DebugSoundType_Wavesound; }
 
-    os::Tick GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile)
+#else
+    os::Tick GetProcessTick(const SoundProfile& profile)
+#endif
+    {
         if (!IsPlayerAvailable())
             return 0;
 

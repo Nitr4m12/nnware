@@ -7,6 +7,7 @@
 
 namespace nn::atk::detail::driver {
 
+// NOLINTNEXTLINE(misc-multiple-inheritance)
 class AdvancedWaveSoundPlayer : public BasicSoundPlayer, public SoundThread::PlayerCallback {
 public:
     struct PrepareParameter {

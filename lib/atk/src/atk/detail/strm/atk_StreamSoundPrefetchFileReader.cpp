@@ -1,17 +1,19 @@
 #include <nn/atk/atk_StreamSoundPrefetchFileReader.h>
 
+#include <nn/util/util_BinTypes.h>
+
 namespace nn::atk::detail {
 
-const uint32_t SignatureFileStp{0x50545346};               // FSTP
-const uint32_t SignatureInfoBlockStp{0x4f464e49};          // INFO
-const uint32_t SignaturePrefetchdataBlockStp{0x54414450};  // PDAT
+const uint32_t SignatureFileStp{util::MakeSignature('F', 'S', 'T', 'P')};
+const uint32_t SignatureInfoBlockStp{util::MakeSignature('I', 'N', 'F', 'O')};
+const uint32_t SignaturePrefetchdataBlockStp{util::MakeSignature('P', 'D', 'A', 'T')};
 
-const int SupportedFileVersionStp{0x10000};
-const int CurrentFileVersionStp{0x50200};
+const int SupportedFileVersionStp{NN_MAKE_VER(1, 0, 0)};
+const int CurrentFileVersionStp{NN_MAKE_VER(5, 2, 0)};
 
-const int IncludeRegionInfoVersionStp{0x30000};
-const int IncludeCrc32CheckVersionStp{0x40000};
-const int IncludeRegionIndexCheckVersionStp{0x50100};
+const int IncludeRegionInfoVersionStp{NN_MAKE_VER(3, 0, 0)};
+const int IncludeCrc32CheckVersionStp{NN_MAKE_VER(4, 0, 0)};
+const int IncludeRegionIndexCheckVersionStp{NN_MAKE_VER(5, 1, 0)};
 
 StreamSoundPrefetchFileReader::StreamSoundPrefetchFileReader() = default;
 
@@ -86,6 +88,14 @@ bool StreamSoundPrefetchFileReader::ReadDspAdpcmChannelInfo(DspAdpcmParam* pPara
     return false;
 }
 
+void StreamSoundPrefetchFileReader::Finalize() {
+    m_pHeader = nullptr;
+    m_pInfoBlockBody = nullptr;
+    m_pPrefetchDataBlockBody = nullptr;
+    m_RegionDataOffset = 0;
+    m_RegionInfoBytes = 0;
+}
+
 bool StreamSoundPrefetchFileReader::ReadPrefetchDataInfo(PrefetchDataInfo* pDataInfo,
                                                          int prefetchIndex) const {
     auto* data{m_pPrefetchDataBlockBody->GetPrefetchData(prefetchIndex)};
@@ -108,6 +118,22 @@ bool StreamSoundPrefetchFileReader::ReadRegionInfo(StreamSoundFile::RegionInfo* 
     }
 
     return false;
+}
+
+uint32_t StreamSoundPrefetchFileReader::GetRegionDataOffset() const {
+    uint32_t result{0};
+
+    if (IsAvailable() && m_pHeader->HasRegionBlock()) {
+        result = m_pHeader->GetRegionBlockOffset() + sizeof(BinaryBlockHeader) +
+                 m_pInfoBlockBody->GetStreamSoundInfo()->regionDataOffset.offset;
+    }
+
+    return result;
+}
+
+uint16_t StreamSoundPrefetchFileReader::GetRegionInfoBytes() const {
+    uint16_t result{m_pInfoBlockBody->GetStreamSoundInfo()->regionInfoBytes};
+    return result;
 }
 
 }  // namespace nn::atk::detail

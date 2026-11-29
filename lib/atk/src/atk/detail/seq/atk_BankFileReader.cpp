@@ -4,10 +4,10 @@ namespace nn::atk::detail {
 
 namespace {
 
-const uint32_t SignatureInfoBlockBank{0x4f464e49};  // INFO
+const uint32_t SignatureInfoBlockBank{util::MakeSignature('I', 'N', 'F', 'O')};
 
-const uint32_t SupportedFileVersionBank{0x10000};
-const uint32_t CurrentFileVersionBank{0x10000};
+const uint32_t SupportedFileVersionBank{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentFileVersionBank{NN_MAKE_VER(1, 0, 0)};
 
 bool IsValidFileHeaderBank(const void* bankFile) {
     const BinaryFileHeader* header{util::ConstBytePtr(bankFile).Get<BinaryFileHeader>()};

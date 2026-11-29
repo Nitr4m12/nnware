@@ -142,6 +142,10 @@ bool BasicSound::Initialize(OutputReceiver* pOutputReceiver)
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayerInit>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return false;
+#endif
         command->id = DriverCommandId_PlayerInit;
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         command->pOutputReceiver = pOutputReceiver;
@@ -220,6 +224,10 @@ void BasicSound::Finalize() {
             DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
             auto* command{cmdmgr.AllocCommand<DriverCommandPlayer>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            if (command == nullptr)
+                return;
+#endif
             command->id = DriverCommandId_PlayerStop;
             command->player = GetBasicSoundPlayerHandle();
             command->flag = m_FadeOutFlag;
@@ -235,6 +243,10 @@ void BasicSound::Finalize() {
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayer>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_PlayerFinalize;
         command->player = GetBasicSoundPlayerHandle();
 
@@ -415,6 +427,10 @@ void BasicSound::Update() {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
     if (playerStartFlag) {
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayer>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_PlayerStart;
         command->player = GetBasicSoundPlayerHandle();
 
@@ -432,6 +448,10 @@ void BasicSound::Update() {
             break;
 
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayer>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_PlayerPause;
         command->player = GetBasicSoundPlayerHandle();
         command->flag = true;
@@ -451,6 +471,10 @@ void BasicSound::Update() {
 
     if (m_UnPauseFlag) {
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayer>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_PlayerPause;
         command->player = GetBasicSoundPlayerHandle();
         command->flag = false;
@@ -490,6 +514,10 @@ void BasicSound::UpdateParam() {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandPlayerParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_PlayerParam;
     command->player = GetBasicSoundPlayerHandle();
     command->volume = volume;
@@ -900,6 +928,7 @@ void BasicSound::CalculateSoundParamCalculationValues(
     pOutValue->soundHandleParam.volume = m_CommonParam.GetVolume();
     pOutValue->soundHandleParam.pitch = m_Pitch;
     pOutValue->soundHandleParam.lpf = m_LpfFreq;
+    // NOLINTNEXTLINE(bugprone-signed-char-misuse)
     pOutValue->soundHandleParam.bqfType = static_cast<int>(m_BiquadFilterType);
     pOutValue->soundHandleParam.bqfValue = m_BiquadFilterValue;
     pOutValue->soundHandleParam.outputLineFlag = m_OutputLineFlag;
@@ -986,6 +1015,7 @@ void BasicSound::SetBiquadFilter(int type, float value) {
 
 void BasicSound::GetBiquadFilter(int* type, float* value) const {
     if (type != nullptr)
+        // NOLINTNEXTLINE(bugprone-signed-char-misuse)
         *type = static_cast<int>(m_BiquadFilterType);
 
     if (value != nullptr)
@@ -1305,7 +1335,10 @@ void BasicSound::SetPanMode(PanMode mode) {
     {
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayerPanParam>()};
-
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_PlayerPanmode;
         command->player = GetBasicSoundPlayerHandle();
         command->panMode = mode;
@@ -1318,7 +1351,10 @@ void BasicSound::SetPanCurve(PanCurve curve) {
     {
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayerPanParam>()};
-
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_PlayerPancurve;
         command->player = GetBasicSoundPlayerHandle();
         command->panCurve = curve;

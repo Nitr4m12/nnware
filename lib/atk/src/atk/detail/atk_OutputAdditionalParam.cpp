@@ -108,6 +108,7 @@ SendArray* OutputAdditionalParam::GetAdditionalSendAddr() {
     return m_pAdditionalSend;
 }
 
+// NOLINTNEXTLINE(readability-const-return-type)
 const SendArray* const OutputAdditionalParam::GetAdditionalSendAddr() const {
     return m_pAdditionalSend;
 }
@@ -134,6 +135,7 @@ BusMixVolumePacket* OutputAdditionalParam::GetBusMixVolumePacketAddr() {
     return m_pBusMixVolumePacket;
 }
 
+// NOLINTNEXTLINE(readability-const-return-type)
 const BusMixVolumePacket* const OutputAdditionalParam::GetBusMixVolumePacketAddr() const {
     return m_pBusMixVolumePacket;
 }
@@ -178,6 +180,7 @@ VolumeThroughModePacket* OutputAdditionalParam::GetVolumeThroughModePacketAddr()
     return m_pVolumeThroughModePacket;
 }
 
+// NOLINTNEXTLINE(readability-const-return-type)
 const VolumeThroughModePacket* const OutputAdditionalParam::GetVolumeThroughModePacketAddr() const {
     return m_pVolumeThroughModePacket;
 }

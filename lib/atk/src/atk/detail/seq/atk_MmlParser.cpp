@@ -146,6 +146,7 @@ SequenceTrack::ParseResult MmlParser::Parse(MmlSequenceTrack* track, bool doNote
                 switch (cmd) {
                 case MmlCommand::Mml_Transpose:
                 case MmlCommand::Mml_PitchBend:
+                    // NOLINTNEXTLINE(bugprone-signed-char-misuse)
                     commandArg1 = *reinterpret_cast<int8_t*>(&arg);
                     break;
                 default:
@@ -655,6 +656,8 @@ void MmlParser::CommandProc(MmlSequenceTrack* track, uint32_t command, int32_t c
         }
         case MmlCommand::MmlEx_CallSeqUserProc:
             player->CallSequenceUserprocCallback(commandArg1, track);
+            break;
+        default:
             break;
         }
     }

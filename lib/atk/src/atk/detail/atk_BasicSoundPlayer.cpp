@@ -4,6 +4,18 @@
 
 namespace nn::atk::detail::driver {
 
+void PlayerParamSet::Initialize() {
+    volume = 1.0f;
+    pitch = 1.0f;
+    lpfFreq = 0.0f;
+    biquadValue = 0.0f;
+    biquadType = BiquadFilterType_Inherit;
+    panMode = PanMode_Dual;
+    panCurve = PanCurve_Sqrt;
+    outputLineFlag = 1;
+    tvParam.Initialize();
+}
+
 BasicSoundPlayer::BasicSoundPlayer() : m_Event(os::EventClearMode_ManualClear) {
     m_Event.Signal();
 }

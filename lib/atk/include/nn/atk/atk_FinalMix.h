@@ -22,6 +22,7 @@ public:
 
     bool ClearEffect();
 
+    // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
     bool IsEffectEnabled() const;
 
     ReceiverType GetReceiverType() const override;

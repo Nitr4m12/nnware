@@ -651,6 +651,7 @@ bool SubMix::IsUnusedEffectChannelMuted() const {
     return m_IsUnusedEffectChannelMuted;
 }
 
+// NOLINTNEXTLINE(readability-non-const-parameter)
 void SubMix::MuteUnusedEffectChannel(ChannelIndex* effectChannelIndex, int32_t effectChannelCount,
                                      int32_t bus) {
     const int32_t dstBusCount{m_pReceiver->GetBusCount()};

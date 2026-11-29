@@ -2,6 +2,7 @@
 
 #include <nn/nn_TimeSpan.h>
 
+#include <nn/atk/atk_SoundSystem.h>
 #include <nn/atk/atk_SoundThread.h>
 
 namespace nn::atk::detail {
@@ -36,8 +37,14 @@ public:
     }
 
     void Destroy() {
-        while (!m_FreeReqList.empty())
-            os::SleepThread(TimeSpanType{5000000});
+        while (!m_FreeReqList.empty()) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            SoundSystem::VoiceCommandProcess(1);
+            if (!SoundSystem::detail_IsSoundThreadEnabled())
+                SoundSystem::VoiceCommandUpdate();
+#endif
+            os::SleepThread(TimeSpan::FromMicroSeconds(SoundSystem::SoundThreadIntervalUsec));
+        }
 
         char* ptr{static_cast<char*>(m_pBuffer)};
         const int objectCount{static_cast<int>(m_BufferSize / sizeof(Instance))};

@@ -4,6 +4,7 @@ namespace nn::atk::detail::driver {
 
 class MmlCommand {
 public:
+    // NOLINTNEXTLINE(readability-enum-initial-value)
     enum Mml {
         Mml_Wait = 128,
         Mml_Prg,
@@ -77,6 +78,7 @@ public:
         Mml_Fin,
     };
 
+    // NOLINTNEXTLINE(readability-enum-initial-value)
     enum MmlEx {
         MmlEx_SetVar = 128,
         MmlEx_AddVar,

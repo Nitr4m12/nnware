@@ -51,6 +51,10 @@ void StreamSound::Setup(const driver::StreamSoundPlayer::SetupArg& arg) {
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundSetup>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_StrmSetup;
         command->player = &m_PlayerInstance;
         command->arg = arg;
@@ -70,6 +74,10 @@ void StreamSound::Prepare(const driver::StreamSoundPlayer::PrepareBaseArg& arg) 
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundPrepare>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_StrmPrepare;
         command->player = &m_PlayerInstance;
         command->arg.baseArg = arg;
@@ -86,6 +94,10 @@ void StreamSound::PreparePrefetch(const void* strmPrefetchFile,
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundPreparePrefetch>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
         command->id = DriverCommandId_StrmPreparePrefetch;
         command->player = &m_PlayerInstance;
         command->arg.strmPrefetchFile = strmPrefetchFile;
@@ -99,7 +111,8 @@ void StreamSound::UpdateMoveValue() {
     BasicSound::UpdateMoveValue();
 
     uint16_t bitFlag{m_AllocTrackFlag};
-    for (int trackNo{0}; trackNo < static_cast<int>(StreamTrackCount); ++trackNo, bitFlag >>= 1) {
+    for (int trackNo{0}; static_cast<uint32_t>(trackNo) < StreamTrackCount;
+         ++trackNo, bitFlag >>= 1) {
         if (bitFlag & 1)
             m_TrackVolume[trackNo].Update();
     }
@@ -110,10 +123,14 @@ void StreamSound::OnUpdateParam() {
         DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
         uint16_t bitFlag{m_AllocTrackFlag};
-        for (int trackNo{0}; trackNo < static_cast<int>(StreamTrackCount);
+        for (int trackNo{0}; static_cast<uint32_t>(trackNo) < StreamTrackCount;
              ++trackNo, bitFlag >>= 1) {
             if (bitFlag & 1) {
                 auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                if (command == nullptr)
+                    return;
+#endif
                 command->id = DriverCommandId_StrmTrackVolume;
                 command->player = &m_PlayerInstance;
                 command->trackBitFlag = 1 << trackNo;
@@ -144,6 +161,10 @@ void StreamSound::SetTrackInitialVolume(uint32_t trackBitFlag, uint32_t volume) 
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackInitialVolume>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackInitialVolume;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = bitFlag;
@@ -156,6 +177,10 @@ void StreamSound::SetTrackOutputLine(uint32_t trackBitFlag, uint32_t lineFlag) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackOutputline;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -168,6 +193,10 @@ void StreamSound::ResetTrackOutputLine(uint32_t trackBitFlag) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackOutputlineReset;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -179,6 +208,10 @@ void StreamSound::SetTrackMainOutVolume(uint32_t trackBitFlag, float volume) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackTvVolume;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -192,6 +225,10 @@ void StreamSound::SetTrackChannelMixParameter(uint32_t trackBitFlag, uint32_t sr
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackMixParameter>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackTvMixParameter;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -207,6 +244,10 @@ void StreamSound::SetTrackPan(uint32_t trackBitFlag, float pan) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackTvPan;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -219,6 +260,10 @@ void StreamSound::SetTrackSurroundPan(uint32_t trackBitFlag, float span) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackTvSpan;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -231,6 +276,10 @@ void StreamSound::SetTrackMainSend(uint32_t trackBitFlag, float send) {
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackTvMainSend;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;
@@ -243,6 +292,10 @@ void StreamSound::SetTrackFxSend(uint32_t trackBitFlag, AuxBus bus, float send) 
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandStreamSoundTrackParam>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (command == nullptr)
+        return;
+#endif
     command->id = DriverCommandId_StrmTrackTvFxSend;
     command->player = &m_PlayerInstance;
     command->trackBitFlag = trackBitFlag;

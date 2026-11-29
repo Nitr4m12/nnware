@@ -1,10 +1,11 @@
 #include <nn/atk/detail/atk_SoundArchiveManager.h>
-#include "nn/atk/detail/atk_AddonSoundArchiveContainer.h"
+
+#include <nn/atk/detail/atk_AddonSoundArchiveContainer.h>
 
 namespace nn::atk::detail {
 
 SoundArchiveManager::SoundArchiveManager() {
-#if NN_WARE_VER > NN_MAKE_VER(1, 6, 1)
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_pParametersHook = nullptr;
 #endif
 };
@@ -127,8 +128,10 @@ void SoundArchiveManager::SetParametersHook(SoundArchiveParametersHook* paramete
     }
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 SoundArchiveParametersHook* SoundArchiveManager::GetParametersHook() const {
     return m_pParametersHook;
 }
+#endif
 
 }  // namespace nn::atk::detail

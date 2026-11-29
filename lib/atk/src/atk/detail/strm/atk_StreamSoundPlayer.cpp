@@ -22,6 +22,7 @@ uint16_t StreamSoundPlayer::g_AssignNumberCount{0};
 StreamSoundPlayer::StreamSoundPlayer() = default;
 
 StreamSoundPlayer::~StreamSoundPlayer() {
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
     Finalize();
 }
 
@@ -174,11 +175,13 @@ void StreamSoundPlayer::Setup(const SetupArg& arg) {
     m_LoopStart = arg.loopStart;
     m_LoopEnd = arg.loopEnd;
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     uint16_t assignNumberCount{g_AssignNumberCount};
     g_AssignNumberCount = g_AssignNumberCount + 1;
 
     m_AssignNumber = assignNumberCount;
     m_pLoader->SetAssignNumber(assignNumberCount);
+#endif
 
     m_ItemData.Set(arg);
 
@@ -273,7 +276,13 @@ void StreamSoundPlayer::SetPrepareBaseArg(const PrepareBaseArg& baseArg) {
 }
 
 void StreamSoundPlayer::RequestLoadHeader(const PrepareArg& arg) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    m_AssignNumber = g_TaskRequestIndexCount++;
+#endif
     m_pLoader->SetLoopParameter(m_LoopFlag, m_LoopStart, m_LoopEnd);
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    m_pLoader->SetAssignNumber(m_AssignNumber);
+#endif
     m_pLoader->SetFilePath(arg.baseArg.filePath, FilePathMax);
     m_pLoader->SetFileStreamHookParam(arg.baseArg.fileStreamHookParam);
     m_pLoader->SetExternalData(arg.baseArg.pExternalData, arg.baseArg.externalDataSize);
@@ -300,7 +309,9 @@ void StreamSoundPlayer::PreparePrefetch(const PreparePrefetchArg& arg) {
     SetPrepareBaseArg(arg.baseArg);
 
     if (reader.IsIncludeRegionInfo()) {
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         m_StreamDataInfo.isRegionIndexCheckEnabled = reader.IsRegionIndexCheckAvailable();
+#endif
 
         if (m_pLoader == nullptr)
             return;
@@ -381,8 +392,10 @@ bool StreamSoundPlayer::SetupPlayer() {
     if (m_BufferBlockCount < StreamSoundLoader::LoadBufferChannelCount)
         return false;
 
+    // NOLINTBEGIN(readability-use-std-min-max)
     if (m_BufferBlockCount > 32)
         m_BufferBlockCount = 32;
+    // NOLINTEND(readability-use-std-min-max)
 
     m_LoadingBufferBlockIndex = 0;
     m_PlayingBufferBlockIndex = 0;
@@ -450,15 +463,19 @@ bool StreamSoundPlayer::LoadPrefetchBlocks(StreamSoundPrefetchFileReader& reader
                 return false;
         }
 
-        sampleBeginPosition += loadDataParam.samples;
         loadDataParam.blockIndex = m_LoadingBufferBlockIndex;
         loadDataParam.sampleOffset = 0;
+        sampleBeginPosition += loadDataParam.samples;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        LoadStreamData(true, loadDataParam, true, loadDataParam.prefetchBlockIndex,
+                       loadDataParam.prefetchBlockBytes);
+#else
         LoadStreamData(true, loadDataParam, m_AssignNumber, true, loadDataParam.prefetchBlockIndex,
                        loadDataParam.prefetchBlockBytes);
+#endif
 
-        if (m_LoadingBufferBlockIndex + 1 < static_cast<uint32_t>(m_BufferBlockCount))
-            ++m_LoadingBufferBlockIndex;
-        else
+        ++m_LoadingBufferBlockIndex;
+        if (m_LoadingBufferBlockIndex >= static_cast<uint32_t>(m_BufferBlockCount))
             m_LoadingBufferBlockIndex = 0;
 
         if (loadDataParam.lastBlockFlag)
@@ -784,15 +801,28 @@ void StreamSoundPlayer::UpdateLoadingBlockIndex() {
         m_LoadingBufferBlockIndex = 0;
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDataParam) {
+    return LoadStreamData(result, loadDataParam, false, 0, 0);
+}
+#else
 bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDataParam,
                                        uint16_t assignNumber) {
     return LoadStreamData(result, loadDataParam, assignNumber, false, 0, 0);
 }
+#endif
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDataParam,
+                                       bool usePrefetchFlag, uint32_t currentPrefetchBlockIndex,
+                                       size_t currentPrefetchBlockBytes)
+#else
 bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDataParam,
                                        uint16_t assignNumber, bool usePrefetchFlag,
                                        uint32_t currentPrefetchBlockIndex,
-                                       size_t currentPrefetchBlockBytes) {
+                                       size_t currentPrefetchBlockBytes)
+#endif
+{
     if (!m_IsInitialized)
         return false;
 
@@ -802,8 +832,10 @@ bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDat
         return false;
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     if (m_AssignNumber != assignNumber)
         return false;
+#endif
 
     if (!m_LoadWaitFlag && IsStoppedByLoadingDelay()) {
         m_ReportLoadingDelayFlag = true;
@@ -879,11 +911,9 @@ bool StreamSoundPlayer::IsStoppedByLoadingDelay() const {
     if (!m_IsPrepared)
         return false;
 
-    // XXX: according to DWARF, this gets initialized to true
     bool isStatusDoneExisted{false};
 
     for (int i{0}; i < m_BufferBlockCount; ++i) {
-        // TODO: check if switch statements can be used for this
         if (m_Channels[0].m_WaveBuffer[i].status != WaveBuffer::Status_Free) {
             if (m_Channels[0].m_WaveBuffer[i].status != WaveBuffer::Status_Done) {
                 isStatusDoneExisted = false;
@@ -1017,6 +1047,7 @@ void StreamSoundPlayer::UpdateBuffer() {
         if (previousBufferBlockIndex < 0)
             previousBufferBlockIndex = m_BufferBlockCount - 1;
 
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
         playSamplePosition += m_WaveBufferInfo[previousBufferBlockIndex].sampleBegin;
         playSamplePosition += m_WaveBufferInfo[previousBufferBlockIndex].sampleLength;
     } else {
@@ -1091,6 +1122,7 @@ void StreamSoundPlayer::UpdateVoiceParams(StreamTrack* track) {
     SetOutputParam(&tvParam, track->m_TvParam, trackData);
 
     for (int ch{0}; ch < track->channelCount; ++ch) {
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
         MultiVoice* voice{track->m_pChannels[ch]->m_pVoice};
 
         if (voice != nullptr) {
@@ -1126,6 +1158,7 @@ bool StreamSoundPlayer::CheckDiskDriveError() const {
 void StreamSoundPlayer::TrackData::Set(const StreamTrack* track) {
     volume = track->volume / 127.0f;
     lpfFreq = track->lpfFreq / 64.0f;
+    // NOLINTNEXTLINE(bugprone-signed-char-misuse)
     biquadType = track->biquadType;
     biquadValue = track->biquadValue / 127.0f;
 
@@ -1248,8 +1281,7 @@ void StreamSoundPlayer::MixSettingForOutputParam(OutputParam* pOutOutputParam,
         }
         break;
     default:
-        switch (channelIndex) {
-        case ChannelIndex_FrontRight:
+        if (channelIndex == ChannelIndex_FrontRight) {
             for (uint32_t i{0}; i < ChannelIndex_Count; ++i) {
                 pOutOutputParam->mixParameter[0].ch[i] =
                     pOutOutputParam->mixParameter[channelIndex].ch[i];
@@ -1265,9 +1297,6 @@ void StreamSoundPlayer::MixSettingForOutputParam(OutputParam* pOutOutputParam,
                 }
             }
 #endif
-            break;
-        default:
-            break;
         }
         break;
     }

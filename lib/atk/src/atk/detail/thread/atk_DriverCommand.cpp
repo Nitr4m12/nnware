@@ -297,7 +297,11 @@ void DriverCommand::ProcessCommandList(Command* commandList) {
         }
         case DriverCommandId_StrmLoadData: {
             auto* c{static_cast<DriverCommandStreamSoundLoadData*>(command)};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            c->player->LoadStreamData(c->result, c->loadDataParam);
+#else
             c->player->LoadStreamData(c->result, c->loadDataParam, c->assignNumber);
+#endif
             break;
         }
         case DriverCommandId_StrmForceFinish: {
@@ -497,7 +501,7 @@ void DriverCommand::ProcessCommandList(Command* commandList) {
                                                                    c->subMixIndex);
             break;
         }
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         case DriverCommandId_MainBusVolumeForAdditionalEffect: {
             auto* c{static_cast<DriverCommandMainBusVolumeForAdditionalEffect*>(command)};
             driver::HardwareManager::GetInstance().SetMainBusChannelVolumeForAdditionalEffect(
@@ -549,6 +553,8 @@ void DriverCommand::ProcessCommandList(Command* commandList) {
             c->voice->SetAdpcmParam(c->channel, *c->param);
             break;
         }
+        default:
+            break;
         }
         command = command->next;
     }

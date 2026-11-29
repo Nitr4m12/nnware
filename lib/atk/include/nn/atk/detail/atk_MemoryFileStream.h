@@ -50,6 +50,7 @@ public:
 private:
     const void* m_pBuffer;
     size_t m_Size;
+    // NOLINTNEXTLINE(modernize-use-default-member-init)
     position_t m_Position;
 };
 static_assert(sizeof(MemoryFileStream) == 0x20);

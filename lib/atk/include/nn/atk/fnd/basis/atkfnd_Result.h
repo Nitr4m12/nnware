@@ -4,6 +4,7 @@
 
 namespace nn::atk::detail::fnd {
 
+// NOLINTNEXTLINE(readability-enum-initial-value)
 enum FndResultType {
     FndResultType_ErrorFlagMask = 1 << 31,
     FndResultType_CategoryMask = 0b1111111 << 24,

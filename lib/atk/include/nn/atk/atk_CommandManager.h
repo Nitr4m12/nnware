@@ -10,6 +10,7 @@ namespace nn::atk::detail {
 class CommandBuffer {
 public:
     CommandBuffer();
+    // NOLINTNEXTLINE(performance-trivially-destructible)
     ~CommandBuffer();
 
     void Initialize(void* commandBuffer, size_t commandBufferSize);

@@ -123,7 +123,9 @@ public:
         uint8_t fxSend[AuxBus_Count];
         StreamTrackInfo trackInfo[StreamTrackCount];
         StreamFileType streamFileType{StreamFileType_Invalid};
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         DecodeMode decodeMode{DecodeMode_Default};
+#endif
         FileId prefetchFileId{InvalidId};
         void* streamBufferPool{};
 
@@ -315,8 +317,13 @@ public:
 
     void SetExternalFileRoot(const char* extFileRoot);
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool ReadStreamSoundFilePath(char* outFilePathBuffer, size_t filePathBufferSize,
+                                 ItemId soundId);
+#else
     bool ReadStreamSoundFilePath(char* outFilePathBuffer, size_t filePathBufferSize,
                                  ItemId soundId) const;
+#endif
 
     virtual void FileAccessBegin() const;
     virtual void FileAccessEnd() const;

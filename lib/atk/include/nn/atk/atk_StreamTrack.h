@@ -7,9 +7,15 @@
 
 namespace nn::atk::detail::driver {
 
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 struct StreamChannel {
     void AppendWaveBuffer(WaveBuffer* pBuffer, bool lastFlag);
-    os::Tick GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile)
+#else
+    os::Tick GetProcessTick(const SoundProfile& profile)
+#endif
+    {
         return m_pVoice->GetProcessTick(profile);
     }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nn/util/util_BinTypes.h>
+
 #include <nn/atk/atk_WaveSoundFile.h>
 
 namespace nn::atk::detail {
@@ -27,13 +29,14 @@ struct WaveSoundNoteInfo {
     uint8_t volume;
     float pitch;
 
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject)
     WaveSoundNoteInfo() : adshr(0, 0, 0, 0, 0) {}
 };
 static_assert(sizeof(WaveSoundNoteInfo) == 0x18);
 
 class WaveSoundFileReader {
 public:
-    static const uint32_t SignatureFile{0x44535746};  // FWSD
+    static const uint32_t SignatureFile{util::MakeSignature('F', 'W', 'S', 'D')};
 
     explicit WaveSoundFileReader(const void* waveSoundFile);
 

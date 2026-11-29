@@ -174,6 +174,9 @@ void LowLevelVoiceCommand::ProcessCommandList(Command* commandList) {
                 break;
 
             lowLevelVoice->SetVoiceParam(c->voiceParam);
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            lowLevelVoice->SetIsRun(true);
+#endif
             break;
         }
         default:

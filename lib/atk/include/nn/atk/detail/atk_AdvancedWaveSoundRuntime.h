@@ -14,6 +14,7 @@ namespace nn::atk::detail {
 class AdvancedWaveSoundRuntime {
 public:
     AdvancedWaveSoundRuntime();
+    // NOLINTNEXTLINE(performance-trivially-destructible)
     ~AdvancedWaveSoundRuntime();
 
     bool Initialize(int32_t soundCount, void** pOutAllocatedAddr, const void* endAddr);

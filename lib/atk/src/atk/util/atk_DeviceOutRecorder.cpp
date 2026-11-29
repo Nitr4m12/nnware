@@ -28,8 +28,10 @@ uint32_t DeviceOutRecorder::RecorderBuffer::Push(const int16_t* sampleBuffer, ui
         return 0;
 
     uint32_t copyCount{GetWritableCount()};
+    // NOLINTBEGIN(readability-use-std-min-max)
     if (samples <= copyCount)
         copyCount = samples;
+    // NOLINTEND(readability-use-std-min-max)
 
     if (copyCount == 0)
         return 0;
@@ -43,6 +45,7 @@ uint32_t DeviceOutRecorder::RecorderBuffer::Pop(uint32_t samples) {
         return 0;
 
     uint32_t skipCount{GetContiguousReadableCount()};
+    // NOLINTBEGIN(readability-use-std-min-max)
     if (skipCount >= samples)
         skipCount = samples;
 
@@ -55,6 +58,7 @@ uint32_t DeviceOutRecorder::RecorderBuffer::Pop(uint32_t samples) {
     uint32_t restCount{GetContiguousReadableCount()};
     if (restCount >= samples)
         restCount = samples;
+    // NOLINTEND(readability-use-std-min-max)
 
     Skip(restCount);
     return restCount + skipCount;
@@ -247,6 +251,7 @@ void DeviceOutRecorder::Stop(bool isBlocking) {
 
     State state{static_cast<State>(m_State | State_Initialized)};
     if (state == State_Recorded)
+        // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
         OnStop();
 
     if (isBlocking)

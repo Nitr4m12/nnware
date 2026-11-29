@@ -14,6 +14,7 @@ namespace nn::atk::detail::driver {
 AdvancedWaveSoundPlayer::AdvancedWaveSoundPlayer() = default;
 
 AdvancedWaveSoundPlayer::~AdvancedWaveSoundPlayer() {
+    // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
     Finalize();
 }
 

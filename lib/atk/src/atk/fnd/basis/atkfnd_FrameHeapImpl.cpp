@@ -10,18 +10,24 @@ FrameHeapImpl* FrameHeapImpl::Create(void* startAddress, size_t size, uint16_t o
     endAddress = RoundDown(AddOffsetToPtr(endAddress, size), HeapBase::DefaultAlignment);
     startAddress = RoundUp(startAddress, HeapBase::DefaultAlignment);
 
-    if (startAddress <= endAddress &&
-        static_cast<size_t>(GetOffsetFromPtr(startAddress, endAddress)) >= sizeof(FrameHeapImpl)) {
-        FrameHeapImpl* pHeap{new (startAddress) FrameHeapImpl};
-        pHeap->Initialize(HeapBase::FrameHeapSignature,
-                          AddOffsetToPtr(pHeap, sizeof(FrameHeapImpl)), endAddress, optFlag);
-        pHeap->m_pHeadAllocator = pHeap->GetHeapStart();
-        pHeap->m_pTailAllocator = pHeap->GetHeapEnd();
-        pHeap->m_pState = nullptr;
-        return pHeap;
-    }
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (reinterpret_cast<ptrdiff_t>(startAddress) > reinterpret_cast<ptrdiff_t>(endAddress))
+        return nullptr;
+#else
+    if (startAddress > endAddress)
+        return nullptr;
+#endif
 
-    return nullptr;
+    if (static_cast<size_t>(GetOffsetFromPtr(startAddress, endAddress)) < sizeof(FrameHeapImpl))
+        return nullptr;
+
+    FrameHeapImpl* pHeap{new (startAddress) FrameHeapImpl};
+    pHeap->Initialize(HeapBase::FrameHeapSignature, AddOffsetToPtr(pHeap, sizeof(FrameHeapImpl)),
+                      endAddress, optFlag);
+    pHeap->m_pHeadAllocator = pHeap->GetHeapStart();
+    pHeap->m_pTailAllocator = pHeap->GetHeapEnd();
+    pHeap->m_pState = nullptr;
+    return pHeap;
 }
 
 void* FrameHeapImpl::Destroy() {
@@ -49,8 +55,13 @@ void* FrameHeapImpl::AllocFromHead(size_t size, int alignment) {
     void* newBlock{RoundUp(m_pHeadAllocator, alignment)};
     void* endAddress{AddOffsetToPtr(newBlock, size)};
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (reinterpret_cast<ptrdiff_t>(endAddress) > reinterpret_cast<ptrdiff_t>(m_pTailAllocator))
+        return nullptr;
+#else
     if (endAddress > m_pTailAllocator)
         return nullptr;
+#endif
 
     size = static_cast<uint32_t>(GetOffsetFromPtr(m_pHeadAllocator, endAddress));
     FillAllocMemory(m_pHeadAllocator, size);
@@ -63,8 +74,13 @@ void* FrameHeapImpl::AllocFromTail(size_t size, int alignment) {
         RoundDown(AddOffsetToPtr(m_pTailAllocator, -static_cast<int32_t>(size)), alignment),
     };
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (reinterpret_cast<ptrdiff_t>(newBlock) < reinterpret_cast<ptrdiff_t>(m_pHeadAllocator))
+        return nullptr;
+#else
     if (newBlock < m_pHeadAllocator)
         return nullptr;
+#endif
 
     size = static_cast<uint32_t>(GetOffsetFromPtr(newBlock, m_pTailAllocator));
     FillAllocMemory(newBlock, size);
@@ -82,7 +98,12 @@ size_t FrameHeapImpl::ResizeForMBlock(void* memBlock, size_t newSize) {
         void* endAddress{AddOffsetToPtr(memBlock, newSize)};
         if (static_cast<int32_t>(newSize) != oldSize) {
             if (newSize > static_cast<uint32_t>(oldSize)) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                if (reinterpret_cast<ptrdiff_t>(endAddress) <=
+                    reinterpret_cast<ptrdiff_t>(m_pTailAllocator))
+#else
                 if (endAddress <= m_pTailAllocator)
+#endif
                     FillAllocMemory(m_pHeadAllocator, newSize - oldSize);
                 else
                     newSize = 0;
@@ -104,7 +125,12 @@ size_t FrameHeapImpl::GetAllocatableSize(int alignment) {
     {
         size_t retVal{0};
         const void* block{RoundUp(m_pHeadAllocator, alignment)};
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (reinterpret_cast<ptrdiff_t>(m_pTailAllocator) >= reinterpret_cast<ptrdiff_t>(block))
+#else
         if (m_pTailAllocator >= block)
+#endif
             retVal = GetOffsetFromPtr(block, m_pTailAllocator);
 
         return retVal;

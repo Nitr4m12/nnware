@@ -1,14 +1,16 @@
 #include <nn/atk/atk_WaveArchiveFileReader.h>
 
+#include <nn/util/util_BinTypes.h>
+
 namespace nn::atk::detail {
 
-const uint32_t WaveArchiveFileReader::SignatureFile{0x52415746};       // FWAR
-const uint32_t WaveArchiveFileReader::SignatureWarcTable{0x54415746};  // FWAT
+const uint32_t WaveArchiveFileReader::SignatureFile{util::MakeSignature('F', 'W', 'A', 'R')};
+const uint32_t WaveArchiveFileReader::SignatureWarcTable{util::MakeSignature('F', 'W', 'A', 'T')};
 
 namespace {
 
-const uint32_t SupportedFileVersionWar{0x10000};
-const uint32_t CurrentFileVersionWar{0x10000};
+const uint32_t SupportedFileVersionWar{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentFileVersionWar{NN_MAKE_VER(1, 0, 0)};
 
 bool IsValidFileHeaderWar(const void* waveArchiveData) {
     const BinaryFileHeader& header{*util::ConstBytePtr(waveArchiveData).Get<BinaryFileHeader>()};

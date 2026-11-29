@@ -124,6 +124,7 @@ class StreamSoundPlayer;
 class StreamSoundLoader;
 using StreamSoundLoaderManager = LoaderManager<StreamSoundLoader>;
 
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 class StreamSoundLoader {
 public:
     static const size_t DataBlockSizeBase{8192};
@@ -278,8 +279,12 @@ private:
 
     void LoadHeader();
     bool LoadHeader1(DriverCommandStreamSoundLoadHeader* command);
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool LoadHeaderForOpus(DriverCommandStreamSoundLoadHeader* command);
+#else
     bool LoadHeaderForOpus(DriverCommandStreamSoundLoadHeader* command, StreamFileType type,
                            DecodeMode decodeMode);
+#endif
 
     IStreamDataDecoderManager* SelectStreamDataDecoderManager(StreamFileType type,
                                                               DecodeMode decodeMode);

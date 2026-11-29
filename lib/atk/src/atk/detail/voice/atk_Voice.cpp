@@ -3,6 +3,7 @@
 #include <nn/util/util_BitUtil.h>
 
 #include <nn/atk/atk_HardwareManager.h>
+#include <nn/atk/atk_VoiceCommand.h>
 
 namespace nn::atk::detail {
 
@@ -19,6 +20,17 @@ const OutputMix DefaultTvMix{
 
 }  // anonymous namespace
 
+void VoiceParam::Initialize() {
+    m_Volume = 1.0f;
+    m_Pitch = 1.0f;
+    m_TvMix = DefaultTvMix;
+    m_MonoFilterFlag = false;
+    m_BiquadFilterFlag = false;
+    m_BiquadFilterCoefficients = BiquadFilterCoefZero;
+    m_MonoFilterCutoff = 0;
+    m_InterpolationType = 0;
+}
+
 Voice::Voice() = default;
 
 Voice::~Voice() = default;
@@ -28,12 +40,6 @@ void Voice::Initialize(uint32_t priority) {
     m_Priority = priority;
 
     m_VoiceParam.Initialize();
-    m_VoiceParam.m_TvMix = DefaultTvMix;
-    m_VoiceParam.m_MonoFilterFlag = false;
-    m_VoiceParam.m_BiquadFilterFlag = false;
-    m_VoiceParam.m_BiquadFilterCoefficients = BiquadFilterCoefZero;
-    m_VoiceParam.m_MonoFilterCutoff = 0;
-    m_VoiceParam.m_InterpolationType = 0;
 
     m_SampleFormat = SampleFormat_PcmS16;
     m_SampleRate = 32000;
@@ -43,16 +49,51 @@ void Voice::Initialize(uint32_t priority) {
     m_pOutputReceiver = nullptr;
 #endif
     m_PlayPosition = 0;
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    m_VoiceInfoEnableFlag = 0;
+    m_WaveBufferListBegin = nullptr;
+    m_WaveBufferListEnd = nullptr;
+#endif
 }
 
 bool Voice::IsAvailable() const {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (m_VoiceId == VirtualVoiceManager::InvalidVoiceId)
+        return false;
+
+    LowLevelVoice* lowLevelVoice{VirtualVoiceManager::GetInstance().GetLowLevelVoice(m_VoiceId)};
+    if (lowLevelVoice == nullptr)
+        return true;
+
+    return lowLevelVoice->IsAvailable();
+#else
     if (m_pLowLevelVoice == nullptr)
         return false;
 
     return m_pLowLevelVoice->IsAvailable();
+#endif
 }
 
 bool Voice::AllocVoice(uint32_t priority) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    m_VoiceId = VirtualVoiceManager::GetInstance().AllocVirtualVoice();
+    if (m_VoiceId == VirtualVoiceManager::InvalidVoiceId)
+        return false;
+
+    LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+    auto* command{cmdmgr.AllocCommand<VoiceCommandAlloc>(false)};
+    if (command == nullptr)
+        return false;
+
+    command->id = VoiceCommandId_Alloc;
+    command->voiceId = m_VoiceId;
+    command->priority = priority;
+    command->userId = this;
+
+    m_CommandTag = cmdmgr.PushCommand(command);
+    m_Priority = priority;
+#else
     LowLevelVoice* lowLevelVoice{
         driver::HardwareManager::GetInstance().GetLowLevelVoiceAllocator().AllocVoice(),
     };
@@ -62,11 +103,33 @@ bool Voice::AllocVoice(uint32_t priority) {
     lowLevelVoice->SetPriority(priority);
     lowLevelVoice->SetVoice(this);
     m_pLowLevelVoice = lowLevelVoice;
+#endif
     Initialize(priority);
     return true;
 }
 
 void Voice::Free() {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    {
+        LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<VoiceCommandFree>(false)};
+        if (command == nullptr) {
+            FreeAllWaveBuffer();
+            return;
+        }
+        command->id = VoiceCommandId_Free;
+        command->voiceId = m_VoiceId;
+        cmdmgr.PushCommand(command);
+    }
+
+    FreeAllWaveBuffer();
+    if (m_VoiceId != VirtualVoiceManager::InvalidVoiceId) {
+        VirtualVoiceManager::GetInstance().FreeVirtualVoice(m_VoiceId);
+        m_VoiceId = VirtualVoiceManager::InvalidVoiceId;
+    }
+
+    m_PlayPosition = 0;
+#else
     m_State = VoiceState_Stop;
 
     if (m_pLowLevelVoice == nullptr)
@@ -74,25 +137,55 @@ void Voice::Free() {
 
     driver::HardwareManager::GetInstance().GetLowLevelVoiceAllocator().FreeVoice(m_pLowLevelVoice);
     m_pLowLevelVoice = nullptr;
+#endif
 }
 
 void Voice::SetPriority(uint32_t priority) {
     m_Priority = priority;
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+    auto* command{cmdmgr.AllocCommand<VoiceCommandPriority>(false)};
+    if (command == nullptr)
+        return;
+
+    command->id = VoiceCommandId_Priority;
+    command->voiceId = m_VoiceId;
+    command->priority = priority;
+    cmdmgr.PushCommand(command);
+#else
     if (m_pLowLevelVoice == nullptr)
         return;
 
     m_pLowLevelVoice->SetPriority(priority);
+#endif
 }
 
 void Voice::SetState(VoiceState state) {
     m_State = state;
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     if (m_pLowLevelVoice == nullptr)
         return;
+#endif
 
     switch (m_State) {
-    case VoiceState_Play:
+    case VoiceState_Play: {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<VoiceCommandPlay>(false)};
+        if (command == nullptr)
+            break;
+
+        command->id = VoiceCommandId_Play;
+        command->voiceId = m_VoiceId;
+        command->sampleFormat = m_SampleFormat;
+        command->sampleRate = m_SampleRate;
+        command->adpcmParam = m_AdpcmParam;
+        command->subMixIndex = m_SubMixIndex;
+
+        cmdmgr.PushCommand(command);
+#else
         m_pLowLevelVoice->SetSampleRate(m_SampleRate);
         m_pLowLevelVoice->SetSampleFormat(m_SampleFormat);
         m_pLowLevelVoice->SetAdpcmParam(m_AdpcmParam);
@@ -101,38 +194,130 @@ void Voice::SetState(VoiceState state) {
 #else
         m_pLowLevelVoice->SetOutputReceiver(m_pOutputReceiver);
 #endif
-        break;
-    case VoiceState_Stop:
-        m_pLowLevelVoice->FreeAllWaveBuffer();
-        break;
-    case VoiceState_Pause:
+#endif
         break;
     }
+    case VoiceState_Stop: {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<VoiceCommandFree>(false)};
+        if (command == nullptr) {
+            FreeAllWaveBuffer();
+            break;
+        }
 
+        command->id = VoiceCommandId_Stop;
+        command->voiceId = m_VoiceId;
+
+        cmdmgr.PushCommand(command);
+        FreeAllWaveBuffer();
+#else
+        m_pLowLevelVoice->FreeAllWaveBuffer();
+#endif
+        break;
+    }
+    case VoiceState_Pause: {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<VoiceCommandPause>(false)};
+        if (command == nullptr)
+            break;
+
+        command->id = VoiceCommandId_Pause;
+        command->voiceId = m_VoiceId;
+
+        cmdmgr.PushCommand(command);
+#endif
+        break;
+    }
+    }
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_pLowLevelVoice->SetState(state);
+#endif
 }
 
 void Voice::AppendWaveBuffer(WaveBuffer* waveBuffer) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    {
+        LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<VoiceCommandAppendWaveBuffer>(false)};
+        if (command == nullptr)
+            return;
+
+        command->id = VoiceCommandId_AppendWaveBuffer;
+        command->voiceId = m_VoiceId;
+        command->tag = waveBuffer;
+        command->bufferAddress = waveBuffer->bufferAddress;
+        command->bufferSize = waveBuffer->bufferSize;
+        command->sampleLength = waveBuffer->sampleLength;
+        command->sampleOffset = waveBuffer->sampleOffset;
+        if (waveBuffer->pAdpcmContext != nullptr) {
+            command->adpcmContext = *waveBuffer->pAdpcmContext;
+            command->adpcmContextEnable = true;
+        } else {
+            command->adpcmContextEnable = false;
+        }
+        command->loopFlag = waveBuffer->loopFlag;
+
+        cmdmgr.PushCommand(command);
+    }
+
+    waveBuffer->next = nullptr;
+    waveBuffer->status = WaveBuffer::Status_Wait;
+    if (m_WaveBufferListEnd == nullptr)
+        m_WaveBufferListBegin = waveBuffer;
+    else
+        m_WaveBufferListEnd->next = waveBuffer;
+    m_WaveBufferListEnd = waveBuffer;
+#else
     if (m_pLowLevelVoice == nullptr)
         return;
 
     m_pLowLevelVoice->AppendWaveBuffer(waveBuffer);
+#endif
 }
 
-void Voice::FreeAllWaveBuffer() {}
+void Voice::FreeAllWaveBuffer() {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    for (WaveBuffer* waveBuffer{m_WaveBufferListBegin}; waveBuffer != nullptr;
+         waveBuffer = waveBuffer->next)
+        waveBuffer->status = WaveBuffer::Status_Done;
+
+    m_WaveBufferListBegin = nullptr;
+    m_WaveBufferListEnd = nullptr;
+#endif
+}
 
 void Voice::UpdateParam() {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+    auto* command{cmdmgr.AllocCommand<VoiceCommandParam>(false)};
+    if (command == nullptr)
+        return;
+
+    command->id = VoiceCommandId_Param;
+    command->voiceId = m_VoiceId;
+    command->voiceParam = m_VoiceParam;
+
+    cmdmgr.PushCommand(command);
+#else
     if (m_pLowLevelVoice == nullptr)
         return;
 
     m_pLowLevelVoice->SetVoiceParam(m_VoiceParam);
+#endif
 }
 
 position_t Voice::GetPlayPosition() const {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    return m_PlayPosition;
+#else
     if (m_pLowLevelVoice == nullptr)
         return 0;
 
     return m_pLowLevelVoice->GetPlayPosition();
+#endif
 }
 
 void Voice::SetMonoFilter(bool enable, uint16_t cutoff) {
@@ -147,7 +332,60 @@ void Voice::SetBiquadFilter(bool enable, const BiquadFilterCoefficients* coef) {
         m_VoiceParam.m_BiquadFilterCoefficients = *coef;
 }
 
-VirtualVoiceManager& VirtualVoiceManager::GetInstance() {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+void Voice::UpdateVoiceStatus() {
+    if (m_VoiceId == VirtualVoiceManager::InvalidVoiceId)
+        return;
+
+    if (m_VoiceInfoEnableFlag == 0) {
+        LowLevelVoiceCommand& cmdmgr{LowLevelVoiceCommand::GetInstance()};
+        if (!cmdmgr.IsFinishCommand(m_CommandTag))
+            return;
+
+        m_VoiceInfoEnableFlag = 1;
+    }
+
+    VoiceInfo* voiceInfo{VirtualVoiceManager::GetInstance().GetVoiceInfo(m_VoiceId)};
+    if (voiceInfo->userId != this)
+        return;
+
+    m_State = voiceInfo->voiceState;
+    if (voiceInfo->voiceState != VoiceState_Play)
+        return;
+
+    switch (voiceInfo->waveBufferStatus) {
+    case WaveBuffer::Status_Free: {
+        FreeAllWaveBuffer();
+        break;
+    }
+    default: {
+        WaveBuffer* waveBuffer{m_WaveBufferListBegin};
+        if (waveBuffer == nullptr)
+            break;
+
+        while (waveBuffer != nullptr && waveBuffer != voiceInfo->waveBufferTag) {
+            waveBuffer->status = WaveBuffer::Status_Done;
+            waveBuffer = waveBuffer->next;
+        }
+
+        if (waveBuffer == nullptr) {
+            FreeAllWaveBuffer();
+            break;
+        }
+
+        if (waveBuffer == voiceInfo->waveBufferTag) {
+            waveBuffer->status = voiceInfo->waveBufferStatus;
+            m_WaveBufferListBegin = waveBuffer;
+        }
+        break;
+    }
+    }
+
+    m_PlayPosition = voiceInfo->playPosition;
+}
+#endif
+
+__attribute__((noinline)) VirtualVoiceManager& VirtualVoiceManager::GetInstance() {
     static VirtualVoiceManager instance;
     return instance;
 }

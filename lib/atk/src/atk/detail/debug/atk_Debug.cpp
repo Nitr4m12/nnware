@@ -64,7 +64,7 @@ DebugLogFunc g_DebugLogHookFunc;
 bool Debug_GetWarningFlag(DebugWarningFlag warning) {
     uint32_t bitFlag{GetWarningBitFlag(warning)};
 
-    return (bitFlag & ~gWarningFlag) == 0;
+    return (bitFlag & gWarningFlag) == bitFlag;
 }
 
 DebugWarningFlag Debug_GetDebugWarningFlagFromSoundType(DebugSoundType type) {

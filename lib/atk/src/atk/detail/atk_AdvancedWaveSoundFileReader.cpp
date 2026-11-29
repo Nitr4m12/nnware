@@ -34,8 +34,8 @@ bool IsValidBinaryBlock(const void* binaryblock, const char* signatureString) {
 const char SignatureForFileAwsd[]{"BAWSD   "};
 const char SignatureForInfoBlockAwsd[]{"INFO"};
 
-const uint32_t MinimumSupportedFileVersion{0x10000};
-const uint32_t CurrentSupportedFileVersion{0x10000};
+const uint32_t MinimumSupportedFileVersion{NN_MAKE_VER(1, 0, 0)};
+const uint32_t CurrentSupportedFileVersion{NN_MAKE_VER(1, 0, 0)};
 
 }  // anonymous namespace
 

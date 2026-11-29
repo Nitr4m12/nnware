@@ -10,6 +10,7 @@ public:
     static const int FileIoBufferAlignment = alignof(char);
 
     WavOutFileStream();
+    // NOLINTNEXTLINE(performance-trivially-destructible)
     ~WavOutFileStream();
 
     bool Open(fnd::FileStream& stream, int channels, size_t samplesPerSec);

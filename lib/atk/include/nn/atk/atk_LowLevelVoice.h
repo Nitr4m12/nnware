@@ -44,6 +44,9 @@ public:
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     void SetSubMixIndex(int32_t subMixIndex) { m_SubMixIndex = subMixIndex; }
 #endif
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    void SetIsRun(bool isRun) { m_IsRun = isRun; }
+#endif
 
     position_t GetPlayPosition() const { return m_PlayPosition; }
 

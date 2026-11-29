@@ -1,12 +1,14 @@
 #pragma once
 
+#include <nn/util/util_BinTypes.h>
+
 #include <nn/atk/atk_SequenceSoundFile.h>
 
 namespace nn::atk::detail {
 
 class SequenceSoundFileReader {
 public:
-    static const uint32_t SignatureFile{0x51455346};  // FSEQ
+    static const uint32_t SignatureFile{util::MakeSignature('F', 'S', 'E', 'Q')};
 
     explicit SequenceSoundFileReader(const void* sequenceFile);
 

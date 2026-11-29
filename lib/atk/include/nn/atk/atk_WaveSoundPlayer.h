@@ -22,6 +22,7 @@ static_assert(sizeof(WaveSoundDataInfo) == 0x30);
 
 namespace detail::driver {
 
+// NOLINTNEXTLINE(misc-multiple-inheritance)
 class WaveSoundPlayer : public BasicSoundPlayer,
                         public DisposeCallback,
                         public SoundThread::PlayerCallback {
@@ -108,7 +109,12 @@ public:
     const void* GetWaveFile() const { return m_pWaveFile; }
     UpdateType GetUpdateType() const { return m_UpdateType; }
 
-    os::Tick GetProcessTick(const SoundProfile& profile) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    os::Tick GetProcessTick(SoundProfile& profile)
+#else
+    os::Tick GetProcessTick(const SoundProfile& profile)
+#endif
+    {
         return m_pChannel->GetProcessTick(profile);
     }
 
