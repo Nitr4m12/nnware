@@ -11,6 +11,27 @@
 
 namespace nn::atk {
 
+void SoundArchive::StreamSoundInfo::Setup() {
+    if (allocateTrackFlags == 0)
+        return;
+
+    int8_t index{0};
+    uint16_t bitMask{allocateTrackFlags};
+
+    for (uint32_t i{0}; i < StreamTrackCount && bitMask != 0; ++i, bitMask >>= 1) {
+        if ((bitMask & 1) == 0)
+            continue;
+
+        uint32_t count{
+            static_cast<uint32_t>(trackInfo[i].channelCount <= 2 ? trackInfo[i].channelCount : 2),
+        };
+        for (uint32_t j{0}; j < count; ++j) {
+            trackInfo[i].globalChannelIndex[j] = index;
+            ++index;
+        }
+    }
+}
+
 SoundArchive::SoundArchive() {
     m_ExtFileRoot[0] = '/';
     m_ExtFileRoot[1] = '\0';
