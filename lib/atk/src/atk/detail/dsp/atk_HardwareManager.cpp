@@ -361,4 +361,8 @@ void HardwareManager::UnlockSubMixList() {
 }
 #endif
 
+int32_t HardwareManager::GetChannelCountMax() const {
+    return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
+}
+
 }  // namespace nn::atk::detail::driver
