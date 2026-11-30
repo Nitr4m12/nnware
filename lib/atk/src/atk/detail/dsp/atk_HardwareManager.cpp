@@ -351,6 +351,37 @@ void HardwareManager::UnregisterRecorder([[maybe_unused]] DeviceOutRecorder* pRe
     m_pRecorder = nullptr;
 }
 
+void HardwareManager::UpdateRecorder() {
+    if (m_pRecorder == nullptr)
+        return;
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0 ,0)
+    if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Started)
+        return;
+#else
+    if (!m_IsRecordingCircularBufferSinkEnabled)
+        return;
+#endif
+
+    if (m_IsRecordingCircularBufferSinkAllocated)
+        return;
+
+    {
+        int16_t* buffer{static_cast<int16_t*>(m_RecordingBuffer)};
+        size_t size{0};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        {
+            UpdateAudioRendererScopedLock lock;
+            size = audio::ReadCircularBufferSink(&m_RecordingCircularBufferSink, buffer, m_RecordingBufferSize);
+        }
+#else
+        size = ReadRecordingCircularBufferSink(buffer, m_RecordingBufferSize);
+#endif
+        if (size != 0)
+            m_pRecorder->RecordSamples(buffer, size / 2);
+    }
+}
+
 size_t HardwareManager::ReadRecordingCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
     if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Started)
         return 0;
