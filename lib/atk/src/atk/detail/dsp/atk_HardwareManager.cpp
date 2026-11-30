@@ -3,6 +3,7 @@
 #include <nn/diag.h>
 
 #include <nn/atk/atk_BiquadFilterPresets.h>
+#include <nn/atk/atk_SoundThread.h>
 
 namespace {
 
@@ -334,6 +335,15 @@ size_t HardwareManager::GetRequiredCircularBufferSinkBufferSize(
     return audio::GetRequiredBufferSizeForCircularBufferSink(
         &param, GetChannelCountMax(), hardwareManagerParameter.GetRecordingAudioFrameCount(),
         audio::SampleFormat_PcmInt16);
+}
+
+bool HardwareManager::RegisterRecorder(DeviceOutRecorder* pRecorder) {
+    SoundThreadLock lock;
+    if (m_pRecorder != nullptr)
+        return false;
+
+    m_pRecorder = pRecorder;
+    return true;
 }
 
 void HardwareManager::LockEffectAuxList() {
