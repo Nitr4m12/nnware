@@ -563,8 +563,12 @@ private:
 #endif
     MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    float m_MainBusChannelVolumeForAdditionalEffect[SubMixCountForAdditionalEffect][ChannelCountForAdditionalEffect][ChannelCountMax];
-    float m_AuxBusChannelVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect][ChannelCountForAdditionalEffect][ChannelCountMax];
+    float m_MainBusChannelVolumeForAdditionalEffect[SubMixCountForAdditionalEffect]
+                                                   [ChannelCountForAdditionalEffect]
+                                                   [ChannelCountMax];
+    float m_AuxBusChannelVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect]
+                                                  [ChannelCountForAdditionalEffect]
+                                                  [ChannelCountMax];
 #endif
     bool m_IsInitializedEffect{false};
     bool m_IsPresetSubMixEnabled{true};
