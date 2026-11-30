@@ -63,4 +63,8 @@ void HardwareManager::UnlockEffectAuxListForFinalMix() {
     m_EffectAuxListForFinalMixLock.Unlock();
 }
 
+void HardwareManager::LockEffectAuxListForAdditionalSubMix() {
+    m_EffectAuxListForAdditionalSubMixLock.Lock();
+}
+
 }  // namespace nn::atk::detail::driver
