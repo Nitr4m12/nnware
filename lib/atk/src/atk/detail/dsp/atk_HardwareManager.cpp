@@ -1,14 +1,20 @@
 #include <nn/atk/atk_HardwareManager.h>
 
+#include <nn/diag.h>
+
 #include <nn/atk/atk_BiquadFilterPresets.h>
 
 namespace {
 
-const int8_t AudioChannelIndexSettings[6]{};
-const int8_t AtkChannelIndexSettings[6]{
+const int8_t AudioChannelIndexSettings[6]{
     nn::atk::ChannelIndex_FrontLeft,   nn::atk::ChannelIndex_FrontRight,
     nn::atk::ChannelIndex_FrontCenter, nn::atk::ChannelIndex_Lfe,
     nn::atk::ChannelIndex_RearLeft,    nn::atk::ChannelIndex_RearRight,
+};
+const int8_t AtkChannelIndexSettings[6]{
+    nn::atk::ChannelIndex_FrontLeft, nn::atk::ChannelIndex_FrontRight,
+    nn::atk::ChannelIndex_RearLeft,  nn::atk::ChannelIndex_RearRight,
+    nn::atk::ChannelIndex_Lfe,       nn::atk::ChannelIndex_FrontCenter,
 };
 const int32_t SubMixMainBusIndex{0};
 const int32_t FinalMixBusCount{1};
@@ -106,6 +112,82 @@ void HardwareManager::HardwareManagerParameter::SetSubMixParameter(
     m_MixBufferCount = mixBufferCount;
 }
 #endif
+
+HardwareManager::HardwareManager() {
+    ResetParameters();
+}
+
+// NON_MATCHING on versions lower than 4.0.0
+void HardwareManager::ResetParameters() {
+    m_SrcType = SampleRateConverterType_4Tap;
+    m_MasterVolume.InitValue(1.0f);
+    m_VolumeForReset.InitValue(1.0f);
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0 ,0)
+    for (int i{0}; i < MixerCount; ++i) {
+        m_AuxUserVolume[i].InitValue(1.0f);
+        for (int j{0}; j < ChannelCountMax; ++j)
+            m_SubMixMixVolume[i][j] = 1.0f;
+    }
+#endif
+
+    for (int i{0}; i < OutputDevice_Count; ++i) {
+        m_OutputMode[i] = OutputMode_Count;
+        m_EndUserOutputMode[i] = OutputMode_Count;
+    }
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0 ,0)
+    for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i)
+        m_AuxUserVolumeForAdditionalEffect[i].InitValue(1.0f);
+
+    for (int i{0}; i < SubMixCountForAdditionalEffect; ++i) {
+        for (int j{0}; j < ChannelCountForAdditionalEffect; ++j) {
+            for (int k{0}; k < ChannelCountMax; ++k) {
+                m_MainBusChannelVolumeForAdditionalEffect[i][j][k] = (j == k) ? 1.0f : 0.0f;
+            }
+        }
+    }
+
+    for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i) {
+        for (int j{0}; j < ChannelCountForAdditionalEffect; ++j) {
+            for (int k{0}; k < ChannelCountMax; ++k) {
+                m_AuxBusChannelVolumeForAdditionalEffect[i][j][k] = (j == k) ? 1.0f : 0.0f;
+            }
+        }
+    }
+#endif
+
+    audio::InitializeAudioRendererParameter(&m_AudioRendererParameter);
+    m_AudioRendererParameter.sampleRate = DefaultRendererSampleRate;
+    m_AudioRendererParameter.sampleCount = DefaultRendererSampleCount;
+    m_AudioRendererParameter.mixBufferCount = DefaultRendererMixBufferCount;
+    m_AudioRendererParameter.subMixCount = DefaultRendererSubMixCount;
+    m_AudioRendererParameter.voiceCount = DefaultRendererVoiceCountMax;
+    m_AudioRendererParameter.sinkCount = DefaultRendererSinkCount;
+    m_AudioRendererParameter.effectCount =
+        DefaultRendererSystemEffectCount + DefaultRendererUserEffectCount;
+    m_AudioRendererParameter.performanceFrameCount = DefaultRendererPerformanceFrameCount;
+    m_AudioRendererParameter.isVoiceDropEnabled = DefaultRendererIsVoiceDropEnabled;
+    if (!audio::IsValidAudioRendererParameter(m_AudioRendererParameter))
+        NN_ABORT;
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0 ,0)
+    for (int i{0}; i < MixerCount; ++i) {
+        for (int j{0}; j < ChannelCountMax; ++j) {
+            m_MixSrcChannelIndices[i][j] = ((i + 1) * 6) + j;
+        }
+    }
+
+    for (int i{0}; i < ChannelCountMax; ++i) {
+        m_AudioChannelIndexSettings[i] = AudioChannelIndexSettings[i];
+        m_AdditionalEffectSrcIndices[i] = i;
+        m_SubMixDestChannelIndices[i] = i;
+        m_VoiceMixDestChannelIndices[i] = i;
+        m_FinalMixDestChannelIndices[i] = i;
+        m_AdditionalMixDestChannelIndices[i] = i;
+    }
+#endif
+}
 
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();

@@ -509,7 +509,7 @@ private:
 
     static const int32_t MaxRendererPerformanceFrameCount{3};
 
-    bool m_IsInitialized;
+    bool m_IsInitialized{false};
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     audio::AudioRendererHandle* m_RendererHandle;
 #else
@@ -548,48 +548,63 @@ private:
 #endif
     audio::AudioRendererParameter m_AudioRendererParameter;
     audio::DeviceSinkType m_Sink;
-    MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
-    MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    uint8_t _0[128];
-#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    uint8_t _0[272];
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    uint8_t m_SubMixDestChannelIndices[ChannelCountMax];
+    uint8_t m_AudioChannelIndexSettings[ChannelCountMax];
+    uint8_t m_FinalMixDestChannelIndices[ChannelCountMax];
+    uint8_t m_AdditionalMixDestChannelIndices[ChannelCountMax];
+    uint8_t m_VoiceMixDestChannelIndices[ChannelCountMax];
+    uint8_t m_MixSrcChannelIndices[MixerCount][ChannelCountMax];
+    float m_SubMixMixVolume[MixerCount][ChannelCountMax];
 #endif
-    bool m_IsInitializedEffect;
-    bool m_IsPresetSubMixEnabled;
-    bool m_IsAdditionalEffectEnabled;
-    bool m_IsAdditionalSubMixEnabled;
-    bool m_IsStereoModeEnabled;
-    bool m_IsInitializedSoundThread;
+    MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    uint8_t m_AdditionalEffectSrcIndices[ChannelCountMax];
+#endif
+    MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    float m_MainBusChannelVolumeForAdditionalEffect[SubMixCountForAdditionalEffect][ChannelCountForAdditionalEffect][ChannelCountMax];
+    float m_AuxBusChannelVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect][ChannelCountForAdditionalEffect][ChannelCountMax];
+#endif
+    bool m_IsInitializedEffect{false};
+    bool m_IsPresetSubMixEnabled{true};
+    bool m_IsAdditionalEffectEnabled{false};
+    bool m_IsAdditionalSubMixEnabled{false};
+    bool m_IsStereoModeEnabled{false};
+    bool m_IsInitializedSoundThread{true};
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     bool m_IsCircularBufferSinkEnabled;
 #endif
-    bool m_IsPreviousSdkVersionLowPassFilterCompatible;
-    bool m_IsMemoryPoolAttachCheckEnabled;
+    bool m_IsPreviousSdkVersionLowPassFilterCompatible{false};
+    bool m_IsMemoryPoolAttachCheckEnabled{false};
     fnd::CriticalSection m_UpdateAudioRendererLock;
     fnd::CriticalSection m_UpdateHardwareManagerLock;
     fnd::CriticalSection m_EffectAuxListLock;
     fnd::CriticalSection m_EffectAuxListForFinalMixLock;
     fnd::CriticalSection m_EffectAuxListForAdditionalSubMixLock;
     audio::CircularBufferSinkType m_RecordingCircularBufferSink;
-    CircularBufferSinkState m_RecordingCircularBufferSinkState;
+    CircularBufferSinkState m_RecordingCircularBufferSinkState{CircularBufferSinkState_Invalid};
     audio::MemoryPoolType m_RecordingCircularBufferSinkMemoryPool;
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     void* m_RecordingCircularBufferSinkBuffer;
-    bool m_IsRecordingCircularBufferSinkAllocated;
+    bool m_IsRecordingCircularBufferSinkAllocated{false};
 #endif
     void* m_RecordingBuffer;
     size_t m_RecordingBufferSize;
-    DeviceOutRecorder* m_pRecorder;
+    DeviceOutRecorder* m_pRecorder{};
     audio::CircularBufferSinkType m_UserCircularBufferSink;
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     audio::MemoryPoolType m_UserCircularBufferSinkMemoryPool;
 #endif
     void* m_UserCircularBufferSinkBuffer;
     size_t m_UserCircularBufferSinkBufferSize;
-    CircularBufferSinkState m_UserCircularBufferSinkState;
+    CircularBufferSinkState m_UserCircularBufferSinkState{CircularBufferSinkState_Invalid};
     bool m_IsCompatibleBusVolumeEnabled;
-    bool m_IsUserThreadRenderingEnabled;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    bool m_IsSubMixVolumeEnabled{false};
+    bool m_IsAdditionalSubMixVolumeEnabled{false};
+#endif
+    bool m_IsUserThreadRenderingEnabled{false};
 };
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(HardwareManager) == 0xa58);
