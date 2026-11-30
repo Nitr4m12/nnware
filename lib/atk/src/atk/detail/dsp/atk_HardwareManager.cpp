@@ -39,4 +39,8 @@ void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
 
+void HardwareManager::UnlockEffectAuxList() {
+    m_EffectAuxListLock.Unlock();
+}
+
 }  // namespace nn::atk::detail::driver
