@@ -57,6 +57,12 @@ HardwareManager::EffectAuxListForAdditionalSubMixScopedLock::
     HardwareManager::GetInstance().UnlockEffectAuxListForAdditionalSubMix();
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+HardwareManager::SubMixListScopedLock::SubMixListScopedLock() {
+    HardwareManager::GetInstance().LockSubMixList();
+}
+#endif
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
