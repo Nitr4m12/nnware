@@ -145,8 +145,8 @@ public:
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         bool m_IsProfilerEnabled{false};
         int32_t m_VoiceCount{DefaultRendererVoiceCountMax};
-        bool m_IsAdditionalSubMixEnabled{false};
         bool m_IsAdditionalEffectBusEnabled{false};
+        bool m_IsAdditionalSubMixEnabled{false};
         bool m_IsEffectEnabled{true};
         bool m_IsRecordingEnabled{false};
         int32_t m_RecordingAudioFrameCount{DefaultRecordingAudioFrameCount};
@@ -251,9 +251,8 @@ public:
 
     HardwareManager();
 
-    void
-    SetupAudioRendererParameter(audio::AudioRendererParameter* audioRendererParameter,
-                                const HardwareManagerParameter& hardwareManagerParameter) const;
+    void SetupAudioRendererParameter(audio::AudioRendererParameter* pOutValue,
+                                     const HardwareManagerParameter& parameter) const;
 
     size_t GetRequiredMemSize(const HardwareManagerParameter& hardwareManagerParameter) const;
     size_t GetRequiredMemSizeForMemoryPool(int32_t voiceCount) const;
@@ -507,7 +506,11 @@ private:
     static const int32_t AuxBusCountForAdditionalEffect{2};
     static const int32_t MixBufferCountForAdditionalEffect{6};
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    static const int32_t MaxRendererPerformanceFrameCount{15};
+#else
     static const int32_t MaxRendererPerformanceFrameCount{3};
+#endif
 
     bool m_IsInitialized{false};
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
@@ -603,12 +606,16 @@ private:
     void* m_UserCircularBufferSinkBuffer;
     size_t m_UserCircularBufferSinkBufferSize;
     CircularBufferSinkState m_UserCircularBufferSinkState{CircularBufferSinkState_Invalid};
-    bool m_IsCompatibleBusVolumeEnabled;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    bool _0;
     bool m_IsSubMixVolumeEnabled{false};
     bool m_IsAdditionalSubMixVolumeEnabled{false};
+#else
+    bool m_IsCompatibleBusVolumeEnabled;
 #endif
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     bool m_IsUserThreadRenderingEnabled{false};
+#endif
 };
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(HardwareManager) == 0xa58);

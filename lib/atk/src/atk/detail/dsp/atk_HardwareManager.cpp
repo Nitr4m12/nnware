@@ -82,8 +82,8 @@ void HardwareManager::HardwareManagerParameter::SetSubMixParameter(
     m_IsAdditionalEffectBusEnabled = isAdditionalEffectBusEnabled && !m_IsCustomSubMixEnabled;
     m_IsAdditionalSubMixEnabled = isAdditionalSubMixEnabled && !m_IsCustomSubMixEnabled;
 
-    int subMixCount{1};
-    int mixBufferCount{30};
+    int subMixCount{DefaultRendererSubMixCount};
+    int mixBufferCount{DefaultRendererMixBufferCount};
     const int channelCountMax{!isStereoModeEnabled ? ChannelIndex_Count : 2};
     if (m_IsCustomSubMixEnabled) {
         subMixCount = customSubMixCount;
@@ -93,8 +93,9 @@ void HardwareManager::HardwareManagerParameter::SetSubMixParameter(
             mixBufferCount = channelCountMax * 2;
 
         if (isAdditionalEffectBusEnabled) {
-            mixBufferCount = isEffectEnabled ? 36 : channelCountMax * 2 + 2;
-            subMixCount = 2;
+            mixBufferCount += isEffectEnabled ? MixBufferCountForAdditionalEffect :
+                                                AuxBusCountForAdditionalEffect;
+            subMixCount += SubMixCountForAdditionalEffect;
         }
 
         if (isAdditionalSubMixEnabled) {
@@ -103,8 +104,8 @@ void HardwareManager::HardwareManagerParameter::SetSubMixParameter(
         }
 
         if (!isSubMixEnabled) {
-            subMixCount = 0;
             mixBufferCount = channelCountMax;
+            subMixCount = 0;
         }
     }
 
@@ -140,6 +141,7 @@ void HardwareManager::ResetParameters() {
     for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i)
         m_AuxUserVolumeForAdditionalEffect[i].InitValue(1.0f);
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     for (int i{0}; i < SubMixCountForAdditionalEffect; ++i) {
         for (int j{0}; j < ChannelCountForAdditionalEffect; ++j) {
             for (int k{0}; k < ChannelCountMax; ++k) {
@@ -155,6 +157,7 @@ void HardwareManager::ResetParameters() {
             }
         }
     }
+#endif
 #endif
 
     audio::InitializeAudioRendererParameter(&m_AudioRendererParameter);
@@ -196,6 +199,71 @@ audio::MemoryPoolType::State HardwareManager::GetMemoryPoolState(audio::MemoryPo
 }
 #endif
 
+void HardwareManager::SetupAudioRendererParameter(audio::AudioRendererParameter* pOutValue,
+                                                  const HardwareManagerParameter& parameter) const {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    const int channelCountMax{!parameter.IsStereoModeEnabled() ? ChannelIndex_Count : 2};
+#endif
+
+    audio::InitializeAudioRendererParameter(pOutValue);
+    pOutValue->sampleRate = parameter.GetRendererSampleRate();
+    pOutValue->sampleCount = (parameter.GetRendererSampleRate() * SoundFrameIntervalMsec) / 1000;
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    pOutValue->mixBufferCount = parameter.GetMixBufferCount();
+    pOutValue->subMixCount = parameter.GetSubMixCount();
+#else
+    pOutValue->mixBufferCount = DefaultRendererMixBufferCount;
+    pOutValue->subMixCount = DefaultRendererSubMixCount;
+#endif
+    pOutValue->voiceCount = parameter.GetVoiceCount();
+    pOutValue->sinkCount = DefaultRendererSinkCount;
+    pOutValue->effectCount = parameter.GetUserEffectCount() + DefaultRendererSystemEffectCount;
+    pOutValue->performanceFrameCount = DefaultRendererPerformanceFrameCount;
+    pOutValue->isVoiceDropEnabled = parameter.IsVoiceDropEnabled();
+
+    if (parameter.IsProfilerEnabled())
+        pOutValue->performanceFrameCount = MaxRendererPerformanceFrameCount;
+
+    if (!parameter.IsEffectEnabled()) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        pOutValue->mixBufferCount = channelCountMax * 2;
+#endif
+        pOutValue->effectCount = 0;
+    }
+
+    if (parameter.IsRecordingEnabled())
+        ++pOutValue->sinkCount;
+
+    if (parameter.IsUserCircularBufferSinkEnabled())
+        ++pOutValue->sinkCount;
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    if (parameter.IsAdditionalEffectBusEnabled()) {
+        pOutValue->mixBufferCount += parameter.IsEffectEnabled() ?
+                                         MixBufferCountForAdditionalEffect :
+                                         AuxBusCountForAdditionalEffect;
+        pOutValue->subMixCount += SubMixCountForAdditionalEffect;
+    }
+
+    if (parameter.IsAdditionalSubMixEnabled()) {
+        pOutValue->mixBufferCount += parameter.IsEffectEnabled() ? channelCountMax : 0;
+        pOutValue->subMixCount += AdditionalSubMixBusCount;
+    }
+
+    if (!parameter.IsPresetSubMixEnabled()) {
+        pOutValue->mixBufferCount = channelCountMax;
+        pOutValue->subMixCount = 0;
+    }
+#endif
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+    if (parameter.IsUserThreadRenderingEnabled()) {
+        pOutValue->renderingDevice = audio::AudioRendererRenderingDevice_Cpu;
+        pOutValue->executionMode = audio::AudioRendererExecutionMode_ManualExecution;
+    }
+#endif
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
@@ -229,4 +297,5 @@ void HardwareManager::UnlockSubMixList() {
     m_SubMixListLock.Unlock();
 }
 #endif
+
 }  // namespace nn::atk::detail::driver
