@@ -65,6 +65,46 @@ HardwareManager::SubMixListScopedLock::SubMixListScopedLock() {
 HardwareManager::SubMixListScopedLock::~SubMixListScopedLock() {
     HardwareManager::GetInstance().UnlockSubMixList();
 }
+
+void HardwareManager::HardwareManagerParameter::SetSubMixParameter(
+    bool isStereoModeEnabled, bool isEffectEnabled, bool isSubMixEnabled,
+    bool isAdditionalEffectBusEnabled, bool isAdditionalSubMixEnabled, bool isCustomSubMixEnabled,
+    int32_t customSubMixCount, int32_t customMixTotalChannelCount) {
+    m_IsCustomSubMixEnabled = isSubMixEnabled && isCustomSubMixEnabled &&
+                              !isAdditionalEffectBusEnabled && !isAdditionalSubMixEnabled;
+    m_IsPresetSubMixEnabled = isSubMixEnabled && !m_IsCustomSubMixEnabled;
+    m_IsAdditionalEffectBusEnabled = isAdditionalEffectBusEnabled && !m_IsCustomSubMixEnabled;
+    m_IsAdditionalSubMixEnabled = isAdditionalSubMixEnabled && !m_IsCustomSubMixEnabled;
+
+    int subMixCount{1};
+    int mixBufferCount{30};
+    const int channelCountMax{!isStereoModeEnabled ? ChannelIndex_Count : 2};
+    if (m_IsCustomSubMixEnabled) {
+        subMixCount = customSubMixCount;
+        mixBufferCount = channelCountMax + customMixTotalChannelCount;
+    } else {
+        if (!isEffectEnabled)
+            mixBufferCount = channelCountMax * 2;
+
+        if (isAdditionalEffectBusEnabled) {
+            mixBufferCount = isEffectEnabled ? 36 : channelCountMax * 2 + 2;
+            subMixCount = 2;
+        }
+
+        if (isAdditionalSubMixEnabled) {
+            mixBufferCount += isEffectEnabled ? channelCountMax : 0;
+            subMixCount += AdditionalSubMixBusCount;
+        }
+
+        if (!isSubMixEnabled) {
+            subMixCount = 0;
+            mixBufferCount = channelCountMax;
+        }
+    }
+
+    m_SubMixCount = subMixCount;
+    m_MixBufferCount = mixBufferCount;
+}
 #endif
 
 void HardwareManager::LockEffectAuxList() {
@@ -100,5 +140,4 @@ void HardwareManager::UnlockSubMixList() {
     m_SubMixListLock.Unlock();
 }
 #endif
-
 }  // namespace nn::atk::detail::driver
