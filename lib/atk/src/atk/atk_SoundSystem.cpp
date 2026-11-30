@@ -1417,7 +1417,7 @@ size_t SoundSystem::ReadCircularBufferSink(void* pOutBuffer, size_t bufferSize) 
 #endif
 }
 
-// NON_MATCHING on SMO specifically
+// NON_MATCHING sometimes?
 size_t SoundSystem::GetCircularBufferSinkBufferSize() {
     return detail::driver::HardwareManager::GetInstance().GetUserCircularBufferSinkBufferSize();
 }

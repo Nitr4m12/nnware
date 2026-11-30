@@ -123,7 +123,7 @@ void HardwareManager::ResetParameters() {
     m_MasterVolume.InitValue(1.0f);
     m_VolumeForReset.InitValue(1.0f);
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0 ,0)
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     for (int i{0}; i < MixerCount; ++i) {
         m_AuxUserVolume[i].InitValue(1.0f);
         for (int j{0}; j < ChannelCountMax; ++j)
@@ -136,7 +136,7 @@ void HardwareManager::ResetParameters() {
         m_EndUserOutputMode[i] = OutputMode_Count;
     }
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0 ,0)
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i)
         m_AuxUserVolumeForAdditionalEffect[i].InitValue(1.0f);
 
@@ -171,7 +171,7 @@ void HardwareManager::ResetParameters() {
     if (!audio::IsValidAudioRendererParameter(m_AudioRendererParameter))
         NN_ABORT;
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0 ,0)
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     for (int i{0}; i < MixerCount; ++i) {
         for (int j{0}; j < ChannelCountMax; ++j) {
             m_MixSrcChannelIndices[i][j] = ((i + 1) * 6) + j;
@@ -188,6 +188,13 @@ void HardwareManager::ResetParameters() {
     }
 #endif
 }
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+audio::MemoryPoolType::State HardwareManager::GetMemoryPoolState(audio::MemoryPoolType* pPool) {
+    UpdateAudioRendererScopedLock lock;
+    return audio::GetMemoryPoolState(pPool);
+}
+#endif
 
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
