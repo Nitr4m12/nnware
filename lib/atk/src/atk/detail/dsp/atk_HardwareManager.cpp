@@ -351,6 +351,14 @@ void HardwareManager::UnregisterRecorder([[maybe_unused]] DeviceOutRecorder* pRe
     m_pRecorder = nullptr;
 }
 
+size_t HardwareManager::ReadRecordingCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
+    if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Started)
+        return 0;
+
+    UpdateAudioRendererScopedLock lock;
+    return audio::ReadCircularBufferSink(&m_RecordingCircularBufferSink, pOutBuffer, bufferSize);
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
