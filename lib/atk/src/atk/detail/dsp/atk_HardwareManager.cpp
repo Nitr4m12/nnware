@@ -264,6 +264,46 @@ void HardwareManager::SetupAudioRendererParameter(audio::AudioRendererParameter*
 #endif
 }
 
+size_t HardwareManager::GetRequiredMemSize(
+    const HardwareManagerParameter& hardwareManagerParameter) const {
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    const bool isEffectEnabled{hardwareManagerParameter.IsEffectEnabled()};
+#endif
+    audio::AudioRendererParameter param;
+    SetupAudioRendererParameter(&param, hardwareManagerParameter);
+
+    size_t result{0};
+    result += audio::GetAudioRendererWorkBufferSize(param);
+    result += audio::GetAudioRendererConfigWorkBufferSize(param);
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    result += FinalMix::GetRequiredMemorySize(isEffectEnabled);
+
+    if (hardwareManagerParameter.IsPresetSubMixEnabled()) {
+        const int busCount{hardwareManagerParameter.IsEffectEnabled() ? BusCount : 1};
+        const int channelCountMax{
+            hardwareManagerParameter.IsStereoModeEnabled() ? 2 : ChannelIndex_Count,
+        };
+        const bool isAdditionalSubMixEnabled{hardwareManagerParameter.IsAdditionalSubMixEnabled()};
+
+        result += SubMix::GetRequiredMemorySize(busCount, channelCountMax, 1, channelCountMax,
+                                                isEffectEnabled, true);
+        if (isAdditionalSubMixEnabled) {
+            result += SubMix::GetRequiredMemorySize(1, channelCountMax, 1, channelCountMax,
+                                                    isEffectEnabled, true);
+            result += 8;
+        }
+
+        if (hardwareManagerParameter.IsAdditionalEffectBusEnabled()) {
+            result += SubMix::GetRequiredMemorySize(MixerCount, AuxBusCountForAdditionalEffect, 1,
+                                                    channelCountMax, isEffectEnabled, true);
+            result += 8;
+        }
+    }
+#endif
+
+    return result;
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
