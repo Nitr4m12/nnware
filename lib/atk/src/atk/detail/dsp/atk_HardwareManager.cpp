@@ -52,6 +52,11 @@ HardwareManager::EffectAuxListForAdditionalSubMixScopedLock::
     HardwareManager::GetInstance().LockEffectAuxListForAdditionalSubMix();
 }
 
+HardwareManager::EffectAuxListForAdditionalSubMixScopedLock::
+    ~EffectAuxListForAdditionalSubMixScopedLock() {
+    HardwareManager::GetInstance().UnlockEffectAuxListForAdditionalSubMix();
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
