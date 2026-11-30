@@ -446,9 +446,11 @@ public:
         return m_IsInitialized ? m_UserCircularBufferSinkBufferSize : 0;
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     CircularBufferSinkState GetUserCircularBufferSinkState() const {
         return m_UserCircularBufferSinkState;
     }
+#endif
 
     void StopUserCircularBufferSink();
     void StartUserCircularBufferSink(bool isForceStartMode);
@@ -580,7 +582,7 @@ private:
     bool m_IsStereoModeEnabled{false};
     bool m_IsInitializedSoundThread{true};
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    bool m_IsCircularBufferSinkEnabled;
+    bool m_IsCircularBufferSinkEnabled{false};
 #endif
     bool m_IsPreviousSdkVersionLowPassFilterCompatible{false};
     bool m_IsMemoryPoolAttachCheckEnabled{false};
@@ -590,14 +592,22 @@ private:
     fnd::CriticalSection m_EffectAuxListForFinalMixLock;
     fnd::CriticalSection m_EffectAuxListForAdditionalSubMixLock;
     audio::CircularBufferSinkType m_RecordingCircularBufferSink;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    CircularBufferSinkState m_RecordingCircularBufferSinkState;
+#else
     CircularBufferSinkState m_RecordingCircularBufferSinkState{CircularBufferSinkState_Invalid};
-    audio::MemoryPoolType m_RecordingCircularBufferSinkMemoryPool;
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+    audio::MemoryPoolType m_RecordingCircularBufferSinkMemoryPool;
     void* m_RecordingCircularBufferSinkBuffer;
     bool m_IsRecordingCircularBufferSinkAllocated{false};
 #endif
     void* m_RecordingBuffer;
     size_t m_RecordingBufferSize;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool m_IsRecordingCircularBufferSinkEnabled{false};
+    bool m_IsRecordingCircularBufferSinkAllocated{false};
+#endif
     DeviceOutRecorder* m_pRecorder{};
     audio::CircularBufferSinkType m_UserCircularBufferSink;
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
@@ -605,9 +615,11 @@ private:
 #endif
     void* m_UserCircularBufferSinkBuffer;
     size_t m_UserCircularBufferSinkBufferSize;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     CircularBufferSinkState m_UserCircularBufferSinkState{CircularBufferSinkState_Invalid};
+#endif
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    bool _0;
+    bool _854;
     bool m_IsSubMixVolumeEnabled{false};
     bool m_IsAdditionalSubMixVolumeEnabled{false};
 #else

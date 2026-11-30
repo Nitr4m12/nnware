@@ -1424,6 +1424,7 @@ int32_t SoundSystem::GetRendererChannelCountMax() {
     return detail::driver::HardwareManager::GetInstance().GetChannelCountMax();
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void SoundSystem::StopCircularBufferSink() {
     detail::driver::HardwareManager& manager{detail::driver::HardwareManager::GetInstance()};
     if (manager.GetUserCircularBufferSinkState() != CircularBufferSinkState_Invalid)
@@ -1439,6 +1440,7 @@ void SoundSystem::StartCircularBufferSink() {
 CircularBufferSinkState SoundSystem::GetCircularBufferSinkState() {
     return detail::driver::HardwareManager::GetInstance().GetUserCircularBufferSinkState();
 }
+#endif
 
 void SoundSystem::SetupHardwareManagerParameterFromCurrentSetting(
     detail::driver::HardwareManager::HardwareManagerParameter* pOutValue) {
