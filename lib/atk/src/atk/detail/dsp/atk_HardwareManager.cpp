@@ -31,6 +31,10 @@ const BiquadFilterBpf512Nw4fCompatible48k BiquadFilterInstanceBpf512Nw4fCompatib
 const BiquadFilterBpf1024Nw4fCompatible48k BiquadFilterInstanceBpf1024Nw4fCompatible48k;
 const BiquadFilterBpf2048Nw4fCompatible48k BiquadFilterInstanceBpf2048Nw4fCompatible48k;
 
+HardwareManager::EffectAuxListScopedLock::EffectAuxListScopedLock() {
+    HardwareManager::GetInstance().LockEffectAuxList();
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
