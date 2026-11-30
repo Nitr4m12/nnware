@@ -346,6 +346,11 @@ bool HardwareManager::RegisterRecorder(DeviceOutRecorder* pRecorder) {
     return true;
 }
 
+void HardwareManager::UnregisterRecorder([[maybe_unused]] DeviceOutRecorder* pRecorder) {
+    SoundThreadLock lock;
+    m_pRecorder = nullptr;
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
