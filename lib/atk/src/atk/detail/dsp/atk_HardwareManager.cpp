@@ -327,6 +327,15 @@ size_t HardwareManager::GetRequiredCircularBufferSinkWithMemoryPoolBufferSize(
     return result;
 }
 
+size_t HardwareManager::GetRequiredCircularBufferSinkBufferSize(
+    const HardwareManagerParameter& hardwareManagerParameter) const {
+    audio::AudioRendererParameter param;
+    SetupAudioRendererParameter(&param, hardwareManagerParameter);
+    return audio::GetRequiredBufferSizeForCircularBufferSink(
+        &param, GetChannelCountMax(), hardwareManagerParameter.GetRecordingAudioFrameCount(),
+        audio::SampleFormat_PcmInt16);
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
