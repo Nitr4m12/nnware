@@ -305,14 +305,9 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
             if (param.enableCircularBufferSink) {
                 circularBufferSinkBuffer = reinterpret_cast<void*>(ptrCircularBufferSink);
                 circularBufferSinkBufferSize =
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
                     detail::driver::HardwareManager::GetInstance()
                         .GetRequiredCircularBufferSinkWithMemoryPoolBufferSize(
                             hardwareManagerParameter);
-#else
-                    detail::driver::HardwareManager::GetInstance()
-                        .GetRequiredCircularBufferSinkBufferSize(hardwareManagerParameter);
-#endif
             }
 
             nn::Result hardwareManagerResult{
