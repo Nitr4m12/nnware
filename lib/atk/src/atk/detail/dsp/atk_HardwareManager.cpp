@@ -43,6 +43,10 @@ HardwareManager::EffectAuxListForFinalMixScopedLock::EffectAuxListForFinalMixSco
     HardwareManager::GetInstance().LockEffectAuxListForFinalMix();
 }
 
+HardwareManager::EffectAuxListForFinalMixScopedLock::~EffectAuxListForFinalMixScopedLock() {
+    HardwareManager::GetInstance().UnlockEffectAuxListForFinalMix();
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
