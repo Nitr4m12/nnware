@@ -81,8 +81,14 @@ void HardwareManager::UnlockEffectAuxListForAdditionalSubMix() {
     m_EffectAuxListForAdditionalSubMixLock.Unlock();
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 void HardwareManager::LockSubMixList() {
     m_SubMixListLock.Lock();
 }
+
+void HardwareManager::UnlockSubMixList() {
+    m_SubMixListLock.Unlock();
+}
+#endif
 
 }  // namespace nn::atk::detail::driver
