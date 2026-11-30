@@ -310,11 +310,20 @@ size_t HardwareManager::GetRequiredMemSizeForMemoryPool(int32_t voiceCount) cons
     return voiceBufferSize;
 }
 
+size_t HardwareManager::GetRequiredRecorderWorkBufferSize(
+    const HardwareManagerParameter& hardwareManagerParameter) const {
+    size_t result{0};
+    result += GetRequiredCircularBufferSinkWithMemoryPoolBufferSize(hardwareManagerParameter);
+    result += GetRequiredCircularBufferSinkBufferSize(hardwareManagerParameter);
+
+    return result;
+}
+
 size_t HardwareManager::GetRequiredCircularBufferSinkWithMemoryPoolBufferSize(
     const HardwareManagerParameter& hardwareManagerParameter) const {
     size_t result{GetRequiredCircularBufferSinkBufferSize(hardwareManagerParameter)};
 
-    result = (result + (8192 - 1)) & (~(4096 - 1));
+    result = (result + (8192 - 1)) & (~(audio::MemoryPoolType::AddressAlignment - 1));
     return result;
 }
 
