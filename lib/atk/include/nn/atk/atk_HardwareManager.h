@@ -19,88 +19,6 @@ namespace nn::atk::detail::driver {
 
 class HardwareManager : public Util::Singleton<HardwareManager> {
 public:
-    using EffectList =
-        util::IntrusiveList<EffectBase,
-                            util::IntrusiveListMemberNodeTraits<EffectBase, &EffectBase::m_Link>>;
-    using EffectAuxList = util::IntrusiveList<
-        EffectAux, util::IntrusiveListMemberNodeTraits<EffectAux, &EffectAux::m_AuxLinkNode>>;
-    using SubMixList =
-        util::IntrusiveList<SubMix, util::IntrusiveListMemberNodeTraits<SubMix, &SubMix::m_Link>>;
-    constexpr static uint32_t SoundFrameIntervalMsec = 5;
-    constexpr static uint32_t SoundFrameIntervalUsec = 5000;
-
-    constexpr static uint32_t DefaultRendererSampleRate = 48000;
-    constexpr static uint32_t DefaultRendererUserEffectCount = 10;
-    constexpr static uint32_t DefaultRendererVoiceCountMax = 96;
-
-    constexpr static uint32_t DefaultRecordingAudioFrameCount = 8;
-
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
-    constexpr static uint32_t AtkVoiceCountMax = 192;
-#endif
-    constexpr static uint32_t MixerCount = 3;
-    constexpr static uint32_t ChannelCountMax = 6;
-    constexpr static uint32_t BusCount = 4;
-
-    constexpr static uint32_t DefaultRendererSampleCount = 140;
-    constexpr static uint32_t DefaultRendererMixBufferCount = 30;
-    constexpr static uint32_t DefaultRendererSubMixCount = 1;
-    constexpr static uint32_t DefaultRendererSinkCount = 1;
-    constexpr static uint32_t DefaultRendererPerformanceFrameCount = 0;
-    constexpr static uint32_t DefaultRendererSystemEffectCount = 4;
-
-    constexpr static uint32_t SubMixCountMax = 2;
-
-    constexpr static uint32_t SubMixCountForAdditionalEffect = 1;
-    constexpr static uint32_t ChannelCountForAdditionalEffect = 2;
-    constexpr static uint32_t AuxBusCountForAdditionalEffect = 2;
-    constexpr static uint32_t MixBufferCountForAdditionalEffect = 6;
-
-    constexpr static bool DefaultRendererIsVoiceDropEnabled = false;
-
-    class EffectAuxListScopedLock {
-    public:
-        EffectAuxListScopedLock();
-        ~EffectAuxListScopedLock();
-    };
-    void LockEffectAuxList();
-    void UnlockEffectAuxList();
-
-    class EffectAuxListForFinalMixScopedLock {
-    public:
-        EffectAuxListForFinalMixScopedLock();
-        ~EffectAuxListForFinalMixScopedLock();
-    };
-    void LockEffectAuxListForFinalMix();
-    void UnlockEffectAuxListForFinalMix();
-
-    class EffectAuxListForAdditionalSubMixScopedLock {
-    public:
-        EffectAuxListForAdditionalSubMixScopedLock();
-        ~EffectAuxListForAdditionalSubMixScopedLock();
-    };
-    void LockEffectAuxListForAdditionalSubMix();
-    void UnlockEffectAuxListForAdditionalSubMix();
-
-    class SubMixListScopedLock {
-    public:
-        SubMixListScopedLock();
-        ~SubMixListScopedLock();
-    };
-    void LockSubMixList();
-    void UnlockSubMixList();
-
-    class UpdateAudioRendererScopedLock {
-    public:
-        UpdateAudioRendererScopedLock() {
-            HardwareManager::GetInstance().LockUpdateAudioRenderer();
-        }
-
-        ~UpdateAudioRendererScopedLock() {
-            HardwareManager::GetInstance().UnlockUpdateAudioRenderer();
-        }
-    };
-
     class HardwareManagerParameter {
     public:
         HardwareManagerParameter() = default;
@@ -269,12 +187,69 @@ public:
     static_assert(sizeof(HardwareManagerParameter) == 0x2c);
 #endif
 
+    class EffectAuxListScopedLock {
+    public:
+        EffectAuxListScopedLock();
+        ~EffectAuxListScopedLock();
+
+    private:
+        NN_NO_COPY(EffectAuxListScopedLock);
+    };
+
+    class EffectAuxListForFinalMixScopedLock {
+    public:
+        EffectAuxListForFinalMixScopedLock();
+        ~EffectAuxListForFinalMixScopedLock();
+
+    private:
+        NN_NO_COPY(EffectAuxListForFinalMixScopedLock);
+    };
+
+    class EffectAuxListForAdditionalSubMixScopedLock {
+    public:
+        EffectAuxListForAdditionalSubMixScopedLock();
+        ~EffectAuxListForAdditionalSubMixScopedLock();
+
+    private:
+        NN_NO_COPY(EffectAuxListForAdditionalSubMixScopedLock);
+    };
+
+    class SubMixListScopedLock {
+    public:
+        SubMixListScopedLock();
+        ~SubMixListScopedLock();
+
+    private:
+        NN_NO_COPY(SubMixListScopedLock);
+    };
+
+    class UpdateAudioRendererScopedLock {
+    public:
+        UpdateAudioRendererScopedLock() {
+            HardwareManager::GetInstance().LockUpdateAudioRenderer();
+        }
+
+        ~UpdateAudioRendererScopedLock() {
+            HardwareManager::GetInstance().UnlockUpdateAudioRenderer();
+        }
+
+    private:
+        NN_NO_COPY(UpdateAudioRendererScopedLock);
+    };
+
+    static const uint32_t SoundFrameIntervalMsec{5};
+    static const uint32_t SoundFrameIntervalUsec{5000};
+
+    static const int32_t DefaultRendererSampleRate{48000};
+    static const int32_t DefaultRendererUserEffectCount{10};
+    static const int32_t DefaultRendererVoiceCountMax{96};
+    static const int32_t DefaultRecordingAudioFrameCount{8};
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    static const int32_t AtkVoiceCountMax{192};
+#endif
+
     HardwareManager();
-    ~HardwareManager();
-
-    void ResetParameters();
-
-    audio::MemoryPoolState GetMemoryPoolState(audio::MemoryPoolType* pPool);
 
     void
     SetupAudioRendererParameter(audio::AudioRendererParameter* audioRendererParameter,
@@ -288,48 +263,6 @@ public:
         const HardwareManagerParameter& hardwareManagerParameter) const;
     size_t GetRequiredCircularBufferSinkBufferSize(
         const HardwareManagerParameter& hardwareManagerParameter) const;
-
-    int32_t GetChannelCountMax() const;
-
-    bool RegisterRecorder(DeviceOutRecorder* pRecorder);
-    bool UnregisterRecorder(DeviceOutRecorder* pRecorder);
-    void UpdateRecorder();
-
-    uint64_t ReadRecordingCircularBufferSink(void* buffer, size_t bufferSize);
-    audio::CircularBufferSinkType* AllocateRecordingCircularBufferSink();
-    void FreeRecordingCircularBufferSink(audio::CircularBufferSinkType* circularBufferSink);
-    void StartRecordingCircularBufferSink();
-
-    void StopUserCircularBufferSink();
-    void StartUserCircularBufferSink(bool isForceStartMode);
-
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    static size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
-        UpdateAudioRendererScopedLock lock;
-        return audio::ReadCircularBufferSink(&GetInstance().GetUserCircularBufferSink(), pOutBuffer,
-                                             bufferSize);
-    }
-#else
-    size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize);
-#endif
-
-    void AttachMemoryPool(audio::MemoryPoolType* pPool, void* buffer, size_t bufferSize,
-                          bool isSoundThreadEnabled);
-
-    Result RequestUpdateAudioRenderer();
-
-    void DetachMemoryPool(audio::MemoryPoolType* pPool, bool isSoundThreadEnabled);
-
-    void LockUpdateAudioRenderer() { m_UpdateAudioRendererLock.Lock(); }
-
-    void UnlockUpdateAudioRenderer() { m_UpdateAudioRendererLock.Unlock(); }
-
-    void ExecuteAudioRendererRendering();
-
-    void WaitAudioRendererEvent();
-
-    int32_t GetDroppedLowLevelVoiceCount() const;
-
     size_t GetRequiredPerformanceFramesBufferSize(
         const HardwareManagerParameter& hardwareManagerParameter) const;
 
@@ -337,12 +270,7 @@ public:
                       size_t memoryPoolBufferSize, void* circularBufferSinkBuffer,
                       size_t circularBufferSinkBufferSize,
                       const HardwareManagerParameter& parameter);
-
-    void SetBiquadFilterCallback(int32_t, const BiquadFilterCallback* callback);
-    void SetOutputMode(OutputMode mode, OutputDevice device);
-
-    void UpdateEndUserOutputMode();
-
+    bool IsInitialized() const { return m_IsInitialized; }
     void Finalize();
 
     void Update();
@@ -350,25 +278,80 @@ public:
 
     void SuspendAudioRenderer();
     void ResumeAudioRenderer();
+    void ExecuteAudioRendererRendering();
+    Result RequestUpdateAudioRenderer();
 
+    void WaitAudioRendererEvent();
     bool TimedWaitAudioRendererEvent(TimeSpan timeout);
 
     uint64_t GetAudioRendererUpdateCount() const { return m_AudioRendererUpdateCount; }
 
-    void SetAudioRendererRenderingTimeLimit(int32_t timeLimit);
+    Result SetAudioRendererRenderingTimeLimit(int32_t limitPercent);
     int32_t GetAudioRendererRenderingTimeLimit();
 
-    void PrepareReset();
+    static void FlushDataCache(void* address, size_t length);
 
+    void SetOutputMode(OutputMode mode, OutputDevice device);
+    OutputMode GetOutputMode(OutputDevice device) const { return m_OutputMode[device]; }
+
+    OutputMode GetEndUserOutputMode(OutputDevice device) const {
+        return m_EndUserOutputMode[device];
+    }
+
+    void SetEndUserOutputMode(OutputMode mode);
+    void UpdateEndUserOutputMode();
+
+    void SetOutputDeviceFlag(uint32_t outputLineIndex, uint8_t outputDeviceFlag);
+    uint8_t GetOutputDeviceFlag(uint32_t outputLineIndex) {
+        return m_OutputDeviceFlag[outputLineIndex];
+    }
+
+    size_t GetRequiredEffectAuxBufferSize(const EffectAux* pEffect) const;
+
+    void SetAuxBusVolume(AuxBus bus, float volume, int32_t fadeFrames, int32_t subMixIndex);
+    float GetAuxBusVolume(AuxBus bus, int32_t subMixIndex) const;
+
+    void SetMainBusChannelVolumeForAdditionalEffect(float volume, int32_t srcChannelIndex,
+                                                    int32_t destChannelIndex);
+    float GetMainBusChannelVolumeForAdditionalEffect(int32_t srcChannelIndex,
+                                                     int32_t destChannelIndex) const;
+
+    void SetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus, float volume,
+                                                   int32_t srcChannelIndex,
+                                                   int32_t destChannelIndex);
+    float GetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus, int32_t srcChannelIndex,
+                                                    int32_t destChannelIndex) const;
+
+    float GetOutputVolume() const;
+
+    void SetMasterVolume(float volume, int32_t fadeTimes);
+    float GetMasterVolume() const { return m_MasterVolume.GetValue(); }
+
+    void SetSrcType(SampleRateConverterType type);
+    SampleRateConverterType GetSrcType() const { return m_SrcType; }
+
+    void SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb);
+    const BiquadFilterCallback* GetBiquadFilterCallback(int32_t type) {
+        return m_BiquadFilterCallbackTable[type];
+    }
+
+    void PrepareReset();
     bool IsResetReady() const;
 
     audio::AudioRendererConfig& GetAudioRendererConfig() { return m_Config; }
 
-    void AddSubMix(SubMix* pSubMix);
-    void RemoveSubMix(SubMix* pSubMix);
+    const audio::AudioRendererParameter& GetAudioRendererParameter() const {
+        return m_AudioRendererParameter;
+    }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     audio::FinalMixType& GetFinalMix() { return m_FinalMix; }
+
+    using EffectList =
+        util::IntrusiveList<EffectBase,
+                            util::IntrusiveListMemberNodeTraits<EffectBase, &EffectBase::m_Link>>;
+    using EffectAuxList = util::IntrusiveList<
+        EffectAux, util::IntrusiveListMemberNodeTraits<EffectAux, &EffectAux::m_AuxLinkNode>>;
 
     audio::SubMixType& GetSubMix(int32_t subMixNumber) { return m_SubMix[subMixNumber]; }
 
@@ -376,83 +359,6 @@ public:
         return m_SubMix[subMixNumber];
     }
 
-#else
-    FinalMix& GetFinalMix() { return m_FinalMix; }
-    const FinalMix& GetFinalMix() const { return m_FinalMix; }
-
-    SubMix& GetSubMix(int32_t subMixNumber);
-    const SubMix& GetSubMix(int32_t subMixNumber) const;
-
-    SubMix& GetAdditionalSubMix() { return m_AdditionalSubMix; }
-    const SubMix& GetAdditionalSubMix() const { return m_AdditionalSubMix; }
-#endif
-
-    int32_t GetSubMixCount() const;
-    int32_t GetChannelCount() const;
-    float GetOutputVolume() const;
-
-    void SetOutputDeviceFlag(int32_t, uint8_t);
-    uint8_t GetOutputDeviceFlag(uint32_t outputLineIndex) {
-        return m_OutputDeviceFlag[outputLineIndex];
-    }
-
-    void SetMasterVolume(float volume, int32_t fadeFrames);
-    void SetSrcType(SampleRateConverterType sampleRateConverter);
-
-    size_t GetRequiredEffectAuxBufferSize(const EffectAux* pEffect) const;
-
-    void SetAuxBusVolume(AuxBus bus, float volume, int32_t fadeFrames, int32_t subMixIndex);
-    float GetAuxBusVolume(AuxBus bus, int32_t subMixIndex) const;
-
-    void SetMainBusChannelVolumeForAdditionalEffect(float volume, int32_t srcChannel,
-                                                    int32_t dstChannel);
-    float GetMainBusChannelVolumeForAdditionalEffect(int32_t srcChannel, int32_t dstChannel) const;
-
-    void SetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus, float volume, int32_t srcChannel,
-                                                   int32_t dstChannel);
-    float GetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus, int32_t srcChannel,
-                                                    int32_t dstChannel) const;
-
-    static void FlushDataCache(void* address, size_t length);
-
-    SampleRateConverterType GetSrcType() const { return m_SrcType; }
-
-    bool IsEffectInitialized() const { return m_IsInitializedEffect; }
-    bool IsPresetSubMixEnabled() const { return m_IsPresetSubMixEnabled; }
-    bool IsAdditionalEffectEnabled() const { return m_IsAdditionalEffectEnabled; }
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    bool IsCircularBufferSinkEnabled() const { return m_IsCircularBufferSinkEnabled; }
-#endif
-    bool IsPreviousSdkVersionLowPassFilterCompatible() const {
-        return m_IsPreviousSdkVersionLowPassFilterCompatible;
-    }
-
-    OutputMode GetOutputMode(OutputDevice device) const { return m_OutputMode[device]; }
-
-    LowLevelVoiceAllocator& GetLowLevelVoiceAllocator() { return m_LowLevelVoiceAllocator; }
-
-    int32_t GetRendererSampleCount() { return m_AudioRendererParameter.sampleCount; }
-    int32_t GetRendererSampleRate() { return m_AudioRendererParameter.sampleRate; }
-
-    const BiquadFilterCallback* GetBiquadFilterCallback(int type) {
-        return m_BiquadFilterCallbackTable[type];
-    }
-
-    OutputMode GetEndUserOutputMode(OutputDevice device) const {
-        return m_EndUserOutputMode[device];
-    }
-
-    const audio::AudioRendererParameter& GetAudioRendererParameter() const {
-        return m_AudioRendererParameter;
-    }
-
-    float GetMasterVolume() const { return m_MasterVolume.GetValue(); }
-
-    bool IsFinishedClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) const;
-    bool IsFinishedClearEffectFromFinalMix() const;
-    bool IsFinishedClearEffectFromAdditionalSubMix() const;
-
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     bool AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer, size_t bufferSize,
                       OutputDevice device, int32_t subMixIndex);
     bool AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer, size_t bufferSize,
@@ -468,28 +374,141 @@ public:
     void ClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex);
     void ClearEffectFromFinalMix();
     void ClearEffectFromAdditionalSubMix();
+
+    bool IsFinishedClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) const;
+    bool IsFinishedClearEffectFromFinalMix() const;
+    bool IsFinishedClearEffectFromAdditionalSubMix() const;
+#else
+    FinalMix& GetFinalMix() { return m_FinalMix; }
+
+    using SubMixList =
+        util::IntrusiveList<SubMix, util::IntrusiveListMemberNodeTraits<SubMix, &SubMix::m_Link>>;
+
+    void AddSubMix(SubMix* pSubMix);
+    void RemoveSubMix(SubMix* pSubMix);
+
+    SubMix& GetSubMix(int32_t subMixNumber);
+    const SubMix& GetSubMix(int32_t subMixNumber) const;
+
+    SubMix& GetAdditionalSubMix() { return m_AdditionalSubMix; }
+    const SubMix& GetAdditionalSubMix() const { return m_AdditionalSubMix; }
 #endif
 
-    size_t GetUserCircularBufferSinkBufferSize() {
-        if (!m_IsInitialized)
-            return 0;
+    int32_t GetSubMixCount() const;
 
-        return m_UserCircularBufferSinkBufferSize;
+    audio::DeviceSinkType& GetDeviceSink() { return m_Sink; }
+    const audio::DeviceSinkType& GetDeviceSink() const { return m_Sink; }
+
+    LowLevelVoiceAllocator& GetLowLevelVoiceAllocator() { return m_LowLevelVoiceAllocator; }
+
+    int32_t GetChannelCount() const;
+    int32_t GetChannelCountMax() const;
+
+    int32_t GetAuxBusTypeCount() { return SubMixCountMax; }
+    int32_t GetAuxBusTypeCountForAdditionalEffect() { return AuxBusCountForAdditionalEffect; }
+    int32_t GetChannelCountForAdditionalEffect() { return ChannelCountForAdditionalEffect; }
+
+    int32_t GetRendererSampleCount() { return m_AudioRendererParameter.sampleCount; }
+    int32_t GetRendererSampleRate() { return m_AudioRendererParameter.sampleRate; }
+
+    bool IsEffectInitialized() const { return m_IsInitializedEffect; }
+    bool IsPresetSubMixEnabled() const { return m_IsPresetSubMixEnabled; }
+    bool IsAdditionalEffectEnabled() const { return m_IsAdditionalEffectEnabled; }
+    bool IsStereoModeEnabled() const { return m_IsStereoModeEnabled; }
+    bool IsSoundThreadInitialized() const { return m_IsInitializedSoundThread; }
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    bool IsCircularBufferSinkEnabled() const { return m_IsCircularBufferSinkEnabled; }
+#endif
+    bool IsPreviousSdkVersionLowPassFilterCompatible() const {
+        return m_IsPreviousSdkVersionLowPassFilterCompatible;
     }
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    bool IsCompatibleBusVolumeEnabled() const { return m_IsCompatibleBusVolumeEnabled; }
+#endif
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+    bool IsUserThreadRenderingEnabled() const { return m_IsUserThreadRenderingEnabled; }
+#endif
+
+    bool RegisterRecorder(DeviceOutRecorder* pRecorder);
+    void UnregisterRecorder(DeviceOutRecorder* pRecorder);
+    void UpdateRecorder();
+
+    audio::CircularBufferSinkType* AllocateRecordingCircularBufferSink();
+    void FreeRecordingCircularBufferSink(audio::CircularBufferSinkType* pSink);
+    void StartRecordingCircularBufferSink();
+    size_t ReadRecordingCircularBufferSink(void* pOutBuffer, size_t bufferSize);
 
     audio::CircularBufferSinkType& GetUserCircularBufferSink() { return m_UserCircularBufferSink; }
-
     const audio::CircularBufferSinkType& GetUserCircularBufferSink() const {
         return m_UserCircularBufferSink;
+    }
+
+    size_t GetUserCircularBufferSinkBufferSize() {
+        return m_IsInitialized ? m_UserCircularBufferSinkBufferSize : 0;
     }
 
     CircularBufferSinkState GetUserCircularBufferSinkState() const {
         return m_UserCircularBufferSinkState;
     }
 
-    const audio::DeviceSinkType& GetDeviceSink() const { return m_Sink; }
+    void StopUserCircularBufferSink();
+    void StartUserCircularBufferSink(bool isForceStartMode);
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    static size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
+        UpdateAudioRendererScopedLock lock;
+        return audio::ReadCircularBufferSink(&GetInstance().GetUserCircularBufferSink(), pOutBuffer,
+                                             bufferSize);
+    }
+#else
+    size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize);
+#endif
+
+    void AttachMemoryPool(audio::MemoryPoolType* pPool, void* buffer, size_t bufferSize,
+                          bool isSoundThreadEnabled);
+    void DetachMemoryPool(audio::MemoryPoolType* pPool, bool isSoundThreadEnabled);
+
+    void LockUpdateAudioRenderer() { m_UpdateAudioRendererLock.Lock(); }
+    void UnlockUpdateAudioRenderer() { m_UpdateAudioRendererLock.Unlock(); }
+
+    void LockEffectAuxList();
+    void UnlockEffectAuxList();
+
+    void LockEffectAuxListForFinalMix();
+    void UnlockEffectAuxListForFinalMix();
+
+    void LockEffectAuxListForAdditionalSubMix();
+    void UnlockEffectAuxListForAdditionalSubMix();
+
+    void LockSubMixList();
+    void UnlockSubMixList();
+
+    int32_t GetDroppedLowLevelVoiceCount() const;
+
+    void ResetParameters();
+
+    audio::MemoryPoolType::State GetMemoryPoolState(audio::MemoryPoolType* pPool);
 
 private:
+    static const int32_t MixerCount{3};
+    static const int32_t ChannelCountMax{6};
+    static const int32_t BusCount{4};
+
+    static const int32_t DefaultRendererSampleCount{240};
+    static const int32_t DefaultRendererMixBufferCount{30};
+    static const int32_t DefaultRendererSubMixCount{1};
+    static const int32_t DefaultRendererSinkCount{1};
+    static const int32_t DefaultRendererPerformanceFrameCount{0};
+    static const int32_t DefaultRendererSystemEffectCount{4};
+    static const bool DefaultRendererIsVoiceDropEnabled{false};
+
+    static const int32_t SubMixCountMax{2};
+    static const int32_t SubMixCountForAdditionalEffect{1};
+    static const int32_t ChannelCountForAdditionalEffect{2};
+    static const int32_t AuxBusCountForAdditionalEffect{2};
+    static const int32_t MixBufferCountForAdditionalEffect{6};
+
+    static const int32_t MaxRendererPerformanceFrameCount{3};
+
     bool m_IsInitialized;
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     audio::AudioRendererHandle* m_RendererHandle;
@@ -499,7 +518,7 @@ private:
     audio::AudioRendererConfig m_Config;
     os::SystemEvent m_SystemEvent;
     int32_t m_AudioRendererSuspendCount;
-    std::atomic_ulong m_AudioRendererUpdateCount;
+    std::atomic_uint64_t m_AudioRendererUpdateCount;
     void* m_pAudioRendererWorkBuffer;
     void* m_pAudioRendererConfigWorkBuffer;
     OutputMode m_OutputMode[OutputDevice_Count];
@@ -513,9 +532,9 @@ private:
     EffectAuxList m_EffectAuxListForFinalMix;
     EffectAuxList m_EffectAuxListForAdditionalSubMix;
 #endif
-    BiquadFilterCallback* m_BiquadFilterCallbackTable[BiquadFilterType_Max + 1];
+    const BiquadFilterCallback* m_BiquadFilterCallbackTable[BiquadFilterType_Max + 1];
     uint8_t m_OutputDeviceFlag[OutputLineIndex_Max];
-    LowLevelVoiceAllocator m_LowLevelVoiceAllocator;  // SMO: 0x608 = 1544, BTD5: 0x528 = 1320
+    LowLevelVoiceAllocator m_LowLevelVoiceAllocator;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     audio::FinalMixType m_FinalMix;
     audio::SubMixType m_SubMix[SubMixCountMax];
@@ -529,14 +548,14 @@ private:
 #endif
     audio::AudioRendererParameter m_AudioRendererParameter;
     audio::DeviceSinkType m_Sink;
-    MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];  // SMO: 0x708 = 1800, BTD5: 0x8f8 = 2296
-    MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];  // SMO: 0x740 = 1856, // BTD5: 0x928 = 2344
+    MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
+    MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     uint8_t _0[128];
 #elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     uint8_t _0[272];
 #endif
-    bool m_IsInitializedEffect;  // SMO: 0x7f0 = 2032, BTD5: 0x948 = 2376
+    bool m_IsInitializedEffect;
     bool m_IsPresetSubMixEnabled;
     bool m_IsAdditionalEffectEnabled;
     bool m_IsAdditionalSubMixEnabled;
@@ -547,7 +566,7 @@ private:
 #endif
     bool m_IsPreviousSdkVersionLowPassFilterCompatible;
     bool m_IsMemoryPoolAttachCheckEnabled;
-    fnd::CriticalSection m_UpdateAudioRendererLock;  // SMO: 0x7f8 = 2040, BTD5: 0x950 = 2384
+    fnd::CriticalSection m_UpdateAudioRendererLock;
     fnd::CriticalSection m_UpdateHardwareManagerLock;
     fnd::CriticalSection m_EffectAuxListLock;
     fnd::CriticalSection m_EffectAuxListForFinalMixLock;
