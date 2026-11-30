@@ -31,8 +31,8 @@ static void SetupHardwareManagerParameter(
     pOutValue->SetProfilerEnabled(parameter.enableProfiler);
     pOutValue->SetVoiceCount(parameter.voiceCountMax);
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    pOutValue->SetAdditionalSubMixEnabled(parameter.enableAdditionalEffectBus);
-    pOutValue->SetAdditionalEffectBusEnabled(parameter.enableAdditionalSubMix);
+    pOutValue->SetAdditionalEffectBusEnabled(parameter.enableAdditionalEffectBus);
+    pOutValue->SetAdditionalSubMixEnabled(parameter.enableAdditionalSubMix);
 #endif
     pOutValue->SetEffectEnabled(parameter.enableEffect);
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
@@ -1417,7 +1417,6 @@ size_t SoundSystem::ReadCircularBufferSink(void* pOutBuffer, size_t bufferSize) 
 #endif
 }
 
-// NON_MATCHING sometimes?
 size_t SoundSystem::GetCircularBufferSinkBufferSize() {
     return detail::driver::HardwareManager::GetInstance().GetUserCircularBufferSinkBufferSize();
 }
@@ -1453,7 +1452,7 @@ void SoundSystem::SetupHardwareManagerParameterFromCurrentSetting(
     pOutValue->SetProfilerEnabled(g_IsProfilerEnabled);
     pOutValue->SetVoiceCount(g_VoiceCountMax);
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    pOutValue->SetAdditionalSubMixEnabled(g_IsAdditionalSubMixEnabled);
+    pOutValue->SetAdditionalEffectBusEnabled(g_IsAdditionalSubMixEnabled);
 #endif
     pOutValue->SetEffectEnabled(g_IsEffectEnabled);
     pOutValue->SetRecordingEnabled(g_IsRecordingEnabled);
