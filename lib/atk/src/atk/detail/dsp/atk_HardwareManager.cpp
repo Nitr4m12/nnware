@@ -304,6 +304,12 @@ size_t HardwareManager::GetRequiredMemSize(
     return result;
 }
 
+size_t HardwareManager::GetRequiredMemSizeForMemoryPool(int32_t voiceCount) const {
+    size_t voiceBufferSize{LowLevelVoiceAllocator::GetRequiredMemSize(voiceCount)};
+
+    return voiceBufferSize;
+}
+
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
 }
