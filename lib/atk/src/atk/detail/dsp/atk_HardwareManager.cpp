@@ -583,6 +583,10 @@ Result HardwareManager::RequestUpdateAudioRenderer() {
     return result;
 }
 
+void HardwareManager::WaitAudioRendererEvent() {
+    m_SystemEvent.Wait();
+}
+
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
 }
