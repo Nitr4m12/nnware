@@ -424,9 +424,13 @@ public:
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     bool IsCompatibleBusVolumeEnabled() const { return m_IsCompatibleBusVolumeEnabled; }
 #endif
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
-    bool IsUserThreadRenderingEnabled() const { return m_IsUserThreadRenderingEnabled; }
+    bool IsUserThreadRenderingEnabled() const {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        return false;
+#else
+        return m_IsUserThreadRenderingEnabled;
 #endif
+    }
 
     bool RegisterRecorder(DeviceOutRecorder* pRecorder);
     void UnregisterRecorder(DeviceOutRecorder* pRecorder);
@@ -459,7 +463,6 @@ public:
         return m_UserCircularBufferSinkState;
     }
 #endif
-
 
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     static size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
@@ -494,11 +497,17 @@ public:
 
     int32_t GetDroppedLowLevelVoiceCount() const;
 
+private:
     void ResetParameters();
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    audio::MemoryPoolType::State GetMemoryPoolState(audio::MemoryPoolType* pPool) {
+        return audio::GetMemoryPoolState(pPool);
+    }
+#else
     audio::MemoryPoolType::State GetMemoryPoolState(audio::MemoryPoolType* pPool);
+#endif
 
-private:
     static const int32_t MixerCount{3};
     static const int32_t ChannelCountMax{6};
     static const int32_t BusCount{4};
