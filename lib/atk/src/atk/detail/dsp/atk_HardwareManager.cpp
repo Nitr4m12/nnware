@@ -494,27 +494,43 @@ void HardwareManager::AttachMemoryPool(audio::MemoryPoolType* pPool, void* buffe
                                        size_t bufferSize, bool isSoundThreadEnabled) {
     {
         UpdateAudioRendererScopedLock lock;
-        [[maybe_unused]] bool resultForPool{
-            audio::AcquireMemoryPool(&m_Config, pPool, buffer, bufferSize)};
-        resultForPool = audio::RequestAttachMemoryPool(pPool);
+        audio::AcquireMemoryPool(&m_Config, pPool, buffer, bufferSize);
+        [[maybe_unused]] bool resultForPool{audio::RequestAttachMemoryPool(pPool)};
     }
 
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    if (isSoundThreadEnabled && m_IsInitializedSoundThread)
-#else
-    if (isSoundThreadEnabled && m_IsInitializedSoundThread && !m_IsUserThreadRenderingEnabled)
-#endif
-    {
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-        while (audio::GetMemoryPoolState(pPool) != audio::MemoryPoolType::State_Attached)
-#else
-        while (GetMemoryPoolState(pPool) != audio::MemoryPoolType::State_Attached)
-#endif
-        {
+    if (isSoundThreadEnabled && m_IsInitializedSoundThread && !IsUserThreadRenderingEnabled()) {
+        while (GetMemoryPoolState(pPool) != audio::MemoryPoolType::State_Attached) {
             os::SleepThread(TimeSpan::FromMicroSeconds(SoundFrameIntervalUsec));
         }
     } else {
         NN_ABORT_IF_FAIL(RequestUpdateAudioRenderer())
+    }
+}
+
+void HardwareManager::DetachMemoryPool(audio::MemoryPoolType* pPool, bool isSoundThreadEnabled) {
+    {
+        UpdateAudioRendererScopedLock lock;
+        [[maybe_unused]] bool resultForPool{audio::RequestDetachMemoryPool(pPool)};
+    }
+
+    if (isSoundThreadEnabled && m_IsInitializedSoundThread && !IsUserThreadRenderingEnabled()) {
+        while (GetMemoryPoolState(pPool) != audio::MemoryPoolType::State_Detached) {
+            os::SleepThread(TimeSpan::FromMicroSeconds(SoundFrameIntervalUsec));
+        }
+    } else {
+        while (GetMemoryPoolState(pPool) != audio::MemoryPoolType::State_Detached) {
+            NN_ABORT_IF_FAIL(RequestUpdateAudioRenderer())
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+            if (m_IsUserThreadRenderingEnabled)
+                ExecuteAudioRendererRendering();
+#endif
+            WaitAudioRendererEvent();
+        }
+    }
+
+    {
+        UpdateAudioRendererScopedLock lock;
+        audio::ReleaseMemoryPool(&m_Config, pPool);
     }
 }
 
@@ -562,7 +578,11 @@ void HardwareManager::ExecuteAudioRendererRendering(){
 // NON_MATCHING: structure of the Result checks
 Result HardwareManager::RequestUpdateAudioRenderer() {
     UpdateAudioRendererScopedLock lock;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    Result result{audio::RequestUpdateAudioRenderer(*m_RendererHandle, &m_Config)};
+#else
     Result result{audio::RequestUpdateAudioRenderer(m_RendererHandle, &m_Config)};
+#endif
     ++m_AudioRendererUpdateCount;
 
     if (!result.IsSuccess() && result.GetModule() == 153) {
