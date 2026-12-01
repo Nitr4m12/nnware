@@ -583,6 +583,12 @@ size_t HardwareManager::GetRequiredPerformanceFramesBufferSize(
 
 // TODO: Result HardwareManager::Initialize
 
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
+void HardwareManager::SetEndUserOutputMode(OutputMode mode) {
+    m_EndUserOutputMode[OutputDevice_Main] = mode;
+}
+#endif
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void HardwareManager::ExecuteAudioRendererRendering(){
     NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
