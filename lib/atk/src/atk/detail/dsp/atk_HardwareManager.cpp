@@ -184,11 +184,11 @@ void HardwareManager::ResetParameters() {
 
     for (int i{0}; i < ChannelCountMax; ++i) {
         m_AudioChannelIndexSettings[i] = AudioChannelIndexSettings[i];
-        m_AdditionalEffectSrcIndices[i] = i;
-        m_SubMixDestChannelIndices[i] = i;
-        m_VoiceMixDestChannelIndices[i] = i;
-        m_FinalMixDestChannelIndices[i] = i;
-        m_AdditionalMixDestChannelIndices[i] = i;
+        m_AdditionalEffectChannelIndexSettings[i] = i;
+        m_SubMixChannelIndexSettings[i] = i;
+        m_VoiceMixChannelIndexSettings[i] = i;
+        m_FinalMixChannelIndexSettings[i] = i;
+        m_AdditionalMixChannelIndexSettings[i] = i;
     }
 #endif
 }
@@ -405,15 +405,35 @@ audio::CircularBufferSinkType* HardwareManager::AllocateRecordingCircularBufferS
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-void HardwareManager::FreeRecordingSink(audio::CircularBufferSinkType* pSink)
+void HardwareManager::FreeRecordingSink([[maybe_unused]] audio::CircularBufferSinkType* pSink)
 #else
-void HardwareManager::FreeRecordingCircularBufferSink(audio::CircularBufferSinkType* pSink)
+void HardwareManager::FreeRecordingCircularBufferSink(
+    [[maybe_unused]] audio::CircularBufferSinkType* pSink)
 #endif
 {
     m_IsRecordingCircularBufferSinkAllocated = false;
 }
 
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+void HardwareManager::StartRecordingCircularBufferSink() {
+    {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(
+            &m_Config, &m_RecordingCircularBufferSink, &m_FinalMix, m_FinalMixChannelIndexSettings,
+            GetChannelCountMax(), m_RecordingCircularBufferSinkBuffer, m_RecordingBufferSize,
+            audio::SampleFormat_PcmInt16))
+#else
+        UpdateAudioRendererScopedLock lock;
+        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(
+            &m_Config, &m_RecordingCircularBufferSink, m_FinalMix.GetAudioFinalMixInstance(),
+            AtkChannelIndexSettings, GetChannelCountMax(), m_RecordingCircularBufferSinkBuffer,
+            m_RecordingBufferSize, audio::SampleFormat_PcmInt16))
+#endif
+    }
+
+    m_RecordingCircularBufferSinkState = CircularBufferSinkState_Started;
+}
+
 size_t HardwareManager::ReadRecordingCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
     if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Started)
         return 0;

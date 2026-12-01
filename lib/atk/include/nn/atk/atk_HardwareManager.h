@@ -441,9 +441,9 @@ public:
     void FreeRecordingSink(audio::CircularBufferSinkType* pSink);
 #else
     void FreeRecordingCircularBufferSink(audio::CircularBufferSinkType* pSink);
-#endif
     void StartRecordingCircularBufferSink();
     size_t ReadRecordingCircularBufferSink(void* pOutBuffer, size_t bufferSize);
+#endif
 
     audio::CircularBufferSinkType& GetUserCircularBufferSink() { return m_UserCircularBufferSink; }
     const audio::CircularBufferSinkType& GetUserCircularBufferSink() const {
@@ -562,17 +562,17 @@ private:
     audio::AudioRendererParameter m_AudioRendererParameter;
     audio::DeviceSinkType m_Sink;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    uint8_t m_SubMixDestChannelIndices[ChannelCountMax];
-    uint8_t m_AudioChannelIndexSettings[ChannelCountMax];
-    uint8_t m_FinalMixDestChannelIndices[ChannelCountMax];
-    uint8_t m_AdditionalMixDestChannelIndices[ChannelCountMax];
-    uint8_t m_VoiceMixDestChannelIndices[ChannelCountMax];
-    uint8_t m_MixSrcChannelIndices[MixerCount][ChannelCountMax];
+    int8_t m_SubMixChannelIndexSettings[ChannelCountMax];
+    int8_t m_AudioChannelIndexSettings[ChannelCountMax];
+    int8_t m_FinalMixChannelIndexSettings[ChannelCountMax];
+    int8_t m_AdditionalMixChannelIndexSettings[ChannelCountMax];
+    int8_t m_VoiceMixChannelIndexSettings[ChannelCountMax];
+    int8_t m_MixSrcChannelIndices[MixerCount][ChannelCountMax];
     float m_SubMixMixVolume[MixerCount][ChannelCountMax];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    uint8_t m_AdditionalEffectSrcIndices[ChannelCountMax];
+    int8_t m_AdditionalEffectChannelIndexSettings[ChannelCountMax];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
