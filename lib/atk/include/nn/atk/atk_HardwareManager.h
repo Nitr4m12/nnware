@@ -297,7 +297,11 @@ public:
         return m_EndUserOutputMode[device];
     }
 
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+    void SetEndUserOutputMode(OutputMode mode) { m_EndUserOutputMode[OutputDevice_Main] = mode; }
+#else
     void SetEndUserOutputMode(OutputMode mode);
+#endif
     void UpdateEndUserOutputMode();
 
     void SetOutputDeviceFlag(uint32_t outputLineIndex, uint8_t outputDeviceFlag);
