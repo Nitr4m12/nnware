@@ -3,6 +3,7 @@
 #include <nn/diag.h>
 
 #include <nn/atk/atk_BiquadFilterPresets.h>
+#include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_SoundThread.h>
 
 namespace {
@@ -580,6 +581,8 @@ size_t HardwareManager::GetRequiredPerformanceFramesBufferSize(
     return util::align_up(bufferSize, 64);
 }
 
+// TODO: Result HardwareManager::Initialize
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void HardwareManager::ExecuteAudioRendererRendering(){
     NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
@@ -621,6 +624,69 @@ void HardwareManager::WaitAudioRendererEvent() {
 
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
+}
+
+// NON_MATCHING on version 3.5.1
+void HardwareManager::SetOutputMode(OutputMode mode, OutputDevice device) {
+    if (m_OutputMode[device] == mode)
+        return;
+
+    m_OutputMode[device] = mode;
+    {
+        DriverCommand& cmdmgr{DriverCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<DriverCommandAllVoicesSync>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
+        command->id = DriverCommandId_AllVoicesSync;
+        command->syncFlag = 8;
+
+        cmdmgr.PushCommand(command);
+    }
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    {
+        for (int i{0}; i < OutputDevice_Count; ++i) {
+            for (int j{0}; j < SubMixCountMax; ++j) {
+                for (int k{0}; k < AuxBus_Count; ++k) {
+                    EffectAuxListScopedLock lock;
+                    for (auto itr{m_EffectAuxList[i][k][j].begin()};
+                         itr != m_EffectAuxList[i][k][j].end(); ++itr) {
+                        itr->OnChangeOutputMode();
+                    }
+                }
+            }
+        }
+    }
+
+    {
+        EffectAuxListForFinalMixScopedLock lock;
+        for (auto itr{m_EffectAuxListForFinalMix.begin()}; itr != m_EffectAuxListForFinalMix.end();
+             ++itr) {
+            itr->OnChangeOutputMode();
+        }
+    }
+
+    {
+        EffectAuxListForAdditionalSubMixScopedLock lock;
+        for (auto itr{m_EffectAuxListForAdditionalSubMix.begin()};
+             itr != m_EffectAuxListForAdditionalSubMix.end(); ++itr) {
+            itr->OnChangeOutputMode();
+        }
+    }
+#else
+    if (!m_IsInitializedEffect)
+        return;
+
+    {
+        SubMixListScopedLock lock;
+        for (auto itr{m_SubMixList.begin()}; itr != m_SubMixList.end(); ++itr)
+            itr->OnChangeOutputMode();
+    }
+
+    m_FinalMix.OnChangeOutputMode();
+#endif
 }
 
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
