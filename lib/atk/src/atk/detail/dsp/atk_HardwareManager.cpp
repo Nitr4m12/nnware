@@ -572,7 +572,8 @@ int32_t HardwareManager::GetDroppedLowLevelVoiceCount() const {
     return m_LowLevelVoiceAllocator.GetDroppedVoiceCount();
 }
 
-size_t HardwareManager::GetRequiredPerformanceFramesBufferSize(const HardwareManagerParameter &hardwareManagerParameter) const {
+size_t HardwareManager::GetRequiredPerformanceFramesBufferSize(
+    const HardwareManagerParameter& hardwareManagerParameter) const {
     audio::AudioRendererParameter param;
     SetupAudioRendererParameter(&param, hardwareManagerParameter);
     size_t bufferSize{audio::GetRequiredBufferSizeForPerformanceFrames(param)};
@@ -620,6 +621,13 @@ void HardwareManager::WaitAudioRendererEvent() {
 
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
+}
+
+void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
+    if (type <= BiquadFilterType_None)
+        return;
+
+    m_BiquadFilterCallbackTable[type] = cb;
 }
 
 }  // namespace nn::atk::detail::driver
