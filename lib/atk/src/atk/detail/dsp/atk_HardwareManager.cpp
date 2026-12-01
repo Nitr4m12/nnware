@@ -5,6 +5,7 @@
 #include <nn/atk/atk_BiquadFilterPresets.h>
 #include <nn/atk/atk_SoundThread.h>
 #include "nn/atk/atk_Global.h"
+#include "nn/audio.h"
 
 namespace {
 
@@ -490,6 +491,34 @@ size_t HardwareManager::ReadUserCircularBufferSink(void* pOutBuffer, size_t buff
                                          bufferSize);
 }
 #endif
+
+void HardwareManager::AttachMemoryPool(audio::MemoryPoolType* pPool, void* buffer,
+                                       size_t bufferSize, bool isSoundThreadEnabled) {
+    {
+        UpdateAudioRendererScopedLock lock;
+        [[maybe_unused]] bool resultForPool{
+            audio::AcquireMemoryPool(&m_Config, pPool, buffer, bufferSize)};
+        resultForPool = audio::RequestAttachMemoryPool(pPool);
+    }
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (isSoundThreadEnabled && m_IsInitializedSoundThread)
+#else
+    if (isSoundThreadEnabled && m_IsInitializedSoundThread && !m_IsUserThreadRenderingEnabled)
+#endif
+    {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        while (audio::GetMemoryPoolState(pPool) != audio::MemoryPoolType::State_Attached)
+#else
+        while (GetMemoryPoolState(pPool) != audio::MemoryPoolType::State_Attached)
+#endif
+        {
+            os::SleepThread(TimeSpan::FromMicroSeconds(SoundFrameIntervalUsec));
+        }
+    } else {
+        NN_ABORT_IF_FAIL(RequestUpdateAudioRenderer())
+    }
+}
 
 void HardwareManager::LockEffectAuxList() {
     m_EffectAuxListLock.Lock();
