@@ -458,6 +458,27 @@ void HardwareManager::StopUserCircularBufferSink() {
     m_UserCircularBufferSinkState = CircularBufferSinkState_Stopped;
 }
 
+void HardwareManager::StartUserCircularBufferSink(bool isForceStartMode) {
+    if (!isForceStartMode && m_UserCircularBufferSinkState != CircularBufferSinkState_Stopped)
+        return;
+
+    {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(
+            &m_Config, &m_UserCircularBufferSink, &m_FinalMix, m_FinalMixChannelIndexSettings,
+            GetChannelCountMax(), m_UserCircularBufferSinkBuffer,
+            m_UserCircularBufferSinkBufferSize, audio::SampleFormat_PcmInt16))
+#else
+        UpdateAudioRendererScopedLock lock;
+        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(
+            &m_Config, &m_UserCircularBufferSink, m_FinalMix.GetAudioFinalMixInstance(),
+            AtkChannelIndexSettings, GetChannelCountMax(), m_UserCircularBufferSinkBuffer,
+            m_UserCircularBufferSinkBufferSize, audio::SampleFormat_PcmInt16))
+#endif
+    }
+
+    m_UserCircularBufferSinkState = CircularBufferSinkState_Started;
+}
 #endif
 
 void HardwareManager::LockEffectAuxList() {
