@@ -572,6 +572,13 @@ int32_t HardwareManager::GetDroppedLowLevelVoiceCount() const {
     return m_LowLevelVoiceAllocator.GetDroppedVoiceCount();
 }
 
+size_t HardwareManager::GetRequiredPerformanceFramesBufferSize(const HardwareManagerParameter &hardwareManagerParameter) const {
+    audio::AudioRendererParameter param;
+    SetupAudioRendererParameter(&param, hardwareManagerParameter);
+    size_t bufferSize{audio::GetRequiredBufferSizeForPerformanceFrames(param)};
+    return util::align_up(bufferSize, 64);
+}
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void HardwareManager::ExecuteAudioRendererRendering(){
     NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
