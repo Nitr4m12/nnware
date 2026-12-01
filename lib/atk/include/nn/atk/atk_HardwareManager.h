@@ -272,6 +272,13 @@ public:
     bool IsInitialized() const { return m_IsInitialized; }
     void Finalize();
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    void FinalizeEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex);
+    void FinalizeAuxEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex);
+    void FinalizeAuxEffectForFinalMix();
+    void FinalizeAuxEffectForAdditionalSubMix();
+#endif
+
     void Update();
     void UpdateEffect();
 
@@ -537,11 +544,7 @@ private:
 #endif
 
     bool m_IsInitialized{false};
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    audio::AudioRendererHandle* m_RendererHandle;
-#else
     audio::AudioRendererHandle m_RendererHandle;
-#endif
     audio::AudioRendererConfig m_Config;
     os::SystemEvent m_SystemEvent;
     int32_t m_AudioRendererSuspendCount;
