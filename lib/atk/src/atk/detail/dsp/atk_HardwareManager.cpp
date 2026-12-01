@@ -4,6 +4,7 @@
 
 #include <nn/atk/atk_BiquadFilterPresets.h>
 #include <nn/atk/atk_SoundThread.h>
+#include "nn/atk/atk_Global.h"
 
 namespace {
 
@@ -478,6 +479,15 @@ void HardwareManager::StartUserCircularBufferSink(bool isForceStartMode) {
     }
 
     m_UserCircularBufferSinkState = CircularBufferSinkState_Started;
+}
+
+size_t HardwareManager::ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
+    if (m_UserCircularBufferSinkState != CircularBufferSinkState_Started)
+        return 0;
+
+    UpdateAudioRendererScopedLock lock;
+    return audio::ReadCircularBufferSink(&GetInstance().GetUserCircularBufferSink(), pOutBuffer,
+                                         bufferSize);
 }
 #endif
 
