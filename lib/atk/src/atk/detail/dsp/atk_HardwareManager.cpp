@@ -725,6 +725,16 @@ void HardwareManager::FinalizeAuxEffectForFinalMix() {
 
     m_EffectAuxListForFinalMix.clear();
 }
+
+void HardwareManager::FinalizeAuxEffectForAdditionalSubMix() {
+    EffectAuxListForAdditionalSubMixScopedLock lock;
+    for (auto& effect : m_EffectAuxListForAdditionalSubMix) {
+        effect.RemoveEffect(&m_Config, &m_AdditionalSubMix);
+        effect.Finalize();
+    }
+
+    m_EffectAuxListForAdditionalSubMix.clear();
+}
 #endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
