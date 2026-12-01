@@ -355,7 +355,7 @@ void HardwareManager::UpdateRecorder() {
     if (m_pRecorder == nullptr)
         return;
 
-#if NN_WARE_VER < NN_MAKE_VER(3, 0 ,0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     if (!m_IsRecordingCircularBufferSinkEnabled)
         return;
 #else
@@ -372,7 +372,8 @@ void HardwareManager::UpdateRecorder() {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
         {
             UpdateAudioRendererScopedLock lock;
-            size = audio::ReadCircularBufferSink(&m_RecordingCircularBufferSink, buffer, m_RecordingBufferSize);
+            size = audio::ReadCircularBufferSink(&m_RecordingCircularBufferSink, buffer,
+                                                 m_RecordingBufferSize);
         }
 #else
         size = ReadRecordingCircularBufferSink(buffer, m_RecordingBufferSize);
@@ -382,13 +383,13 @@ void HardwareManager::UpdateRecorder() {
     }
 }
 
-#if NN_WARE_VER < NN_MAKE_VER(3,0 ,0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
 audio::CircularBufferSinkType* HardwareManager::AllocateRecordingSink()
 #else
 audio::CircularBufferSinkType* HardwareManager::AllocateRecordingCircularBufferSink()
 #endif
 {
-#if NN_WARE_VER < NN_MAKE_VER(3, 0 ,0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     if (!m_IsRecordingCircularBufferSinkEnabled)
         return nullptr;
 #else
@@ -401,6 +402,15 @@ audio::CircularBufferSinkType* HardwareManager::AllocateRecordingCircularBufferS
 
     m_IsRecordingCircularBufferSinkAllocated = true;
     return &m_RecordingCircularBufferSink;
+}
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+void HardwareManager::FreeRecordingSink(audio::CircularBufferSinkType* pSink)
+#else
+void HardwareManager::FreeRecordingCircularBufferSink(audio::CircularBufferSinkType* pSink)
+#endif
+{
+    m_IsRecordingCircularBufferSinkAllocated = false;
 }
 
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
