@@ -698,6 +698,25 @@ void HardwareManager::Finalize() {
 #endif
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+void HardwareManager::FinalizeEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
+    for (auto& effect : m_EffectList[device][bus][subMixIndex])
+        effect.RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
+
+    m_EffectList[device][bus][subMixIndex].clear();
+}
+
+void HardwareManager::FinalizeAuxEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
+    EffectAuxListScopedLock lock;
+    for (auto& effect : m_EffectAuxList[device][bus][subMixIndex]) {
+        effect.RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
+        effect.Finalize();
+    }
+
+    m_EffectAuxList[device][bus][subMixIndex].clear();
+}
+#endif
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void HardwareManager::ExecuteAudioRendererRendering(){
     NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
@@ -732,15 +751,6 @@ Result HardwareManager::RequestUpdateAudioRenderer() {
 void HardwareManager::WaitAudioRendererEvent() {
     m_SystemEvent.Wait();
 }
-
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-void HardwareManager::FinalizeEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
-    for (auto& effect : m_EffectList[device][bus][subMixIndex])
-        effect.RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
-
-    m_EffectList[device][bus][subMixIndex].clear();
-}
-#endif
 
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
