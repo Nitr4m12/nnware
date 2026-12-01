@@ -4,8 +4,6 @@
 
 #include <nn/atk/atk_BiquadFilterPresets.h>
 #include <nn/atk/atk_SoundThread.h>
-#include "nn/atk/atk_Global.h"
-#include "nn/audio.h"
 
 namespace {
 
@@ -553,6 +551,37 @@ void HardwareManager::UnlockSubMixList() {
     m_SubMixListLock.Unlock();
 }
 #endif
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+void HardwareManager::ExecuteAudioRendererRendering(){
+    NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
+
+}
+#endif
+
+// NON_MATCHING: structure of the Result checks
+Result HardwareManager::RequestUpdateAudioRenderer() {
+    UpdateAudioRendererScopedLock lock;
+    Result result{audio::RequestUpdateAudioRenderer(m_RendererHandle, &m_Config)};
+    ++m_AudioRendererUpdateCount;
+
+    if (!result.IsSuccess() && result.GetModule() == 153) {
+        if (result::detail::ErrorRange<153, 41, 42>::Includes(result))
+            NN_ABORT;
+
+        if (result::detail::ErrorRange<153, 42, 43>::Includes(result))
+            NN_ABORT;
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+        if (m_IsMemoryPoolAttachCheckEnabled)
+            NN_ABORT;
+#endif
+
+        result = nn::ResultSuccess();
+    }
+
+    return result;
+}
 
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
