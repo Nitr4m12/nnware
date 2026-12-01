@@ -437,7 +437,11 @@ public:
 #else
     audio::CircularBufferSinkType* AllocateRecordingCircularBufferSink();
 #endif
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    void FreeRecordingSink(audio::CircularBufferSinkType* pSink);
+#else
     void FreeRecordingCircularBufferSink(audio::CircularBufferSinkType* pSink);
+#endif
     void StartRecordingCircularBufferSink();
     size_t ReadRecordingCircularBufferSink(void* pOutBuffer, size_t bufferSize);
 
