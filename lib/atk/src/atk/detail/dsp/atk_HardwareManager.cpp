@@ -568,6 +568,10 @@ void HardwareManager::UnlockSubMixList() {
 }
 #endif
 
+int32_t HardwareManager::GetDroppedLowLevelVoiceCount() const {
+    return m_LowLevelVoiceAllocator.GetDroppedVoiceCount();
+}
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void HardwareManager::ExecuteAudioRendererRendering(){
     NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
