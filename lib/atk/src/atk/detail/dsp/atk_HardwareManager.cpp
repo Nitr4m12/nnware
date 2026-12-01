@@ -591,6 +591,113 @@ void HardwareManager::SetEndUserOutputMode(OutputMode mode) {
 
 void HardwareManager::UpdateEndUserOutputMode() {}
 
+void HardwareManager::Finalize() {
+    if (!m_IsInitialized)
+        return;
+
+    m_LowLevelVoiceAllocator.Finalize();
+    audio::StopAudioRenderer(m_RendererHandle);
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    if (m_IsInitializedEffect) {
+        if (m_IsPresetSubMixEnabled) {
+            for (int bus{0}; bus < m_SubMix[SubMixMainBusIndex].GetBusCount(); ++bus)
+                m_SubMix[SubMixMainBusIndex].ClearEffectImpl(bus);
+
+            if (m_IsAdditionalEffectEnabled) {
+                for (int bus{0}; bus < m_SubMix[1].GetBusCount(); ++bus)
+                    m_SubMix[1].ClearEffectImpl(bus);
+            }
+
+            if (m_IsAdditionalSubMixEnabled)
+                m_AdditionalSubMix.ClearEffectImpl(SubMixMainBusIndex);
+
+            m_IsInitializedEffect = false;
+        }
+
+        m_FinalMix.ClearEffectImpl(0);
+    }
+
+    for (int i{0}; i < SubMixCountMax; ++i)
+        m_SubMix[i].Finalize();
+
+    m_AdditionalSubMix.Finalize();
+    m_SubMixList.clear();
+#endif
+
+    NN_ABORT_IF_FAIL(RequestUpdateAudioRenderer())
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    m_FinalMix.Finalize(&m_Config);
+#endif
+
+    audio::CloseAudioRenderer(m_RendererHandle);
+    os::DestroySystemEvent(m_SystemEvent.GetBase());
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    if (m_IsRecordingCircularBufferSinkEnabled)
+        m_IsRecordingCircularBufferSinkEnabled = false;
+#else
+    if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Invalid)
+        m_RecordingCircularBufferSinkState = CircularBufferSinkState_Invalid;
+#endif
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    if (m_IsInitializedEffect) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        for (int subMixIndex{0}; subMixIndex < SubMixCountMax; ++subMixIndex) {
+            for (int i{0}; i < AuxBus_Count; ++i) {
+                FinalizeEffect(static_cast<AuxBus>(i), OutputDevice_Main, subMixIndex);
+                FinalizeAuxEffect(static_cast<AuxBus>(i), OutputDevice_Main, subMixIndex);
+            }
+        }
+#else
+        for (int i{0}; i < AuxBus_Count; ++i) {
+            FinalizeEffect(static_cast<AuxBus>(i), OutputDevice_Main, 0);
+            FinalizeAuxEffect(static_cast<AuxBus>(i), OutputDevice_Main, 0);
+        }
+
+        for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i) {
+            FinalizeEffect(static_cast<AuxBus>(i), OutputDevice_Main, 1);
+            FinalizeAuxEffect(static_cast<AuxBus>(i), OutputDevice_Main, 1);
+        }
+#endif
+
+        FinalizeAuxEffectForFinalMix();
+        FinalizeAuxEffectForAdditionalSubMix();
+        m_IsInitializedEffect = false;
+    }
+#endif
+
+    ResetParameters();
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    m_IsCircularBufferSinkEnabled = false;
+#else
+    m_UserCircularBufferSinkState = CircularBufferSinkState_Invalid;
+#endif
+    m_IsInitializedSoundThread = true;
+    m_IsInitialized = false;
+    m_IsPresetSubMixEnabled = true;
+    m_IsAdditionalEffectEnabled = false;
+    m_IsAdditionalSubMixEnabled = false;
+    m_IsStereoModeEnabled = false;
+    m_IsPreviousSdkVersionLowPassFilterCompatible = false;
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    m_IsCompatibleBusVolumeEnabled = false;
+#endif
+    m_IsMemoryPoolAttachCheckEnabled = false;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    _854 = false;
+    m_IsSubMixVolumeEnabled = false;
+    m_IsAdditionalSubMixVolumeEnabled = false;
+#endif
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+    m_IsUserThreadRenderingEnabled = false;
+#endif
+}
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void HardwareManager::ExecuteAudioRendererRendering(){
     NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
@@ -601,11 +708,7 @@ void HardwareManager::ExecuteAudioRendererRendering(){
 // NON_MATCHING: structure of the Result checks
 Result HardwareManager::RequestUpdateAudioRenderer() {
     UpdateAudioRendererScopedLock lock;
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    Result result{audio::RequestUpdateAudioRenderer(*m_RendererHandle, &m_Config)};
-#else
     Result result{audio::RequestUpdateAudioRenderer(m_RendererHandle, &m_Config)};
-#endif
     ++m_AudioRendererUpdateCount;
 
     if (!result.IsSuccess() && result.GetModule() == 153) {
@@ -630,11 +733,19 @@ void HardwareManager::WaitAudioRendererEvent() {
     m_SystemEvent.Wait();
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+void HardwareManager::FinalizeEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
+    for (auto& effect : m_EffectList[device][bus][subMixIndex])
+        effect.RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
+
+    m_EffectList[device][bus][subMixIndex].clear();
+}
+#endif
+
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
 }
 
-// NON_MATCHING on version 3.5.1
 void HardwareManager::SetOutputMode(OutputMode mode, OutputDevice device) {
     if (m_OutputMode[device] == mode)
         return;
@@ -648,24 +759,40 @@ void HardwareManager::SetOutputMode(OutputMode mode, OutputDevice device) {
             return;
 #endif
         command->id = DriverCommandId_AllVoicesSync;
-        command->syncFlag = 8;
+        command->syncFlag = MultiVoice::UpdateMix;
 
         cmdmgr.PushCommand(command);
     }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    {
-        for (int i{0}; i < OutputDevice_Count; ++i) {
-            for (int j{0}; j < SubMixCountMax; ++j) {
-                for (int k{0}; k < AuxBus_Count; ++k) {
-                    EffectAuxListScopedLock lock;
-                    for (auto itr{m_EffectAuxList[i][k][j].begin()};
-                         itr != m_EffectAuxList[i][k][j].end(); ++itr) {
-                        itr->OnChangeOutputMode();
-                    }
+    for (int i{0}; i < OutputDevice_Count; ++i) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        for (int subMixIndex{0}; subMixIndex < SubMixCountMax; ++subMixIndex) {
+            for (int bus{0}; bus < AuxBus_Count; ++bus) {
+                EffectAuxListScopedLock lock;
+                for (auto itr{m_EffectAuxList[i][bus][subMixIndex].begin()};
+                     itr != m_EffectAuxList[i][bus][subMixIndex].end(); ++itr) {
+                    itr->OnChangeOutputMode();
                 }
             }
         }
+#else
+        for (int bus{0}; bus < AuxBus_Count; ++bus) {
+            EffectAuxListScopedLock lock;
+            for (auto itr{m_EffectAuxList[i][bus][SubMixMainBusIndex].begin()};
+                 itr != m_EffectAuxList[i][bus][SubMixMainBusIndex].end(); ++itr) {
+                itr->OnChangeOutputMode();
+            }
+        }
+
+        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+            EffectAuxListScopedLock lock;
+            for (auto itr{m_EffectAuxList[i][bus][1].begin()};
+                 itr != m_EffectAuxList[i][bus][1].end(); ++itr) {
+                itr->OnChangeOutputMode();
+            }
+        }
+#endif
     }
 
     {
