@@ -393,7 +393,7 @@ audio::CircularBufferSinkType* HardwareManager::AllocateRecordingCircularBufferS
     if (!m_IsRecordingCircularBufferSinkEnabled)
         return nullptr;
 #else
-    if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Started)
+    if (m_RecordingCircularBufferSinkState == CircularBufferSinkState_Invalid)
         return nullptr;
 #endif
 
@@ -441,6 +441,23 @@ size_t HardwareManager::ReadRecordingCircularBufferSink(void* pOutBuffer, size_t
     UpdateAudioRendererScopedLock lock;
     return audio::ReadCircularBufferSink(&m_RecordingCircularBufferSink, pOutBuffer, bufferSize);
 }
+
+void HardwareManager::StopUserCircularBufferSink() {
+    if (m_UserCircularBufferSinkState != CircularBufferSinkState_Started)
+        return;
+    {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        audio::RemoveCircularBufferSink(&m_Config, &m_UserCircularBufferSink, &m_FinalMix);
+#else
+        UpdateAudioRendererScopedLock lock;
+        audio::RemoveCircularBufferSink(&m_Config, &m_UserCircularBufferSink,
+                                        m_FinalMix.GetAudioFinalMixInstance());
+#endif
+    }
+
+    m_UserCircularBufferSinkState = CircularBufferSinkState_Stopped;
+}
+
 #endif
 
 void HardwareManager::LockEffectAuxList() {

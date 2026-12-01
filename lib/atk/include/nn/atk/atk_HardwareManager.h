@@ -460,8 +460,7 @@ public:
     }
 #endif
 
-    void StopUserCircularBufferSink();
-    void StartUserCircularBufferSink(bool isForceStartMode);
+
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     static size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize) {
         UpdateAudioRendererScopedLock lock;
@@ -469,6 +468,8 @@ public:
                                              bufferSize);
     }
 #else
+    void StopUserCircularBufferSink();
+    void StartUserCircularBufferSink(bool isForceStartMode);
     size_t ReadUserCircularBufferSink(void* pOutBuffer, size_t bufferSize);
 #endif
 
