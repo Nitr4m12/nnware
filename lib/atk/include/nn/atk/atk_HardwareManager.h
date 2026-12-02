@@ -420,9 +420,9 @@ public:
 
     SubMix& GetAdditionalSubMix() { return m_AdditionalSubMix; }
     const SubMix& GetAdditionalSubMix() const { return m_AdditionalSubMix; }
-#endif
 
     int32_t GetSubMixCount() const;
+#endif
 
     audio::DeviceSinkType& GetDeviceSink() { return m_Sink; }
     const audio::DeviceSinkType& GetDeviceSink() const { return m_Sink; }
