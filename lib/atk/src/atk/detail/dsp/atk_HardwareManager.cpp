@@ -1213,6 +1213,24 @@ void HardwareManager::SetOutputDeviceFlag(uint32_t outputLineIndex, uint8_t outp
     }
 }
 
+void HardwareManager::SetMasterVolume(float volume, int32_t fadeTimes) {
+    volume = volume < 0.0f ? 0.0f : volume;
+
+    m_MasterVolume.SetTarget(volume, (fadeTimes + 4u) / 5);
+    if (fadeTimes == 0) {
+        DriverCommand& cmdmgr{DriverCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<DriverCommandAllVoicesSync>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
+        command->id = DriverCommandId_AllVoicesSync;
+        command->syncFlag = MultiVoice::UpdateVe;
+
+        cmdmgr.PushCommand(command);
+    }
+}
+
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
     if (type <= BiquadFilterType_None)
         return;
