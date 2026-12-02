@@ -1054,6 +1054,34 @@ void HardwareManager::RemoveSubMix(SubMix* pSubMix) {
         }
     }
 }
+
+SubMix& HardwareManager::GetSubMix(int32_t subMixNumber) {
+    if (!IsPresetSubMixEnabled()) {
+        SubMixListScopedLock lock;
+        int32_t index{0};
+        for (auto itr{m_SubMixList.begin()}; itr != m_SubMixList.end(); ++itr) {
+            if (index == subMixNumber)
+                return *itr;
+            ++index;
+        }
+    }
+
+    return m_SubMix[subMixNumber];
+}
+
+const SubMix& HardwareManager::GetSubMix(int32_t subMixNumber) const {
+    if (!IsPresetSubMixEnabled()) {
+        SubMixListScopedLock lock;
+        int32_t index{0};
+        for (auto itr{m_SubMixList.begin()}; itr != m_SubMixList.end(); ++itr) {
+            if (index == subMixNumber)
+                return *itr;
+            ++index;
+        }
+    }
+
+    return m_SubMix[subMixNumber];
+}
 #endif
 
 int32_t HardwareManager::GetChannelCountMax() const {
