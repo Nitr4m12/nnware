@@ -6,7 +6,6 @@
 #include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_SoundThread.h>
 #include <nn/atk/fnd/os/atkfnd_ScopedLock.h>
-#include "nn/audio.h"
 
 namespace {
 
@@ -989,6 +988,11 @@ bool HardwareManager::TimedWaitAudioRendererEvent(TimeSpan timeout) {
 Result HardwareManager::SetAudioRendererRenderingTimeLimit(int32_t limitPercent) {
     UpdateAudioRendererScopedLock lock;
     return audio::SetAudioRendererRenderingTimeLimit(m_RendererHandle, limitPercent);
+}
+
+int32_t HardwareManager::GetAudioRendererRenderingTimeLimit() {
+    UpdateAudioRendererScopedLock lock;
+    return audio::GetAudioRendererRenderingTimeLimit(m_RendererHandle);
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
