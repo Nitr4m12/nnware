@@ -986,6 +986,11 @@ bool HardwareManager::TimedWaitAudioRendererEvent(TimeSpan timeout) {
     return m_SystemEvent.TimedWait(timeout);
 }
 
+Result HardwareManager::SetAudioRendererRenderingTimeLimit(int32_t limitPercent) {
+    UpdateAudioRendererScopedLock lock;
+    return audio::SetAudioRendererRenderingTimeLimit(m_RendererHandle, limitPercent);
+}
+
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
