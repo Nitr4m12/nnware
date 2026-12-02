@@ -631,7 +631,7 @@ private:
     bool m_IsPreviousSdkVersionLowPassFilterCompatible{false};
     bool m_IsMemoryPoolAttachCheckEnabled{false};
     fnd::CriticalSection m_UpdateAudioRendererLock;
-    fnd::CriticalSection m_UpdateHardwareManagerLock;
+    mutable fnd::CriticalSection m_UpdateHardwareManagerLock;
     fnd::CriticalSection m_EffectAuxListLock;
     fnd::CriticalSection m_EffectAuxListForFinalMixLock;
     fnd::CriticalSection m_EffectAuxListForAdditionalSubMixLock;

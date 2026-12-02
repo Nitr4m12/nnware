@@ -293,17 +293,32 @@ size_t HardwareManager::GetRequiredMemSize(
         };
         const bool isAdditionalSubMixEnabled{hardwareManagerParameter.IsAdditionalSubMixEnabled()};
 
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+        result += SubMix::GetRequiredMemorySize(busCount, channelCountMax, 1, channelCountMax,
+                                                isEffectEnabled);
+#else
         result += SubMix::GetRequiredMemorySize(busCount, channelCountMax, 1, channelCountMax,
                                                 isEffectEnabled, true);
+#endif
         if (isAdditionalSubMixEnabled) {
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+            result += SubMix::GetRequiredMemorySize(1, channelCountMax, 1, channelCountMax,
+                                                    isEffectEnabled);
+#else
             result += SubMix::GetRequiredMemorySize(1, channelCountMax, 1, channelCountMax,
                                                     isEffectEnabled, true);
+#endif
             result += 8;
         }
 
         if (hardwareManagerParameter.IsAdditionalEffectBusEnabled()) {
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+            result += SubMix::GetRequiredMemorySize(MixerCount, AuxBusCountForAdditionalEffect, 1,
+                                                    channelCountMax, isEffectEnabled);
+#else
             result += SubMix::GetRequiredMemorySize(MixerCount, AuxBusCountForAdditionalEffect, 1,
                                                     channelCountMax, isEffectEnabled, true);
+#endif
             result += 8;
         }
     }
@@ -1271,12 +1286,26 @@ void HardwareManager::SetAuxBusVolume(AuxBus bus, float volume, int32_t fadeFram
         UpdateAuxBusMixVolume(bus, subMixIndex, false);
 #else
     if (subMixIndex == SubMixMainBusIndex)
-        m_SubMix[0].SetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus), clampedVolume, fadeFrames);
+        m_SubMix[0].SetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus), clampedVolume,
+                                 fadeFrames);
     else
-        m_SubMix[1].SetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus), clampedVolume, fadeFrames);
+        m_SubMix[1].SetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus), clampedVolume,
+                                 fadeFrames);
 
     if (fadeFrames == 0)
         m_SubMix[subMixIndex].UpdateBusMixVolume(ConvertAuxBusIndexToSubMixBusIndex(bus));
+#endif
+}
+
+float HardwareManager::GetAuxBusVolume(AuxBus bus, int32_t subMixIndex) const {
+    fnd::ScopedLock<fnd::CriticalSection> lock{m_UpdateHardwareManagerLock};
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    if (subMixIndex == 0)
+        return m_AuxUserVolume[bus].GetValue();
+
+    return m_AuxUserVolumeForAdditionalEffect[bus].GetValue();
+#else
+    return m_SubMix[subMixIndex != 0].GetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus));
 #endif
 }
 
