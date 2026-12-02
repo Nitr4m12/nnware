@@ -1184,6 +1184,13 @@ void HardwareManager::SetOutputMode(OutputMode mode, OutputDevice device) {
 #endif
 }
 
+float HardwareManager::GetOutputVolume() const {
+    float volume{m_MasterVolume.GetValue()};
+    volume *= m_VolumeForReset.GetValue();
+
+    return volume;
+}
+
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
     if (type <= BiquadFilterType_None)
         return;
