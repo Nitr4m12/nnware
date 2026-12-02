@@ -1191,6 +1191,28 @@ float HardwareManager::GetOutputVolume() const {
     return volume;
 }
 
+void HardwareManager::SetOutputDeviceFlag(uint32_t outputLineIndex, uint8_t outputDeviceFlag) {
+    if (outputLineIndex - 1 >= OutputLineIndex_Max - 1)
+        return;
+
+    if (m_OutputDeviceFlag[outputLineIndex] == outputDeviceFlag)
+        return;
+
+    m_OutputDeviceFlag[outputLineIndex] = outputDeviceFlag;
+    {
+        DriverCommand& cmdmgr{DriverCommand::GetInstance()};
+        auto* command{cmdmgr.AllocCommand<DriverCommandAllVoicesSync>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (command == nullptr)
+            return;
+#endif
+        command->id = DriverCommandId_AllVoicesSync;
+        command->syncFlag = MultiVoice::UpdateMix;
+
+        cmdmgr.PushCommand(command);
+    }
+}
+
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
     if (type <= BiquadFilterType_None)
         return;
