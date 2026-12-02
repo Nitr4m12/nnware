@@ -282,6 +282,11 @@ public:
     void Update();
     void UpdateEffect();
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    void UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex);
+    void UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool updateSubMixMixVolume);
+#endif
+
     void SuspendAudioRenderer();
     void ResumeAudioRenderer();
     void ExecuteAudioRendererRendering();
@@ -368,6 +373,19 @@ public:
     const audio::SubMixType& GetSubMix(int32_t subMixNumber) const {
         return m_SubMix[subMixNumber];
     }
+
+    EffectList& GetEffectList(AuxBus bus, OutputDevice device, int32_t subMixIndex);
+    const EffectList& GetEffectList(AuxBus bus, OutputDevice device, int32_t subMixIndex) const;
+
+    EffectAuxList& GetEffectAuxList(AuxBus bus, OutputDevice device, int32_t subMixIndex);
+    const EffectAuxList& GetEffectAuxList(AuxBus bus, OutputDevice device,
+                                          int32_t subMixIndex) const;
+
+    EffectAuxList& GetEffectAuxListForFinalMix();
+    const EffectAuxList& GetEffectAuxListForFinalMix() const;
+
+    EffectAuxList& GetEffectAuxListForAdditionalSubMix();
+    const EffectAuxList& GetEffectAuxListForAdditionalSubMix() const;
 
     bool AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer, size_t bufferSize,
                       OutputDevice device, int32_t subMixIndex);

@@ -5,6 +5,7 @@
 #include <nn/atk/atk_BiquadFilterPresets.h>
 #include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_SoundThread.h>
+#include <nn/atk/fnd/os/atkfnd_ScopedLock.h>
 
 namespace {
 
@@ -734,6 +735,18 @@ void HardwareManager::FinalizeAuxEffectForAdditionalSubMix() {
     }
 
     m_EffectAuxListForAdditionalSubMix.clear();
+}
+#endif
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
+                                                            int32_t subMixIndex) {
+    return m_EffectList[device][bus][subMixIndex];
+}
+
+const HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
+                                                            int32_t subMixIndex) const {
+    return m_EffectList[device][bus][subMixIndex];
 }
 #endif
 
