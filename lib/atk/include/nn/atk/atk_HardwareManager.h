@@ -284,7 +284,7 @@ public:
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     void UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex);
-    void UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool updateSubMixMixVolume);
+    void UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool isVolumeMute);
 #endif
 
     void SuspendAudioRenderer();
@@ -603,11 +603,12 @@ private:
     int8_t m_AdditionalMixChannelIndexSettings[ChannelCountMax];
     int8_t m_VoiceMixChannelIndexSettings[ChannelCountMax];
     int8_t m_MixSrcChannelIndices[MixerCount][ChannelCountMax];
-    float m_SubMixMixVolume[MixerCount][ChannelCountMax];
+    float m_MainBusChannelVolume[MixerCount][ChannelCountMax];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    int8_t m_AdditionalEffectChannelIndexSettings[ChannelCountMax];
+    int8_t _0[2];
+    int8_t m_AdditionalEffectChannelIndexSettings[MixerCount][ChannelCountForAdditionalEffect];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
@@ -662,7 +663,7 @@ private:
     CircularBufferSinkState m_UserCircularBufferSinkState{CircularBufferSinkState_Invalid};
 #endif
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    bool _854;
+    bool m_HasEffect;
     bool m_IsSubMixVolumeEnabled{false};
     bool m_IsAdditionalSubMixVolumeEnabled{false};
 #else
