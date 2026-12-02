@@ -6,6 +6,7 @@
 #include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_SoundThread.h>
 #include <nn/atk/fnd/os/atkfnd_ScopedLock.h>
+#include "nn/atk/atk_Global.h"
 
 namespace {
 
@@ -1087,6 +1088,19 @@ int32_t HardwareManager::GetSubMixCount() const {
     return m_SubMixList.size();
 }
 #endif
+
+int32_t HardwareManager::GetChannelCount() const {
+    switch (GetInstance().GetOutputMode(OutputDevice_Main)) {
+    case OutputMode_Monaural:
+        return 1;
+    case OutputMode_Stereo:
+        return 2;
+    case OutputMode_Surround:
+        return IsStereoModeEnabled() ? 2 : 6;
+    default:
+        return 2;
+    }
+}
 
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
