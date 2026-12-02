@@ -999,6 +999,10 @@ void HardwareManager::PrepareReset() {
     m_VolumeForReset.SetTarget(0.0f, MixerCount);
 }
 
+bool HardwareManager::IsResetReady() const {
+    return true;
+}
+
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
