@@ -758,6 +758,14 @@ const HardwareManager::EffectAuxList&
 HardwareManager::GetEffectAuxList(AuxBus bus, OutputDevice device, int32_t subMixIndex) const {
     return m_EffectAuxList[device][bus][subMixIndex];
 }
+
+HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() {
+    return m_EffectAuxListForFinalMix;
+}
+
+const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() const {
+    return m_EffectAuxListForFinalMix;
+}
 #endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
