@@ -766,6 +766,14 @@ HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() {
 const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() const {
     return m_EffectAuxListForFinalMix;
 }
+
+HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSubMix() {
+    return m_EffectAuxListForAdditionalSubMix;
+}
+
+const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSubMix() const {
+    return m_EffectAuxListForAdditionalSubMix;
+}
 #endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
