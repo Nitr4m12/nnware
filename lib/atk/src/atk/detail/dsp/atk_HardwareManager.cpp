@@ -745,8 +745,18 @@ HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDe
 }
 
 const HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
-                                                            int32_t subMixIndex) const {
+                                                                  int32_t subMixIndex) const {
     return m_EffectList[device][bus][subMixIndex];
+}
+
+HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxList(AuxBus bus, OutputDevice device,
+                                                                  int32_t subMixIndex) {
+    return m_EffectAuxList[device][bus][subMixIndex];
+}
+
+const HardwareManager::EffectAuxList&
+HardwareManager::GetEffectAuxList(AuxBus bus, OutputDevice device, int32_t subMixIndex) const {
+    return m_EffectAuxList[device][bus][subMixIndex];
 }
 #endif
 

@@ -575,8 +575,8 @@ private:
     MoveValue<float, int32_t> m_MasterVolume;
     MoveValue<float, int32_t> m_VolumeForReset;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    EffectList m_EffectList[OutputDevice_Count][AuxBus_Count][WaveChannelMax];
-    EffectAuxList m_EffectAuxList[OutputDevice_Count][AuxBus_Count][WaveChannelMax];
+    EffectList m_EffectList[OutputDevice_Count][AuxBus_Count][SubMixCountMax];
+    EffectAuxList m_EffectAuxList[OutputDevice_Count][AuxBus_Count][SubMixCountMax];
     EffectAuxList m_EffectAuxListForFinalMix;
     EffectAuxList m_EffectAuxListForAdditionalSubMix;
 #endif
