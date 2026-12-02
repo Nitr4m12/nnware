@@ -1082,6 +1082,10 @@ const SubMix& HardwareManager::GetSubMix(int32_t subMixNumber) const {
 
     return m_SubMix[subMixNumber];
 }
+
+int32_t HardwareManager::GetSubMixCount() const {
+    return m_SubMixList.size();
+}
 #endif
 
 int32_t HardwareManager::GetChannelCountMax() const {
