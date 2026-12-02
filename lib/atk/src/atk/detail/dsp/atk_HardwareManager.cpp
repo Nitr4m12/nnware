@@ -747,8 +747,7 @@ void HardwareManager::Update() {
             const int subMixIndex{SubMixMainBusIndex};
             bool isMute{false};
             if (m_HasEffect && GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
-                isMute =
-                    GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
+                isMute = GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
 
             if (!m_AuxUserVolume[bus].IsFinished()) {
                 m_AuxUserVolume[bus].Update();
@@ -768,8 +767,7 @@ void HardwareManager::Update() {
                 const int subMixIndex{1};
                 bool isMute{false};
                 if (m_HasEffect && GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
-                    isMute =
-                        GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
+                    isMute = GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
 
                 if (!m_AuxUserVolumeForAdditionalEffect[bus].IsFinished()) {
                     m_AuxUserVolumeForAdditionalEffect[bus].Update();
@@ -823,6 +821,67 @@ void HardwareManager::Update() {
     }
 }
 
+void HardwareManager::UpdateEffect() {
+    if (!m_IsInitializedEffect)
+        return;
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    for (int device{0}; device < OutputDevice_Count; ++device) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        for (int subMixIndex{0}; subMixIndex < SubMixCountMax; ++subMixIndex) {
+            for (int bus{0}; bus < AuxBus_Count; ++bus) {
+                EffectAuxListScopedLock lock;
+                for (auto itr{m_EffectAuxList[device][bus][subMixIndex].begin()};
+                     itr != m_EffectAuxList[device][bus][subMixIndex].end(); ++itr) {
+                    itr->Update();
+                }
+            }
+        }
+#else
+        for (int bus{0}; bus < AuxBus_Count; ++bus) {
+            EffectAuxListScopedLock lock;
+            for (auto itr{m_EffectAuxList[device][bus][SubMixMainBusIndex].begin()};
+                 itr != m_EffectAuxList[device][bus][SubMixMainBusIndex].end(); ++itr) {
+                itr->Update();
+            }
+        }
+
+        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+            EffectAuxListScopedLock lock;
+            for (auto itr{m_EffectAuxList[device][bus][1].begin()};
+                 itr != m_EffectAuxList[device][bus][1].end(); ++itr) {
+                itr->Update();
+            }
+        }
+#endif
+    }
+
+    {
+        EffectAuxListForFinalMixScopedLock lock;
+        for (auto itr{m_EffectAuxListForFinalMix.begin()}; itr != m_EffectAuxListForFinalMix.end();
+             ++itr) {
+            itr->Update();
+        }
+    }
+
+    {
+        EffectAuxListForAdditionalSubMixScopedLock lock;
+        for (auto itr{m_EffectAuxListForAdditionalSubMix.begin()};
+             itr != m_EffectAuxListForAdditionalSubMix.end(); ++itr) {
+            itr->Update();
+        }
+    }
+#else
+    {
+        SubMixListScopedLock lock;
+        for (auto itr{m_SubMixList.begin()}; itr != m_SubMixList.end(); ++itr)
+            itr->UpdateEffectAux();
+    }
+
+    m_FinalMix.UpdateEffectAux();
+#endif
+}
+
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool isVolumeMute) {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
@@ -832,18 +891,20 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
         if (!m_IsAdditionalSubMixEnabled) {
             for (int ch{0}; ch < ChannelCountMax; ++ch) {
                 const int srcIdx{m_MixSrcChannelIndices[bus][ch]};
-                const float volume{isVolumeMute ? 0.0f :
-                                                  m_AuxUserVolume[bus].GetValue() *
-                                                      m_MainBusChannelVolume[0][bus]};
+                const float volume{
+                    isVolumeMute ? 0.0f :
+                                   m_AuxUserVolume[bus].GetValue() * m_MainBusChannelVolume[0][bus],
+                };
                 const int dstIdx{m_SubMixChannelIndexSettings[ch]};
                 audio::SetSubMixMixVolume(&m_SubMix[0], &m_FinalMix, volume, srcIdx, dstIdx);
             }
         } else {
             for (int ch{0}; ch < ChannelCountMax; ++ch) {
                 const int srcIdx{m_MixSrcChannelIndices[bus][ch]};
-                const float volume{isVolumeMute ? 0.0f :
-                                                  m_AuxUserVolume[bus].GetValue() *
-                                                      m_MainBusChannelVolume[0][bus]};
+                const float volume{
+                    isVolumeMute ? 0.0f :
+                                   m_AuxUserVolume[bus].GetValue() * m_MainBusChannelVolume[0][bus],
+                };
                 const int dstIdx{m_AdditionalMixChannelIndexSettings[ch]};
                 audio::SetSubMixMixVolume(&m_SubMix[0], &m_AdditionalSubMix, volume, srcIdx,
                                           dstIdx);
@@ -852,10 +913,12 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
     } else {
         for (int i{0}; i < ChannelCountForAdditionalEffect; ++i) {
             for (int ch{0}; ch < ChannelCountMax; ++ch) {
-                const float volume{isVolumeMute ?
-                                       0.0f :
-                                       m_AuxUserVolumeForAdditionalEffect[bus].GetValue() *
-                                           m_AuxBusChannelVolumeForAdditionalEffect[bus][i][ch]};
+                float volume{
+                    isVolumeMute ? 0.0f : m_AuxUserVolumeForAdditionalEffect[bus].GetValue(),
+                };
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+                volume *= m_AuxBusChannelVolumeForAdditionalEffect[bus][i][ch];
+#endif
                 const int srcIdx{m_AdditionalEffectChannelIndexSettings[bus][i]};
                 const int dstIdx{m_SubMixChannelIndexSettings[ch]};
                 audio::SetSubMixMixVolume(&m_SubMix[subMixIndex], &m_FinalMix, volume, srcIdx,
