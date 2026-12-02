@@ -6,6 +6,7 @@
 #include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_SoundThread.h>
 #include <nn/atk/fnd/os/atkfnd_ScopedLock.h>
+#include "nn/audio.h"
 
 namespace {
 
@@ -929,6 +930,48 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
 }
 #endif
 
+void HardwareManager::SuspendAudioRenderer() {
+    UpdateAudioRendererScopedLock lock;
+    if (m_AudioRendererSuspendCount == 0)
+        audio::StopAudioRenderer(m_RendererHandle);
+    ++m_AudioRendererSuspendCount;
+}
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+void HardwareManager::ExecuteAudioRendererRendering(){
+    NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
+
+}
+#endif
+
+// NON_MATCHING: structure of the Result checks
+Result HardwareManager::RequestUpdateAudioRenderer() {
+    UpdateAudioRendererScopedLock lock;
+    Result result{audio::RequestUpdateAudioRenderer(m_RendererHandle, &m_Config)};
+    ++m_AudioRendererUpdateCount;
+
+    if (!result.IsSuccess() && result.GetModule() == 153) {
+        if (result::detail::ErrorRange<153, 41, 42>::Includes(result))
+            NN_ABORT;
+
+        if (result::detail::ErrorRange<153, 42, 43>::Includes(result))
+            NN_ABORT;
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+        if (m_IsMemoryPoolAttachCheckEnabled)
+            NN_ABORT;
+#endif
+
+        result = nn::ResultSuccess();
+    }
+
+    return result;
+}
+
+void HardwareManager::WaitAudioRendererEvent() {
+    m_SystemEvent.Wait();
+}
+
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
@@ -966,41 +1009,6 @@ const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditi
     return m_EffectAuxListForAdditionalSubMix;
 }
 #endif
-
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
-void HardwareManager::ExecuteAudioRendererRendering(){
-    NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
-
-}
-#endif
-
-// NON_MATCHING: structure of the Result checks
-Result HardwareManager::RequestUpdateAudioRenderer() {
-    UpdateAudioRendererScopedLock lock;
-    Result result{audio::RequestUpdateAudioRenderer(m_RendererHandle, &m_Config)};
-    ++m_AudioRendererUpdateCount;
-
-    if (!result.IsSuccess() && result.GetModule() == 153) {
-        if (result::detail::ErrorRange<153, 41, 42>::Includes(result))
-            NN_ABORT;
-
-        if (result::detail::ErrorRange<153, 42, 43>::Includes(result))
-            NN_ABORT;
-
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
-        if (m_IsMemoryPoolAttachCheckEnabled)
-            NN_ABORT;
-#endif
-
-        result = nn::ResultSuccess();
-    }
-
-    return result;
-}
-
-void HardwareManager::WaitAudioRendererEvent() {
-    m_SystemEvent.Wait();
-}
 
 int32_t HardwareManager::GetChannelCountMax() const {
     return IsStereoModeEnabled() ? WaveChannelMax : ChannelCountMax;
