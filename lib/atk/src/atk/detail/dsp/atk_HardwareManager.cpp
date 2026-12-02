@@ -1370,4 +1370,6 @@ void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCa
     m_BiquadFilterCallbackTable[type] = cb;
 }
 
+void HardwareManager::FlushDataCache([[maybe_unused]] void* address,
+                                     [[maybe_unused]] size_t length) {}
 }  // namespace nn::atk::detail::driver
