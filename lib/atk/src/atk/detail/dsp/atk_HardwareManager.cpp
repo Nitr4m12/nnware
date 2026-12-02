@@ -1335,6 +1335,19 @@ float HardwareManager::GetMainBusChannelVolumeForAdditionalEffect(int32_t srcCha
     return m_SubMix[1].GetSendImpl(0, srcChannelIndex, 0, destChannelIndex);
 #endif
 }
+
+void HardwareManager::SetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus, float volume,
+                                                                int32_t srcChannelIndex,
+                                                                int32_t destChannelIndex) {
+    float clampedVolume{fnd::Clamp(volume, 0.0f, 128.0f)};
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_AuxBusChannelVolumeForAdditionalEffect[bus][srcChannelIndex][destChannelIndex] =
+        clampedVolume;
+    UpdateAuxBusMixVolume(bus, 1, false);
+#else
+    m_SubMix[1].SetSendImpl(ConvertAuxBusIndexToSubMixBusIndex(bus), srcChannelIndex, 0, destChannelIndex, clampedVolume);
+#endif
+}
 #endif
 
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
