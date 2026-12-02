@@ -1044,6 +1044,16 @@ void HardwareManager::AddSubMix(SubMix* pSubMix) {
     SubMixListScopedLock lock;
     m_SubMixList.push_back(*pSubMix);
 }
+
+void HardwareManager::RemoveSubMix(SubMix* pSubMix) {
+    SubMixListScopedLock lock;
+    for (auto itr{m_SubMixList.begin()}; itr != m_SubMixList.end(); ++itr) {
+        if (pSubMix == &*itr) {
+            m_SubMixList.erase(itr);
+            break;
+        }
+    }
+}
 #endif
 
 int32_t HardwareManager::GetChannelCountMax() const {
