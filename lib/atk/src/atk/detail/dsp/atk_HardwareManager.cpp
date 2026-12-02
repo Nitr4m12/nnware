@@ -1330,7 +1330,8 @@ void HardwareManager::SetMainBusChannelVolumeForAdditionalEffect(float volume,
 float HardwareManager::GetMainBusChannelVolumeForAdditionalEffect(int32_t srcChannelIndex,
                                                                   int32_t destChannelIndex) const {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    return m_MainBusChannelVolumeForAdditionalEffect[0][srcChannelIndex][destChannelIndex];
+    return m_MainBusChannelVolumeForAdditionalEffect[SubMixMainBusIndex][srcChannelIndex]
+                                                    [destChannelIndex];
 #else
     return m_SubMix[1].GetSendImpl(0, srcChannelIndex, 0, destChannelIndex);
 #endif
@@ -1345,7 +1346,19 @@ void HardwareManager::SetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus, floa
         clampedVolume;
     UpdateAuxBusMixVolume(bus, 1, false);
 #else
-    m_SubMix[1].SetSendImpl(ConvertAuxBusIndexToSubMixBusIndex(bus), srcChannelIndex, 0, destChannelIndex, clampedVolume);
+    m_SubMix[1].SetSendImpl(ConvertAuxBusIndexToSubMixBusIndex(bus), srcChannelIndex, 0,
+                            destChannelIndex, clampedVolume);
+#endif
+}
+
+float HardwareManager::GetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus,
+                                                                 int32_t srcChannelIndex,
+                                                                 int32_t destChannelIndex) const {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    return m_AuxBusChannelVolumeForAdditionalEffect[bus][srcChannelIndex][destChannelIndex];
+#else
+    return m_SubMix[1].GetSendImpl(ConvertAuxBusIndexToSubMixBusIndex(bus), srcChannelIndex, 0,
+                                   destChannelIndex);
 #endif
 }
 #endif
