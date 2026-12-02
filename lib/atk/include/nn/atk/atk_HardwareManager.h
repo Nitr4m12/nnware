@@ -607,7 +607,6 @@ private:
 #endif
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    int8_t _0[2];
     int8_t m_AdditionalEffectChannelIndexSettings[MixerCount][ChannelCountForAdditionalEffect];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];

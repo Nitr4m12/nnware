@@ -903,6 +903,7 @@ void HardwareManager::UpdateEffect() {
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+// NON_MATCHING
 void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool isVolumeMute) {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     UpdateAudioRendererScopedLock lock;
@@ -1023,43 +1024,7 @@ bool HardwareManager::IsResetReady() const {
     return true;
 }
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
-                                                            int32_t subMixIndex) {
-    return m_EffectList[device][bus][subMixIndex];
-}
-
-const HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
-                                                                  int32_t subMixIndex) const {
-    return m_EffectList[device][bus][subMixIndex];
-}
-
-HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxList(AuxBus bus, OutputDevice device,
-                                                                  int32_t subMixIndex) {
-    return m_EffectAuxList[device][bus][subMixIndex];
-}
-
-const HardwareManager::EffectAuxList&
-HardwareManager::GetEffectAuxList(AuxBus bus, OutputDevice device, int32_t subMixIndex) const {
-    return m_EffectAuxList[device][bus][subMixIndex];
-}
-
-HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() {
-    return m_EffectAuxListForFinalMix;
-}
-
-const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() const {
-    return m_EffectAuxListForFinalMix;
-}
-
-HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSubMix() {
-    return m_EffectAuxListForAdditionalSubMix;
-}
-
-const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSubMix() const {
-    return m_EffectAuxListForAdditionalSubMix;
-}
-#else
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 void HardwareManager::AddSubMix(SubMix* pSubMix) {
     SubMixListScopedLock lock;
     m_SubMixList.push_back(*pSubMix);
@@ -1269,6 +1234,44 @@ void HardwareManager::SetSrcType(SampleRateConverterType type) {
     }
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
+                                                            int32_t subMixIndex) {
+    return m_EffectList[device][bus][subMixIndex];
+}
+
+const HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
+                                                                  int32_t subMixIndex) const {
+    return m_EffectList[device][bus][subMixIndex];
+}
+
+HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxList(AuxBus bus, OutputDevice device,
+                                                                  int32_t subMixIndex) {
+    return m_EffectAuxList[device][bus][subMixIndex];
+}
+
+const HardwareManager::EffectAuxList&
+HardwareManager::GetEffectAuxList(AuxBus bus, OutputDevice device, int32_t subMixIndex) const {
+    return m_EffectAuxList[device][bus][subMixIndex];
+}
+
+HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() {
+    return m_EffectAuxListForFinalMix;
+}
+
+const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForFinalMix() const {
+    return m_EffectAuxListForFinalMix;
+}
+
+HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSubMix() {
+    return m_EffectAuxListForAdditionalSubMix;
+}
+
+const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSubMix() const {
+    return m_EffectAuxListForAdditionalSubMix;
+}
+#endif
+
 size_t HardwareManager::GetRequiredEffectAuxBufferSize(const EffectAux* pEffect) const {
     return pEffect->GetRequiredMemSize(m_AudioRendererParameter);
 }
@@ -1308,6 +1311,22 @@ float HardwareManager::GetAuxBusVolume(AuxBus bus, int32_t subMixIndex) const {
     return m_SubMix[subMixIndex != 0].GetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus));
 #endif
 }
+
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+void HardwareManager::SetMainBusChannelVolumeForAdditionalEffect(float volume,
+                                                                 int32_t srcChannelIndex,
+                                                                 int32_t destChannelIndex) {
+    float clampedVolume{fnd::Clamp(volume, 0.0f, 128.0f)};
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_MainBusChannelVolumeForAdditionalEffect[0][srcChannelIndex][destChannelIndex] = clampedVolume;
+    audio::SetSubMixMixVolume(&m_SubMix[1], &m_FinalMix, clampedVolume,
+                              m_AdditionalEffectChannelIndexSettings[0][srcChannelIndex],
+                              m_SubMixChannelIndexSettings[destChannelIndex]);
+#else
+    m_SubMix[1].SetSendImpl(0, srcChannelIndex, 0, destChannelIndex, clampedVolume);
+#endif
+}
+#endif
 
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
     if (type <= BiquadFilterType_None)
