@@ -131,7 +131,7 @@ void HardwareManager::ResetParameters() {
     for (int i{0}; i < MixerCount; ++i) {
         m_AuxUserVolume[i].InitValue(1.0f);
         for (int j{0}; j < ChannelCountMax; ++j)
-            m_SubMixMixVolume[i][j] = 1.0f;
+            m_MainBusChannelVolume[i][j] = 1.0f;
     }
 #endif
 
@@ -186,7 +186,7 @@ void HardwareManager::ResetParameters() {
 
     for (int i{0}; i < ChannelCountMax; ++i) {
         m_AudioChannelIndexSettings[i] = AudioChannelIndexSettings[i];
-        m_AdditionalEffectChannelIndexSettings[i] = i;
+        // m_AdditionalEffectChannelIndexSettings[i] = i;
         m_SubMixChannelIndexSettings[i] = i;
         m_VoiceMixChannelIndexSettings[i] = i;
         m_FinalMixChannelIndexSettings[i] = i;
@@ -689,7 +689,7 @@ void HardwareManager::Finalize() {
 #endif
     m_IsMemoryPoolAttachCheckEnabled = false;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    _854 = false;
+    m_HasEffect = false;
     m_IsSubMixVolumeEnabled = false;
     m_IsAdditionalSubMixVolumeEnabled = false;
 #endif
@@ -735,6 +735,134 @@ void HardwareManager::FinalizeAuxEffectForAdditionalSubMix() {
     }
 
     m_EffectAuxListForAdditionalSubMix.clear();
+}
+#endif
+
+void HardwareManager::Update() {
+    fnd::ScopedLock<fnd::CriticalSection> lock{m_UpdateHardwareManagerLock};
+    if (m_IsInitializedEffect) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        for (int bus{0}; bus < AuxBus_Count; ++bus) {
+            const AuxBus auxBus{static_cast<AuxBus>(bus)};
+            const int subMixIndex{SubMixMainBusIndex};
+            bool isMute{false};
+            if (m_HasEffect && GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
+                isMute =
+                    GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
+
+            if (!m_AuxUserVolume[bus].IsFinished()) {
+                m_AuxUserVolume[bus].Update();
+                UpdateAuxBusMixVolume(auxBus, subMixIndex, isMute);
+            } else {
+                if (isMute)
+                    UpdateAuxBusMixVolume(auxBus, subMixIndex, true);
+                else if (m_IsSubMixVolumeEnabled)
+                    UpdateAuxBusMixVolume(auxBus, subMixIndex, false);
+            }
+            m_IsSubMixVolumeEnabled = isMute;
+        }
+
+        if (m_IsAdditionalEffectEnabled) {
+            for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+                const AuxBus auxBus{static_cast<AuxBus>(bus)};
+                const int subMixIndex{1};
+                bool isMute{false};
+                if (m_HasEffect && GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
+                    isMute =
+                        GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
+
+                if (!m_AuxUserVolumeForAdditionalEffect[bus].IsFinished()) {
+                    m_AuxUserVolumeForAdditionalEffect[bus].Update();
+                    UpdateAuxBusMixVolume(auxBus, subMixIndex, isMute);
+                } else {
+                    if (isMute)
+                        UpdateAuxBusMixVolume(auxBus, subMixIndex, true);
+                    else if (m_IsAdditionalSubMixVolumeEnabled)
+                        UpdateAuxBusMixVolume(auxBus, subMixIndex, false);
+                }
+                m_IsAdditionalSubMixVolumeEnabled = isMute;
+            }
+        }
+#else
+        if (IsPresetSubMixEnabled() && m_IsCompatibleBusVolumeEnabled) {
+            for (int bus{0}; bus < AuxBus_Count; ++bus) {
+                const AuxBus auxBus{AuxBus_A};
+                const int busIdx{1};
+                m_SubMix[auxBus].SetBusMute(bus + busIdx,
+                                            !m_SubMix[auxBus].HasEffect(bus + busIdx));
+            }
+
+            if (m_IsAdditionalEffectEnabled) {
+                for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+                    const AuxBus auxBus{AuxBus_A};
+                    const int busIdx{1};
+                    m_SubMix[auxBus + 1].SetBusMute(bus + busIdx,
+                                                    !m_SubMix[auxBus + 1].HasEffect(bus + busIdx));
+                }
+            }
+        }
+#endif
+    }
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    {
+        SubMixListScopedLock subMixListlock;
+        for (auto itr{m_SubMixList.begin()}; itr != m_SubMixList.end(); ++itr)
+            itr->Update();
+    }
+#endif
+
+    if (!m_MasterVolume.IsFinished()) {
+        m_MasterVolume.Update();
+        MultiVoiceManager::GetInstance().UpdateAllVoicesSync(MultiVoice::UpdateVe);
+    }
+
+    if (!m_VolumeForReset.IsFinished()) {
+        m_VolumeForReset.Update();
+        MultiVoiceManager::GetInstance().UpdateAllVoicesSync(MultiVoice::UpdateVe);
+    }
+}
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool isVolumeMute) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    UpdateAudioRendererScopedLock lock;
+#endif
+    if (subMixIndex == SubMixMainBusIndex) {
+        if (!m_IsAdditionalSubMixEnabled) {
+            for (int ch{0}; ch < ChannelCountMax; ++ch) {
+                const int srcIdx{m_MixSrcChannelIndices[bus][ch]};
+                const float volume{isVolumeMute ? 0.0f :
+                                                  m_AuxUserVolume[bus].GetValue() *
+                                                      m_MainBusChannelVolume[0][bus]};
+                const int dstIdx{m_SubMixChannelIndexSettings[ch]};
+                audio::SetSubMixMixVolume(&m_SubMix[0], &m_FinalMix, volume, srcIdx, dstIdx);
+            }
+        } else {
+            for (int ch{0}; ch < ChannelCountMax; ++ch) {
+                const int srcIdx{m_MixSrcChannelIndices[bus][ch]};
+                const float volume{isVolumeMute ? 0.0f :
+                                                  m_AuxUserVolume[bus].GetValue() *
+                                                      m_MainBusChannelVolume[0][bus]};
+                const int dstIdx{m_AdditionalMixChannelIndexSettings[ch]};
+                audio::SetSubMixMixVolume(&m_SubMix[0], &m_AdditionalSubMix, volume, srcIdx,
+                                          dstIdx);
+            }
+        }
+    } else {
+        for (int i{0}; i < ChannelCountForAdditionalEffect; ++i) {
+            for (int ch{0}; ch < ChannelCountMax; ++ch) {
+                const float volume{isVolumeMute ?
+                                       0.0f :
+                                       m_AuxUserVolumeForAdditionalEffect[bus].GetValue() *
+                                           m_AuxBusChannelVolumeForAdditionalEffect[bus][i][ch]};
+                const int srcIdx{m_AdditionalEffectChannelIndexSettings[bus][i]};
+                const int dstIdx{m_SubMixChannelIndexSettings[ch]};
+                audio::SetSubMixMixVolume(&m_SubMix[subMixIndex], &m_FinalMix, volume, srcIdx,
+                                          dstIdx);
+            }
+        }
+    }
 }
 #endif
 
