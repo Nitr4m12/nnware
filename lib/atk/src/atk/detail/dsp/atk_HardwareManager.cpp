@@ -1326,6 +1326,15 @@ void HardwareManager::SetMainBusChannelVolumeForAdditionalEffect(float volume,
     m_SubMix[1].SetSendImpl(0, srcChannelIndex, 0, destChannelIndex, clampedVolume);
 #endif
 }
+
+float HardwareManager::GetMainBusChannelVolumeForAdditionalEffect(int32_t srcChannelIndex,
+                                                                  int32_t destChannelIndex) const {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    return m_MainBusChannelVolumeForAdditionalEffect[0][srcChannelIndex][destChannelIndex];
+#else
+    return m_SubMix[1].GetSendImpl(0, srcChannelIndex, 0, destChannelIndex);
+#endif
+}
 #endif
 
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
