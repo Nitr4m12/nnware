@@ -5,6 +5,7 @@
 #include <nn/atk/atk_BiquadFilterPresets.h>
 #include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_SoundThread.h>
+#include <nn/atk/fnd/basis/atkfnd_Inlines.h>
 #include <nn/atk/fnd/os/atkfnd_ScopedLock.h>
 
 namespace {
@@ -23,7 +24,11 @@ const int32_t SubMixMainBusIndex{0};
 const int32_t FinalMixBusCount{1};
 const int32_t AdditionalSubMixBusCount{1};
 
-int32_t ConvertAuxBusIndexToSubMixBusIndex(nn::atk::AuxBus bus) {}
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+int32_t ConvertAuxBusIndexToSubMixBusIndex(nn::atk::AuxBus bus) {
+    return static_cast<int32_t>(bus) + 1;
+}
+#endif
 
 }  // anonymous namespace
 
@@ -1251,6 +1256,28 @@ void HardwareManager::SetSrcType(SampleRateConverterType type) {
 
 size_t HardwareManager::GetRequiredEffectAuxBufferSize(const EffectAux* pEffect) const {
     return pEffect->GetRequiredMemSize(m_AudioRendererParameter);
+}
+
+void HardwareManager::SetAuxBusVolume(AuxBus bus, float volume, int32_t fadeFrames,
+                                      int32_t subMixIndex) {
+    float clampedVolume{fnd::Clamp(volume, 0.0f, 128.0f)};
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    if (subMixIndex == SubMixMainBusIndex)
+        m_AuxUserVolume[bus].SetTarget(clampedVolume, fadeFrames);
+    else
+        m_AuxUserVolumeForAdditionalEffect[bus].SetTarget(clampedVolume, fadeFrames);
+
+    if (fadeFrames == 0)
+        UpdateAuxBusMixVolume(bus, subMixIndex, false);
+#else
+    if (subMixIndex == SubMixMainBusIndex)
+        m_SubMix[0].SetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus), clampedVolume, fadeFrames);
+    else
+        m_SubMix[1].SetBusVolume(ConvertAuxBusIndexToSubMixBusIndex(bus), clampedVolume, fadeFrames);
+
+    if (fadeFrames == 0)
+        m_SubMix[subMixIndex].UpdateBusMixVolume(ConvertAuxBusIndexToSubMixBusIndex(bus));
+#endif
 }
 
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
