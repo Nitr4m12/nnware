@@ -937,6 +937,16 @@ void HardwareManager::SuspendAudioRenderer() {
     ++m_AudioRendererSuspendCount;
 }
 
+void HardwareManager::ResumeAudioRenderer() {
+    if (m_AudioRendererSuspendCount == 0)
+        return;
+
+    UpdateAudioRendererScopedLock lock;
+    --m_AudioRendererSuspendCount;
+    if (m_AudioRendererSuspendCount == 0)
+        NN_ABORT_IF_FAIL(audio::StartAudioRenderer(m_RendererHandle))
+}
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
 void HardwareManager::ExecuteAudioRendererRendering(){
     NN_ABORT_IF_FAIL(audio::ExecuteAudioRendererRendering(m_RendererHandle))
