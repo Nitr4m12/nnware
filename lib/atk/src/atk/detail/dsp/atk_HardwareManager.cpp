@@ -6,7 +6,6 @@
 #include <nn/atk/atk_DriverCommand.h>
 #include <nn/atk/atk_SoundThread.h>
 #include <nn/atk/fnd/os/atkfnd_ScopedLock.h>
-#include "nn/atk/atk_Global.h"
 
 namespace {
 
@@ -1248,6 +1247,10 @@ void HardwareManager::SetSrcType(SampleRateConverterType type) {
 
         cmdmgr.PushCommand(command);
     }
+}
+
+size_t HardwareManager::GetRequiredEffectAuxBufferSize(const EffectAux* pEffect) const {
+    return pEffect->GetRequiredMemSize(m_AudioRendererParameter);
 }
 
 void HardwareManager::SetBiquadFilterCallback(int32_t type, const BiquadFilterCallback* cb) {
