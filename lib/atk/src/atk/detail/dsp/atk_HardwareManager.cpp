@@ -1039,6 +1039,11 @@ HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSu
 const HardwareManager::EffectAuxList& HardwareManager::GetEffectAuxListForAdditionalSubMix() const {
     return m_EffectAuxListForAdditionalSubMix;
 }
+#else
+void HardwareManager::AddSubMix(SubMix* pSubMix) {
+    SubMixListScopedLock lock;
+    m_SubMixList.push_back(*pSubMix);
+}
 #endif
 
 int32_t HardwareManager::GetChannelCountMax() const {
