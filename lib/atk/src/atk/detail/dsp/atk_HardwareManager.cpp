@@ -995,6 +995,10 @@ int32_t HardwareManager::GetAudioRendererRenderingTimeLimit() {
     return audio::GetAudioRendererRenderingTimeLimit(m_RendererHandle);
 }
 
+void HardwareManager::PrepareReset() {
+    m_VolumeForReset.SetTarget(0.0f, MixerCount);
+}
+
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
