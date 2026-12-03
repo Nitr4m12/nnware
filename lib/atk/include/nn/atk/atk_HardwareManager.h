@@ -374,19 +374,6 @@ public:
         return m_SubMix[subMixNumber];
     }
 
-    EffectList& GetEffectList(AuxBus bus, OutputDevice device, int32_t subMixIndex);
-    const EffectList& GetEffectList(AuxBus bus, OutputDevice device, int32_t subMixIndex) const;
-
-    EffectAuxList& GetEffectAuxList(AuxBus bus, OutputDevice device, int32_t subMixIndex);
-    const EffectAuxList& GetEffectAuxList(AuxBus bus, OutputDevice device,
-                                          int32_t subMixIndex) const;
-
-    EffectAuxList& GetEffectAuxListForFinalMix();
-    const EffectAuxList& GetEffectAuxListForFinalMix() const;
-
-    EffectAuxList& GetEffectAuxListForAdditionalSubMix();
-    const EffectAuxList& GetEffectAuxListForAdditionalSubMix() const;
-
     bool AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer, size_t bufferSize,
                       OutputDevice device, int32_t subMixIndex);
     bool AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer, size_t bufferSize,
@@ -406,6 +393,19 @@ public:
     bool IsFinishedClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) const;
     bool IsFinishedClearEffectFromFinalMix() const;
     bool IsFinishedClearEffectFromAdditionalSubMix() const;
+
+    EffectList& GetEffectList(AuxBus bus, OutputDevice device, int32_t subMixIndex);
+    const EffectList& GetEffectList(AuxBus bus, OutputDevice device, int32_t subMixIndex) const;
+
+    EffectAuxList& GetEffectAuxList(AuxBus bus, OutputDevice device, int32_t subMixIndex);
+    const EffectAuxList& GetEffectAuxList(AuxBus bus, OutputDevice device,
+                                          int32_t subMixIndex) const;
+
+    EffectAuxList& GetEffectAuxListForFinalMix();
+    const EffectAuxList& GetEffectAuxListForFinalMix() const;
+
+    EffectAuxList& GetEffectAuxListForAdditionalSubMix();
+    const EffectAuxList& GetEffectAuxListForAdditionalSubMix() const;
 #else
     FinalMix& GetFinalMix() { return m_FinalMix; }
 
