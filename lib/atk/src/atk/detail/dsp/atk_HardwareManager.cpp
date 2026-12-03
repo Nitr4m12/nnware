@@ -1333,6 +1333,15 @@ void HardwareManager::RemoveEffectFromAdditionalSubMix(EffectAux* pEffect) {
     }
 }
 
+void HardwareManager::ClearEffectFromFinalMix() {
+    {
+        EffectAuxListForFinalMixScopedLock lock;
+        if (m_EffectAuxListForFinalMix.empty())
+            return;
+    }
+    FinalizeAuxEffectForFinalMix();
+}
+
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
     return m_EffectList[device][bus][subMixIndex];
