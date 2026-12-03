@@ -1281,6 +1281,32 @@ bool HardwareManager::AppendEffectToAdditionalSubMix(EffectAux* pEffect, void* b
     return true;
 }
 
+void HardwareManager::RemoveEffect(AuxBus bus, EffectBase* pEffect, OutputDevice device,
+                                   int32_t subMixIndex) {
+    for (auto itr{GetEffectList(bus, device, subMixIndex).begin()};
+         itr != GetEffectList(bus, device, subMixIndex).end(); ++itr) {
+        if (pEffect == &*itr) {
+            itr->RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
+            GetEffectList(bus, device, subMixIndex).erase(itr);
+            break;
+        }
+    }
+}
+
+void HardwareManager::RemoveEffect(AuxBus bus, EffectAux* pEffect, OutputDevice device,
+                                   int32_t subMixIndex) {
+    EffectAuxListScopedLock lock;
+    for (auto itr{GetEffectAuxList(bus, device, subMixIndex).begin()};
+         itr != GetEffectAuxList(bus, device, subMixIndex).end(); ++itr) {
+        if (pEffect == &*itr) {
+            itr->RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
+            itr->Finalize();
+            GetEffectAuxList(bus, device, subMixIndex).erase(itr);
+            break;
+        }
+    }
+}
+
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
     return m_EffectList[device][bus][subMixIndex];
