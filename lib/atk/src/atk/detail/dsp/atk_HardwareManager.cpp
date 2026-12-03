@@ -1334,20 +1334,16 @@ void HardwareManager::RemoveEffectFromAdditionalSubMix(EffectAux* pEffect) {
 }
 
 void HardwareManager::ClearEffectFromFinalMix() {
-    {
-        EffectAuxListForFinalMixScopedLock lock;
-        if (m_EffectAuxListForFinalMix.empty())
-            return;
-    }
+    if (IsFinishedClearEffectFromFinalMix())
+        return;
+
     FinalizeAuxEffectForFinalMix();
 }
 
 void HardwareManager::ClearEffectFromAdditionalSubMix() {
-    {
-        EffectAuxListForAdditionalSubMixScopedLock lock;
-        if (m_EffectAuxListForAdditionalSubMix.empty())
-            return;
-    }
+    if (IsFinishedClearEffectFromAdditionalSubMix())
+        return;
+
     FinalizeAuxEffectForAdditionalSubMix();
 }
 
@@ -1366,6 +1362,11 @@ bool HardwareManager::IsFinishedClearEffect(AuxBus bus, OutputDevice device,
 bool HardwareManager::IsFinishedClearEffectFromFinalMix() const {
     EffectAuxListForFinalMixScopedLock lock;
     return m_EffectAuxListForFinalMix.empty();
+}
+
+bool HardwareManager::IsFinishedClearEffectFromAdditionalSubMix() const {
+    EffectAuxListForAdditionalSubMixScopedLock lock;
+    return m_EffectAuxListForAdditionalSubMix.empty();
 }
 
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
