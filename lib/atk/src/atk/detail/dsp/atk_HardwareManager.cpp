@@ -1235,6 +1235,27 @@ void HardwareManager::SetSrcType(SampleRateConverterType type) {
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+bool HardwareManager::AppendEffectToFinalMix(EffectAux *pEffect, void *buffer, size_t bufferSize) {
+    if (!m_IsInitialized)
+        return false;
+
+    if (!pEffect->Initialize())
+        return false;
+
+    pEffect->SetEffectBuffer(buffer, bufferSize);
+    audio::AudioRendererConfig& config{GetAudioRendererConfig()};
+    const bool result{pEffect->AddEffect(&config, m_AudioRendererParameter, &m_FinalMix)};
+    if (!result)
+        return false;
+
+    pEffect->SetEffectInputOutput(m_SubMixChannelIndexSettings,m_SubMixChannelIndexSettings, GetChannelCountMax(), GetChannelCountMax());
+    {
+        EffectAuxListForFinalMixScopedLock lock;
+        m_EffectAuxListForFinalMix.push_back(*pEffect);
+    }
+    return true;
+}
+
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
     return m_EffectList[device][bus][subMixIndex];
