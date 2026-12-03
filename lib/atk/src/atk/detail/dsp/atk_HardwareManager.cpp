@@ -1363,6 +1363,11 @@ bool HardwareManager::IsFinishedClearEffect(AuxBus bus, OutputDevice device,
     return false;
 }
 
+bool HardwareManager::IsFinishedClearEffectFromFinalMix() const {
+    EffectAuxListForFinalMixScopedLock lock;
+    return m_EffectAuxListForFinalMix.empty();
+}
+
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
     return m_EffectList[device][bus][subMixIndex];
