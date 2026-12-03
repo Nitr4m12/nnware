@@ -1351,6 +1351,18 @@ void HardwareManager::ClearEffectFromAdditionalSubMix() {
     FinalizeAuxEffectForAdditionalSubMix();
 }
 
+bool HardwareManager::IsFinishedClearEffect(AuxBus bus, OutputDevice device,
+                                            int32_t subMixIndex) const {
+    const EffectList& effectList{GetEffectList(bus, device, subMixIndex)};
+    EffectAuxListScopedLock lock;
+    const EffectAuxList& effectAuxList{GetEffectAuxList(bus, device, subMixIndex)};
+    if (effectList.empty()) {
+        if (effectAuxList.empty())
+            return true;
+    }
+    return false;
+}
+
 HardwareManager::EffectList& HardwareManager::GetEffectList(AuxBus bus, OutputDevice device,
                                                             int32_t subMixIndex) {
     return m_EffectList[device][bus][subMixIndex];
