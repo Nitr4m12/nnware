@@ -48,11 +48,7 @@ static void SetupHardwareManagerParameter(
     pOutValue->SetPreviousSdkVersionLowPassFilterCompatible(
         parameter.enableCompatibleLowPassFilter);
     pOutValue->SetUnusedEffectChannelMutingEnabled(parameter.enableUnusedEffectChannelMuting);
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    pOutValue->SetMemoryPoolAttachCheckEnabled(parameter.enableMemoryPoolAttachCheck);
-#else
     pOutValue->SetCompatibleBusVolumeEnabled(parameter.enableCompatibleBusVolume);
-#endif
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     pOutValue->SetUserThreadRenderingEnabled(parameter.enableUserThreadRendering);
 #endif

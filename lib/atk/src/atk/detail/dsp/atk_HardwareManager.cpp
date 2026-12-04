@@ -10,18 +10,28 @@
 
 namespace {
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+const int8_t ChannelIndexSettings[6]{
+    nn::atk::ChannelIndex_FrontLeft,   nn::atk::ChannelIndex_FrontRight,
+    nn::atk::ChannelIndex_FrontCenter, nn::atk::ChannelIndex_Lfe,
+    nn::atk::ChannelIndex_RearLeft,    nn::atk::ChannelIndex_RearRight,
+};
+#else
 const int8_t AudioChannelIndexSettings[6]{
     nn::atk::ChannelIndex_FrontLeft,   nn::atk::ChannelIndex_FrontRight,
     nn::atk::ChannelIndex_FrontCenter, nn::atk::ChannelIndex_Lfe,
     nn::atk::ChannelIndex_RearLeft,    nn::atk::ChannelIndex_RearRight,
 };
+
 const int8_t AtkChannelIndexSettings[6]{
     nn::atk::ChannelIndex_FrontLeft, nn::atk::ChannelIndex_FrontRight,
     nn::atk::ChannelIndex_RearLeft,  nn::atk::ChannelIndex_RearRight,
     nn::atk::ChannelIndex_Lfe,       nn::atk::ChannelIndex_FrontCenter,
 };
+#endif
+
 const int32_t SubMixMainBusIndex{0};
-const int32_t FinalMixBusCount{1};
+[[maybe_unused]] const int32_t FinalMixBusCount{1};
 const int32_t AdditionalSubMixBusCount{1};
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
@@ -190,7 +200,7 @@ void HardwareManager::ResetParameters() {
     }
 
     for (int i{0}; i < ChannelCountMax; ++i) {
-        m_AudioChannelIndexSettings[i] = AudioChannelIndexSettings[i];
+        m_AudioChannelIndexSettings[i] = ChannelIndexSettings[i];
         // m_AdditionalEffectChannelIndexSettings[i] = i;
         m_SubMixChannelIndexSettings[i] = i;
         m_VoiceMixChannelIndexSettings[i] = i;
@@ -264,12 +274,10 @@ void HardwareManager::SetupAudioRendererParameter(audio::AudioRendererParameter*
     }
 #endif
 
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     if (parameter.IsUserThreadRenderingEnabled()) {
         pOutValue->renderingDevice = audio::AudioRendererRenderingDevice_Cpu;
         pOutValue->executionMode = audio::AudioRendererExecutionMode_ManualExecution;
     }
-#endif
 }
 
 size_t HardwareManager::GetRequiredMemSize(
@@ -378,7 +386,7 @@ void HardwareManager::UpdateRecorder() {
         return;
 
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    if (!m_IsRecordingCircularBufferSinkEnabled)
+    if (!m_IsRecordingEnabled)
         return;
 #else
     if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Started)
@@ -412,7 +420,7 @@ audio::CircularBufferSinkType* HardwareManager::AllocateRecordingCircularBufferS
 #endif
 {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    if (!m_IsRecordingCircularBufferSinkEnabled)
+    if (!m_IsRecordingEnabled)
         return nullptr;
 #else
     if (m_RecordingCircularBufferSinkState == CircularBufferSinkState_Invalid)
@@ -602,7 +610,404 @@ size_t HardwareManager::GetRequiredPerformanceFramesBufferSize(
     return util::align_up(bufferSize, 64);
 }
 
-// TODO: Result HardwareManager::Initialize
+// NON_MATCHING on versions lower than 4.0.0
+Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferSize,
+                                   void* memoryPoolBuffer,
+                                   [[maybe_unused]] size_t memoryPoolBufferSize,
+                                   void* circularBufferSinkBuffer,
+                                   [[maybe_unused]] size_t circularBufferSinkBufferSize,
+                                   const HardwareManagerParameter& parameter) {
+    if (m_IsInitialized)
+        return result::detail::ErrorResultBase<209, 1>();
+
+    m_IsInitializedEffect = parameter.IsEffectEnabled();
+    m_IsPresetSubMixEnabled = parameter.IsPresetSubMixEnabled();
+    m_IsAdditionalEffectEnabled = parameter.IsAdditionalEffectBusEnabled();
+    m_IsAdditionalSubMixEnabled = parameter.IsAdditionalSubMixEnabled();
+    m_IsStereoModeEnabled = parameter.IsStereoModeEnabled();
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_IsUnusedEffectChannelMutingEnabled = parameter.IsUnusedEffectChannelMutingEnabled();
+#endif
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    m_IsMemoryPoolAttachCheckEnabled = parameter.IsMemoryPoolAttachCheckEnabled();
+#endif
+
+    SetupAudioRendererParameter(&m_AudioRendererParameter, parameter);
+    if (!audio::IsValidAudioRendererParameter(m_AudioRendererParameter))
+        NN_ABORT;
+
+    util::BytePtr ptrWorkBuffer{buffer};
+    util::BytePtr ptrMemoryPool{memoryPoolBuffer};
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    SetupMixBufferIndices(GetChannelCountMax());
+#endif
+    size_t workBufferSize{audio::GetAudioRendererWorkBufferSize(m_AudioRendererParameter)};
+    m_pAudioRendererWorkBuffer = ptrWorkBuffer.Get();
+    ptrWorkBuffer += workBufferSize;
+
+    Result result{
+        audio::OpenAudioRenderer(&m_RendererHandle, &m_SystemEvent, m_AudioRendererParameter,
+                                 m_pAudioRendererWorkBuffer, workBufferSize),
+    };
+    if (!result.IsSuccess()) {
+        m_pAudioRendererWorkBuffer = nullptr;
+        return result;
+    }
+
+    m_AudioRendererUpdateCount = 0;
+
+    size_t configBufferSize{audio::GetAudioRendererWorkBufferSize(m_AudioRendererParameter)};
+    m_pAudioRendererConfigWorkBuffer = ptrWorkBuffer.Get();
+    ptrWorkBuffer += configBufferSize;
+    audio::InitializeAudioRendererConfig(&m_Config, m_AudioRendererParameter,
+                                         m_pAudioRendererConfigWorkBuffer, configBufferSize);
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    audio::AcquireFinalMix(&m_Config, &m_FinalMix, GetChannelCountMax());
+#else
+    const bool isEffectEnabled{m_IsInitializedEffect};
+    const size_t finalMixBufferSize{FinalMix::GetRequiredMemorySize(isEffectEnabled)};
+    m_FinalMix.Initialize(&m_Config, GetChannelCountMax(), isEffectEnabled, ptrWorkBuffer.Get(),
+                          finalMixBufferSize);
+    ptrWorkBuffer += finalMixBufferSize;
+#endif
+
+    if (!parameter.IsUserThreadRenderingEnabled()) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        audio::AddDeviceSink(&m_Config, &m_Sink, &m_FinalMix, m_AudioChannelIndexSettings,
+                             GetChannelCountMax(), "MainAudioOut");
+#else
+        audio::AddDeviceSink(&m_Config, &m_Sink, m_FinalMix.GetAudioFinalMixInstance(),
+                             AudioChannelIndexSettings, GetChannelCountMax(), "MainAudioOut");
+#endif
+        if (parameter.IsCompatibleDownMixSettingEnabled()) {
+            audio::DeviceSinkType::DownMixParameter downMixParameter;
+            downMixParameter.coeff[0] = 1.0f;
+            downMixParameter.coeff[1] = 0.0f;
+            downMixParameter.coeff[2] = 0.0f;
+            downMixParameter.coeff[3] = 1.0f;
+            downMixParameter.coeff[4] = 0.0f;
+            downMixParameter.coeff[5] = 0.0f;
+            downMixParameter.coeff[6] = 0.0f;
+            downMixParameter.coeff[7] = 0.0f;
+            downMixParameter.coeff[8] = 0.0f;
+            downMixParameter.coeff[9] = 0.0f;
+            downMixParameter.coeff[10] = 0.0f;
+            downMixParameter.coeff[11] = 0.0f;
+            downMixParameter.coeff[12] = 0.0f;
+            downMixParameter.coeff[13] = 0.0f;
+            downMixParameter.coeff[14] = 0.0f;
+            downMixParameter.coeff[15] = 0.0f;
+
+            audio::SetDownMixParameter(&m_Sink, &downMixParameter);
+            audio::SetDownMixParameterEnabled(&m_Sink, true);
+        } else {
+            audio::SetDownMixParameterEnabled(&m_Sink, false);
+        }
+    }
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    if (m_IsPresetSubMixEnabled) {
+        audio::SubMixType* mainSubMix{&m_SubMix[SubMixMainBusIndex]};
+        const int32_t bufferCount{
+            parameter.IsEffectEnabled() ? GetChannelCountMax() * BusCount : GetChannelCountMax(),
+        };
+        audio::AcquireSubMix(&m_Config, mainSubMix, GetRendererSampleRate(), bufferCount);
+
+        const int32_t busCount{parameter.IsEffectEnabled() ? BusCount : 1};
+        if (!parameter.IsAdditionalSubMixEnabled()) {
+            const int32_t channelCount{GetChannelCountMax()};
+            audio::SetSubMixDestination(&m_Config, mainSubMix, &m_FinalMix);
+            for (int bus{0}; bus < busCount; ++bus) {
+                for (uint32_t channel{0}; channel < static_cast<uint32_t>(channelCount);
+                     ++channel) {
+                    const uint32_t srcIdx{channel + bus * channelCount};
+                    const uint32_t dstIdx{channel};
+                    audio::SetSubMixMixVolume(mainSubMix, &m_FinalMix, 1.0f, srcIdx, dstIdx);
+                }
+            }
+        } else {
+            audio::SubMixType* additionalSubMix{&m_AdditionalSubMix};
+            audio::AcquireSubMix(&m_Config, additionalSubMix, GetRendererSampleRate(), bufferCount);
+
+            const int32_t channelCount{GetChannelCountMax()};
+            audio::SetSubMixDestination(&m_Config, mainSubMix, additionalSubMix);
+            for (int bus{0}; bus < busCount; ++bus) {
+                for (uint32_t channel{0}; channel < static_cast<uint32_t>(channelCount);
+                     ++channel) {
+                    const uint32_t srcIdx{channel + bus * channelCount};
+                    const uint32_t dstIdx{channel};
+                    audio::SetSubMixMixVolume(mainSubMix, additionalSubMix, 1.0f, srcIdx, dstIdx);
+                }
+            }
+            audio::SetSubMixDestination(&m_Config, additionalSubMix, &m_FinalMix);
+            const int32_t additionalSubMixChannelCount{GetChannelCountMax()};
+            for (uint32_t channel{0}; channel < static_cast<uint32_t>(additionalSubMixChannelCount);
+                 ++channel) {
+                audio::SetSubMixMixVolume(additionalSubMix, &m_FinalMix, 1.0f, channel, channel);
+            }
+        }
+
+        if (parameter.IsAdditionalEffectBusEnabled()) {
+            audio::SubMixType* additionalEffectSubMix{&m_SubMix[1]};
+
+            audio::AcquireSubMix(&m_Config, additionalEffectSubMix, GetRendererSampleRate(), 6);
+            const int32_t additionalBusCount{parameter.IsEffectEnabled() ? MixerCount : 1};
+            audio::SetSubMixDestination(&m_Config, additionalEffectSubMix, &m_FinalMix);
+            for (int bus{0}; bus < additionalBusCount; ++bus) {
+                audio::SetSubMixMixVolume(additionalEffectSubMix, &m_FinalMix, 1.0f, bus, bus);
+            }
+        }
+    }
+#endif
+
+    if (parameter.IsRecordingEnabled()) {
+        ptrWorkBuffer.AlignUp(4096);
+        workBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
+            &m_AudioRendererParameter, GetChannelCountMax(),
+            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
+        audio::AcquireMemoryPool(&m_Config, &m_RecordingCircularBufferSinkMemoryPool,
+                                 ptrWorkBuffer.Get(), granularitySize);
+        [[maybe_unused]] bool resultForPool{
+            audio::RequestAttachMemoryPool(&m_RecordingCircularBufferSinkMemoryPool),
+        };
+
+        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(&m_Config, &m_RecordingCircularBufferSink,
+                                                      &m_FinalMix, m_FinalMixChannelIndexSettings,
+                                                      GetChannelCountMax(), ptrWorkBuffer.Get(),
+                                                      workBufferSize, audio::SampleFormat_PcmInt16))
+
+        ptrWorkBuffer += granularitySize;
+        m_RecordingBuffer = ptrWorkBuffer.Get();
+        m_RecordingBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
+            &m_AudioRendererParameter, GetChannelCountMax(),
+            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
+        m_IsRecordingEnabled = true;
+#else
+        m_RecordingBufferSize = workBufferSize;
+        m_RecordingCircularBufferSinkBuffer = ptrWorkBuffer.Get();
+
+        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
+        AttachMemoryPool(&m_RecordingCircularBufferSinkMemoryPool,
+                         m_RecordingCircularBufferSinkBuffer, granularitySize, false);
+        StartRecordingCircularBufferSink();
+
+        ptrWorkBuffer += granularitySize;
+        m_RecordingBuffer = ptrWorkBuffer.Get();
+
+        ptrWorkBuffer += m_RecordingBufferSize;
+#endif
+    }
+
+    if (parameter.IsUserCircularBufferSinkEnabled()) {
+        util::BytePtr ptrCircularBufferSinkBuffer{circularBufferSinkBuffer};
+        ptrCircularBufferSinkBuffer.AlignUp(4096);
+        workBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
+            &m_AudioRendererParameter, GetChannelCountMax(),
+            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
+        audio::AcquireMemoryPool(&m_Config, &m_UserCircularBufferSinkMemoryPool,
+                                 ptrCircularBufferSinkBuffer.Get(), granularitySize);
+        [[maybe_unused]] bool resultForPool{
+            audio::RequestAttachMemoryPool(&m_UserCircularBufferSinkMemoryPool),
+        };
+
+        Result result{
+            audio::AddCircularBufferSink(&m_Config, &m_UserCircularBufferSink, &m_FinalMix,
+                                         m_FinalMixChannelIndexSettings, GetChannelCountMax(),
+                                         ptrCircularBufferSinkBuffer.Get(), workBufferSize,
+                                         audio::SampleFormat_PcmInt16),
+        };
+
+        m_UserCircularBufferSinkBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
+            &m_AudioRendererParameter, GetChannelCountMax(),
+            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
+
+        if (result.IsFailure())
+            NN_ABORT;
+#else
+        m_UserCircularBufferSinkBufferSize = workBufferSize;
+        m_UserCircularBufferSinkBuffer = ptrCircularBufferSinkBuffer.Get();
+
+        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
+        AttachMemoryPool(&m_UserCircularBufferSinkMemoryPool, m_UserCircularBufferSinkBuffer,
+                         granularitySize, false);
+        StartUserCircularBufferSink(true);
+#endif
+    }
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    m_IsCircularBufferSinkEnabled = parameter.IsUserCircularBufferSinkEnabled();
+#endif
+    m_IsPreviousSdkVersionLowPassFilterCompatible =
+        parameter.IsPreviousSdkVersionLowPassFilterCompatible();
+    m_IsInitializedSoundThread = parameter.IsSoundThreadEnabled();
+    m_IsCompatibleBusVolumeEnabled = parameter.IsCompatibleBusVolumeEnabled();
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+    m_IsUserThreadRenderingEnabled = parameter.IsUserThreadRenderingEnabled();
+#endif
+
+    NN_ABORT_IF_FAIL(RequestUpdateAudioRenderer())
+
+    const size_t voiceBufferSize{
+        LowLevelVoiceAllocator::GetRequiredMemSize(parameter.GetVoiceCount()),
+    };
+    m_LowLevelVoiceAllocator.Initialize(parameter.GetVoiceCount(), ptrMemoryPool.Get(),
+                                        voiceBufferSize);
+
+    audio::StartAudioRenderer(m_RendererHandle);
+    m_AudioRendererSuspendCount = 0;
+
+    for (int i{0}; i < BiquadFilterType_Max + 1; ++i)
+        m_BiquadFilterCallbackTable[i] = nullptr;
+
+    SetBiquadFilterCallback(BiquadFilterType_LowPassFilter, &BiquadFilterInstanceLpf);
+    SetBiquadFilterCallback(BiquadFilterType_HighPassFilter, &BiquadFilterInstanceHpf);
+    SetBiquadFilterCallback(BiquadFilterType_BandPassFilter512, &BiquadFilterInstanceBpf512);
+    SetBiquadFilterCallback(BiquadFilterType_BandPassFilter1024, &BiquadFilterInstanceBpf1024);
+    SetBiquadFilterCallback(BiquadFilterType_BandPassFilter2048, &BiquadFilterInstanceBpf2048);
+    SetBiquadFilterCallback(BiquadFilterType_LowPassFilterNw4fCompatible48k,
+                            &BiquadFilterInstanceLpfNw4fCompatible48k);
+    SetBiquadFilterCallback(BiquadFilterType_HighPassFilterNw4fCompatible48k,
+                            &BiquadFilterInstanceHpfNw4fCompatible48k);
+    SetBiquadFilterCallback(BiquadFilterType_BandPassFilter512Nw4fCompatible48k,
+                            &BiquadFilterInstanceBpf512Nw4fCompatible48k);
+    SetBiquadFilterCallback(BiquadFilterType_BandPassFilter1024Nw4fCompatible48k,
+                            &BiquadFilterInstanceBpf1024Nw4fCompatible48k);
+    SetBiquadFilterCallback(BiquadFilterType_BandPassFilter2048Nw4fCompatible48k,
+                            &BiquadFilterInstanceBpf2048Nw4fCompatible48k);
+
+    SetEndUserOutputMode(OutputMode_Surround);
+    SetOutputMode(OutputMode_Surround, OutputDevice_Main);
+
+    m_OutputDeviceFlag[0] = OutputLine_Main;
+    for (int i{1}; i < OutputLineIndex_Max; ++i)
+        m_OutputDeviceFlag[i] = OutputLineIndex_Main;
+
+    m_IsInitialized = true;
+
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    if (m_IsPresetSubMixEnabled) {
+        const bool isUnusedEffectChannelMutingEnabled{
+            parameter.IsUnusedEffectChannelMutingEnabled(),
+        };
+        const int32_t busCount{parameter.IsEffectEnabled() ? BusCount : 1};
+        const int32_t channelCount{GetChannelCountMax()};
+        const int32_t FinalMixBusIndex{FinalMixBusCount - 1};
+
+        if (!parameter.IsAdditionalSubMixEnabled()) {
+            const size_t subMixBufferSize{
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+                SubMix::GetRequiredMemorySize(busCount, channelCount, 1, channelCount,
+                                              isEffectEnabled),
+#else
+                SubMix::GetRequiredMemorySize(busCount, channelCount, 1, channelCount,
+                                              isEffectEnabled, true),
+#endif
+            };
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+            m_SubMix[SubMixMainBusIndex].Initialize(busCount, channelCount, 1, channelCount,
+                                                    isEffectEnabled, ptrWorkBuffer.Get(),
+                                                    subMixBufferSize);
+#else
+            m_SubMix[SubMixMainBusIndex].Initialize(busCount, channelCount, 1, channelCount,
+                                                    isEffectEnabled, true, ptrWorkBuffer.Get(),
+                                                    subMixBufferSize);
+#endif
+            m_SubMix[SubMixMainBusIndex].SetMuteUnusedEffectChannel(
+                isUnusedEffectChannelMutingEnabled);
+            ptrWorkBuffer += subMixBufferSize;
+
+            m_SubMix[SubMixMainBusIndex].SetDestination(&m_FinalMix);
+            for (int bus{0}; bus < busCount; ++bus)
+                m_SubMix[SubMixMainBusIndex].SetSend(bus, FinalMixBusIndex, 1.0);
+        } else {
+            const size_t subMixBufferSize{
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+                SubMix::GetRequiredMemorySize(busCount, channelCount, 1, channelCount,
+                                              isEffectEnabled),
+#else
+                SubMix::GetRequiredMemorySize(busCount, channelCount, 1, channelCount,
+                                              isEffectEnabled, true),
+#endif
+            };
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+            m_SubMix[SubMixMainBusIndex].Initialize(busCount, channelCount, 1, channelCount,
+                                                    isEffectEnabled, ptrWorkBuffer.Get(),
+                                                    subMixBufferSize);
+#else
+            m_SubMix[SubMixMainBusIndex].Initialize(busCount, channelCount, 1, channelCount,
+                                                    isEffectEnabled, true, ptrWorkBuffer.Get(),
+                                                    subMixBufferSize);
+#endif
+            m_SubMix[SubMixMainBusIndex].SetMuteUnusedEffectChannel(
+                isUnusedEffectChannelMutingEnabled);
+            ptrWorkBuffer += subMixBufferSize;
+            ptrWorkBuffer.AlignUp(8);
+
+            const size_t additionalSubMixBufferSize{
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+                SubMix::GetRequiredMemorySize(1, channelCount, 1, channelCount, isEffectEnabled),
+#else
+                SubMix::GetRequiredMemorySize(1, channelCount, 1, channelCount, isEffectEnabled,
+                                              true),
+#endif
+            };
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+            m_AdditionalSubMix.Initialize(1, channelCount, 1, channelCount, isEffectEnabled,
+                                          ptrWorkBuffer.Get(), additionalSubMixBufferSize);
+#else
+            m_AdditionalSubMix.Initialize(1, channelCount, 1, channelCount, isEffectEnabled, true,
+                                          ptrWorkBuffer.Get(), additionalSubMixBufferSize);
+#endif
+            m_AdditionalSubMix.SetMuteUnusedEffectChannel(isUnusedEffectChannelMutingEnabled);
+            ptrWorkBuffer += additionalSubMixBufferSize;
+
+            m_SubMix[SubMixMainBusIndex].SetDestination(&m_AdditionalSubMix);
+            m_AdditionalSubMix.SetDestination(&m_FinalMix);
+
+            const int32_t AdditionalSubMixIndex{AdditionalSubMixBusCount - 1};
+            for (int bus{0}; bus < busCount; ++bus)
+                m_SubMix[SubMixMainBusIndex].SetSend(bus, AdditionalSubMixIndex, 1.0);
+            m_AdditionalSubMix.SetSend(SubMixMainBusIndex, FinalMixBusIndex, 1.0f);
+        }
+
+        if (parameter.IsAdditionalEffectBusEnabled()) {
+            ptrWorkBuffer.AlignUp(8);
+            const int32_t additionalBusCount{MixerCount};
+            const size_t effectSubMixBufferSize{
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+                SubMix::GetRequiredMemorySize(additionalBusCount, ChannelCountForAdditionalEffect,
+                                              1, channelCount, isEffectEnabled),
+#else
+                SubMix::GetRequiredMemorySize(additionalBusCount, ChannelCountForAdditionalEffect,
+                                              1, channelCount, isEffectEnabled, true),
+#endif
+            };
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+            m_SubMix[1].Initialize(additionalBusCount, ChannelCountForAdditionalEffect, 1,
+                                   channelCount, isEffectEnabled, ptrWorkBuffer.Get(),
+                                   effectSubMixBufferSize);
+#else
+            m_SubMix[1].Initialize(additionalBusCount, ChannelCountForAdditionalEffect, 1,
+                                   channelCount, isEffectEnabled, true, ptrWorkBuffer.Get(),
+                                   effectSubMixBufferSize);
+#endif
+            m_SubMix[1].SetMuteUnusedEffectChannel(isUnusedEffectChannelMutingEnabled);
+            m_SubMix[1].SetDestination(&m_FinalMix);
+            for (int bus{0}; bus < additionalBusCount; ++bus)
+                m_SubMix[1].SetSend(bus, FinalMixBusIndex, 1.0f);
+        }
+    }
+#endif
+
+    return nn::ResultSuccess();
+}
 
 #if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
 void HardwareManager::SetEndUserOutputMode(OutputMode mode) {
@@ -656,8 +1061,8 @@ void HardwareManager::Finalize() {
     os::DestroySystemEvent(m_SystemEvent.GetBase());
 
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    if (m_IsRecordingCircularBufferSinkEnabled)
-        m_IsRecordingCircularBufferSinkEnabled = false;
+    if (m_IsRecordingEnabled)
+        m_IsRecordingEnabled = false;
 #else
     if (m_RecordingCircularBufferSinkState != CircularBufferSinkState_Invalid)
         m_RecordingCircularBufferSinkState = CircularBufferSinkState_Invalid;
@@ -704,16 +1109,17 @@ void HardwareManager::Finalize() {
     m_IsAdditionalSubMixEnabled = false;
     m_IsStereoModeEnabled = false;
     m_IsPreviousSdkVersionLowPassFilterCompatible = false;
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
-    m_IsCompatibleBusVolumeEnabled = false;
-#endif
-    m_IsMemoryPoolAttachCheckEnabled = false;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    m_HasEffect = false;
+    m_IsUnusedEffectChannelMutingEnabled = false;
+#endif
+    m_IsCompatibleBusVolumeEnabled = false;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     m_IsSubMixVolumeEnabled = false;
     m_IsAdditionalSubMixVolumeEnabled = false;
 #endif
-
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    m_IsMemoryPoolAttachCheckEnabled = false;
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_IsUserThreadRenderingEnabled = false;
 #endif
@@ -766,7 +1172,8 @@ void HardwareManager::Update() {
             const AuxBus auxBus{static_cast<AuxBus>(bus)};
             const int subMixIndex{SubMixMainBusIndex};
             bool isMute{false};
-            if (m_HasEffect && GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
+            if (m_IsCompatibleBusVolumeEnabled &&
+                GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
                 isMute = GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
 
             if (!m_AuxUserVolume[bus].IsFinished()) {
@@ -786,7 +1193,8 @@ void HardwareManager::Update() {
                 const AuxBus auxBus{static_cast<AuxBus>(bus)};
                 const int subMixIndex{1};
                 bool isMute{false};
-                if (m_HasEffect && GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
+                if (m_IsCompatibleBusVolumeEnabled &&
+                    GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
                     isMute = GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
 
                 if (!m_AuxUserVolumeForAdditionalEffect[bus].IsFinished()) {
@@ -1255,7 +1663,7 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer
         return false;
 
     if (subMixIndex == 0) {
-        if (m_IsPresetSubMixEnabled && m_IsMemoryPoolAttachCheckEnabled) {
+        if (m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled) {
             audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
             if (!m_IsAdditionalSubMixEnabled) {
                 audio::FinalMixType* receiverMix{&m_FinalMix};
@@ -1351,7 +1759,7 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer,
         return false;
 
     if (subMixIndex == 0) {
-        if (m_IsPresetSubMixEnabled && m_IsMemoryPoolAttachCheckEnabled) {
+        if (m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled) {
             audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
             if (!m_IsAdditionalSubMixEnabled) {
                 const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
@@ -1522,7 +1930,7 @@ void HardwareManager::RemoveEffectFromAdditionalSubMix(EffectAux* pEffect) {
 }
 
 void HardwareManager::ClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
-    if (subMixIndex == 0 && m_IsPresetSubMixEnabled && m_IsMemoryPoolAttachCheckEnabled) {
+    if (subMixIndex == 0 && m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled) {
         audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
         if (!m_IsAdditionalSubMixEnabled) {
             audio::FinalMixType* receiverMix{&m_FinalMix};
