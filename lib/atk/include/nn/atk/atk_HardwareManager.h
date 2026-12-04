@@ -108,15 +108,19 @@ public:
             m_IsUnusedEffectChannelMutingEnabled = isUnusedEffectChannelMutingEnabled;
         }
 
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         bool IsCompatibleBusVolumeEnabled() const { return m_IsCompatibleBusVolumeEnabled; }
         void SetCompatibleBusVolumeEnabled(bool isCompatibleBusVolumeEnabled) {
             m_IsCompatibleBusVolumeEnabled = isCompatibleBusVolumeEnabled;
         }
-#endif
 
+        bool IsUserThreadRenderingEnabled() const {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            return false;
+#else
+            return m_IsUserThreadRenderingEnabled;
+#endif
+        }
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
-        bool IsUserThreadRenderingEnabled() const { return m_IsUserThreadRenderingEnabled; }
         void SetUserThreadRenderingEnabled(bool isUserThreadRenderingEnabled) {
             m_IsUserThreadRenderingEnabled = isUserThreadRenderingEnabled;
         }
@@ -132,12 +136,12 @@ public:
                                 bool isSubMixEnabled, bool isAdditionalEffectBusEnabled,
                                 bool isAdditionalSubMixEnabled, bool isCustomSubMixEnabled,
                                 int32_t customSubMixCount, int32_t customMixTotalChannelCount);
-#endif
 
         bool IsMemoryPoolAttachCheckEnabled() const { return m_IsMemoryPoolAttachCheckEnabled; }
         void SetMemoryPoolAttachCheckEnabled(bool isMemoryPoolAttachCheckEnabled) {
             m_IsMemoryPoolAttachCheckEnabled = isMemoryPoolAttachCheckEnabled;
         }
+#endif
 
     private:
         int32_t m_RendererSampleRate{DefaultRendererSampleRate};
@@ -169,14 +173,11 @@ public:
         bool m_IsCompatibleDownMixSettingEnabled{false};
         bool m_IsPreviousSdkVersionLowPassFilterCompatible{false};
         bool m_IsUnusedEffectChannelMutingEnabled{false};
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-        bool m_IsMemoryPoolAttachCheckEnabled{false};
+        bool m_IsCompatibleBusVolumeEnabled{false};
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         bool m_IsUserThreadRenderingEnabled{false};
 #endif
-#else
-        bool m_IsCompatibleBusVolumeEnabled{false};
-        bool m_IsUserThreadRenderingEnabled{false};
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         bool m_IsCustomSubMixEnabled{false};
         bool m_IsMemoryPoolAttachCheckEnabled{false};
 #endif
@@ -530,6 +531,10 @@ private:
     void ResetParameters();
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    void SetupMixBufferIndices(int32_t);
+#endif
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     audio::MemoryPoolType::State GetMemoryPoolState(audio::MemoryPoolType* pPool) {
         return audio::GetMemoryPoolState(pPool);
     }
@@ -628,45 +633,45 @@ private:
     bool m_IsCircularBufferSinkEnabled{false};
 #endif
     bool m_IsPreviousSdkVersionLowPassFilterCompatible{false};
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    bool m_IsUnusedEffectChannelMutingEnabled{false};
+#else
     bool m_IsMemoryPoolAttachCheckEnabled{false};
+#endif
     fnd::CriticalSection m_UpdateAudioRendererLock;
     mutable fnd::CriticalSection m_UpdateHardwareManagerLock;
     fnd::CriticalSection m_EffectAuxListLock;
     fnd::CriticalSection m_EffectAuxListForFinalMixLock;
     fnd::CriticalSection m_EffectAuxListForAdditionalSubMixLock;
     audio::CircularBufferSinkType m_RecordingCircularBufferSink;
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    CircularBufferSinkState m_RecordingCircularBufferSinkState;
-#else
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     CircularBufferSinkState m_RecordingCircularBufferSinkState{CircularBufferSinkState_Invalid};
 #endif
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     audio::MemoryPoolType m_RecordingCircularBufferSinkMemoryPool;
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     void* m_RecordingCircularBufferSinkBuffer;
     bool m_IsRecordingCircularBufferSinkAllocated{false};
 #endif
     void* m_RecordingBuffer;
     size_t m_RecordingBufferSize;
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    bool m_IsRecordingCircularBufferSinkEnabled{false};
+    bool m_IsRecordingEnabled{false};
     bool m_IsRecordingCircularBufferSinkAllocated{false};
 #endif
     DeviceOutRecorder* m_pRecorder{};
     audio::CircularBufferSinkType m_UserCircularBufferSink;
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     audio::MemoryPoolType m_UserCircularBufferSinkMemoryPool;
-#endif
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     void* m_UserCircularBufferSinkBuffer;
+#endif
     size_t m_UserCircularBufferSinkBufferSize;
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     CircularBufferSinkState m_UserCircularBufferSinkState{CircularBufferSinkState_Invalid};
 #endif
+    bool m_IsCompatibleBusVolumeEnabled;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    bool m_HasEffect;
     bool m_IsSubMixVolumeEnabled{false};
     bool m_IsAdditionalSubMixVolumeEnabled{false};
-#else
-    bool m_IsCompatibleBusVolumeEnabled;
 #endif
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     bool m_IsUserThreadRenderingEnabled{false};
