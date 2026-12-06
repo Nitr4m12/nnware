@@ -16,7 +16,9 @@ bool IsValidFileHeaderSar(const void* soundArchiveData) {
 
     bool isSupportedVersion{
         header.signature == SoundArchiveFileReader::SignatureFile &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header.byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header.version >= SupportedFileVersionSar && header.version <= CurrentFileVersionSar,
     };
 
@@ -143,8 +145,10 @@ bool SoundArchiveFileReader::ReadSoundInfo(SoundArchive::ItemId soundId,
     info->volume = data->volume;
     info->panMode = data->GetPanMode();
     info->panCurve = data->GetPanCurve();
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     info->singlePlayType = data->GetSinglePlayType();
     info->singlePlayEffectiveDuration = data->GetSinglePlayEffectiveDuration();
+#endif
     info->playerPriority = data->GetPlayerPriority();
     info->actorPlayerId = data->GetActorPlayerId();
     info->remoteFilter = data->remoteFilter;

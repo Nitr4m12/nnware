@@ -165,16 +165,20 @@ public:
             }
         }
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        sound->Initialize();
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         bool result{sound->Initialize()};
 #else
         bool result{sound->Initialize(pOutputReceiver)};
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         if (!result) {
             m_FreeList.push_back(*sound);
             return nullptr;
         }
+#endif
 
         sound->SetPriority(priority, ambientPriority);
         InsertPriorityList(sound, allocPriority);

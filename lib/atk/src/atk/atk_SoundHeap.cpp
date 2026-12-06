@@ -19,10 +19,12 @@ void SoundHeap::Destroy() {
 
     Clear();
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (m_IsAutoMemoryPoolManagementEnabled) {
         SoundSystem::DetachMemoryPool(&m_MemoryPool);
         m_IsAutoMemoryPoolManagementEnabled = false;
     }
+#endif
 
     m_FrameHeap.Destroy();
 }
@@ -31,13 +33,14 @@ bool SoundHeap::Create(void* startAddress, size_t size) {
     return Create(startAddress, size, true);
 }
 
-bool SoundHeap::Create(void* startAddress, size_t size, bool enableAutoMemoryPoolManagement) {
+bool SoundHeap::Create(void* startAddress, size_t size, [[maybe_unused]] bool enableAutoMemoryPoolManagement) {
     detail::Util::IsValidMemoryForDsp(startAddress, size);
     detail::fnd::ScopedLock<detail::fnd::CriticalSection> lock{m_CriticalSection};
 
     void* frameHeapAddress{startAddress};
     size_t frameHeapSize{size};
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (enableAutoMemoryPoolManagement) {
         void* alignedStartAddress{
             util::BytePtr(startAddress).AlignUp(audio::MemoryPoolType::AddressAlignment).Get(),
@@ -50,15 +53,19 @@ bool SoundHeap::Create(void* startAddress, size_t size, bool enableAutoMemoryPoo
         frameHeapSize =
             util::align_down(size - alignedSizeDistance, audio::MemoryPoolType::AddressAlignment);
     }
+#endif
 
     bool result{m_FrameHeap.Create(frameHeapAddress, frameHeapSize)};
     if (!result)
         return false;
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (enableAutoMemoryPoolManagement) {
         SoundSystem::AttachMemoryPool(&m_MemoryPool, frameHeapAddress, frameHeapSize);
         m_IsAutoMemoryPoolManagementEnabled = true;
     }
+#endif
+
     return true;
 }
 
@@ -111,8 +118,11 @@ void* SoundHeap::Allocate(size_t size, SoundMemoryAllocatable::DisposeCallback h
     return buffer;
 }
 
-size_t SoundHeap::GetAllocateSize(size_t size, [[maybe_unused]] bool needMemoryPool) {
-    return size;
+size_t SoundHeap::GetAllocateSize(size_t size, bool needMemoryPool) {
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
+    needMemoryPool = false;
+#endif
+    return !needMemoryPool ? size : util::align_up(size, 4096);
 }
 
 int32_t SoundHeap::SaveState() {

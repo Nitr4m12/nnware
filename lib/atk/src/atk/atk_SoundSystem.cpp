@@ -44,7 +44,9 @@ static void SetupHardwareManagerParameter(
     pOutValue->SetUserCircularBufferSinkEnabled(parameter.enableCircularBufferSink);
     pOutValue->SetSoundThreadEnabled(parameter.enableSoundThread);
     pOutValue->SetVoiceDropEnabled(parameter.enableVoiceDrop);
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     pOutValue->SetCompatibleDownMixSettingEnabled(parameter.enableCompatibleDownMixSetting);
+#endif
     pOutValue->SetPreviousSdkVersionLowPassFilterCompatible(
         parameter.enableCompatibleLowPassFilter);
     pOutValue->SetUnusedEffectChannelMutingEnabled(parameter.enableUnusedEffectChannelMuting);
@@ -388,11 +390,11 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
         g_IsPreviousSdkVersionLowPassFilterCompatible = param.enableCompatibleLowPassFilter;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         g_IsUnusedEffectChannelMutingEnabled = param.enableUnusedEffectChannelMuting;
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         g_IsUserThreadRenderingEnabled = param.enableUserThreadRendering;
 #endif
-#else
-        g_IsUserThreadRenderingEnabled = param.enableUserThreadRendering;
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         g_IsUnusedEffectChannelMutingEnabled = param.enableUnusedEffectChannelMuting;
         g_IsCustomSubMixEnabled = param.enableCustomSubMix;
         g_IsMemoryPoolAttachCheckEnabled = param.enableMemoryPoolAttachCheck;

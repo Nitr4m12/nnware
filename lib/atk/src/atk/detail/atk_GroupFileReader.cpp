@@ -16,7 +16,9 @@ bool IsValidFileHeaderGroup(const void* groupFile) {
 
     bool isSupportedVersion{
         header->signature == GroupFileReader::SignatureFile &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header->byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header->version >= SupportedFileVersionGroup &&
             header->version <= CurrentFileVersionGroup,
     };

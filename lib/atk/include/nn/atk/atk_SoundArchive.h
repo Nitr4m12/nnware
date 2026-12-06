@@ -62,11 +62,17 @@ public:
         uint8_t remoteFilter;
         PanMode panMode;
         PanCurve panCurve;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         SinglePlayType singlePlayType;
         uint16_t singlePlayEffectiveDuration;
+#endif
         bool isFrontBypass;
     };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    static_assert(sizeof(SoundInfo) == 0x18);
+#else
     static_assert(sizeof(SoundInfo) == 0x1c);
+#endif
 
     struct Sound3DInfo {
         uint32_t flags;

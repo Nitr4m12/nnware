@@ -54,8 +54,10 @@ bool EffectAux::AddEffect(audio::AudioRendererConfig* pConfig,
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
         detail::driver::HardwareManager::UpdateAudioRendererScopedLock lock;
 #endif
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         m_AudioRendererUpdateCountWhenAddedAux =
             detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
+#endif
         nn::Result result;
         result = audio::AddAux(pConfig, &m_AuxType, pFinalMix, bufferSet.sendBuffer,
                                bufferSet.returnBuffer, sendReturnBufferSize);
@@ -101,8 +103,10 @@ bool EffectAux::AddEffect(audio::AudioRendererConfig* pConfig,
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
         detail::driver::HardwareManager::UpdateAudioRendererScopedLock lock;
 #endif
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         m_AudioRendererUpdateCountWhenAddedAux =
             detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
+#endif
         nn::Result result;
         result = audio::AddAux(pConfig, &m_AuxType, pSubMix, bufferSet.sendBuffer,
                                bufferSet.returnBuffer, sendReturnBufferSize);
@@ -131,8 +135,10 @@ bool EffectAux::AddEffect(audio::AudioRendererConfig* pConfig,
     SplitEffectBuffer(&bufferSet, m_EffectBuffer, sendReturnBufferSize);
     m_AuxReadBuffer = static_cast<int32_t*>(bufferSet.readBuffer);
     {
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         m_AudioRendererUpdateCountWhenAddedAux =
             detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
+#endif
         nn::Result result;
         switch (pOutputMixer->GetReceiverType()) {
         case OutputReceiver::ReceiverType::ReceiverType_SubMix:
@@ -280,9 +286,11 @@ bool EffectAux::IsRemovable() const {
         return false;
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (m_AudioRendererUpdateCountWhenAddedAux >=
         detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount())
         return false;
+#endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     detail::driver::HardwareManager::UpdateAudioRendererScopedLock lock;
@@ -291,8 +299,12 @@ bool EffectAux::IsRemovable() const {
     if (!audio::IsAuxRemovable(&m_AuxType))
         return false;
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    return true;
+#else
     return m_AudioRendererUpdateCountWhenAddedAux <
            detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
+#endif
 }
 
 bool EffectAux::IsClearable() {

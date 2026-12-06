@@ -73,8 +73,14 @@ struct SoundSystem {
         bool enableEffect{true};
         bool enableSubMix{true};
         bool enableStereoMode{false};
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        bool enableVoiceDrop{false};
+#else
         bool enableVoiceDrop{true};
+#endif
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         bool enableCompatibleDownMixSetting{false};
+#endif
         bool enableCompatibleLowPassFilter{false};
         bool enableUnusedEffectChannelMuting{false};
         bool enableCompatibleBusVolume{false};
@@ -220,7 +226,9 @@ struct SoundSystem {
     }
 
     static bool detail_IsStreamOpenFailureHaltEnabled() {
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        return false;
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         return true;
 #else
         return g_IsStreamOpenFailureHalt;

@@ -340,7 +340,9 @@ public:
 
     void FadeIn(int frames);
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    virtual void Initialize();
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     virtual bool Initialize();
 #else
     virtual bool Initialize(OutputReceiver* pOutputReceiver);
@@ -459,8 +461,10 @@ public:
     uint32_t GetInstanceId() const { return m_InstanceId; }
     uint32_t GetPlayFrameCount() const { return m_PlayingCounter; }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     void SetSetupTick(const os::Tick& tick);
     os::Tick GetSetupTick() const { return m_SetupTick; }
+#endif
 
     int CalcCurrentPlayerPriority() const {
         return fnd::Clamp(GetPlayerPriority(), PlayerPriorityMin, PlayerPriorityMax);
@@ -512,8 +516,10 @@ public:
 
     void SetSoundStopCallback(const SoundStopCallback callback) { m_SoundStopCallback = callback; }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     void SetSoundArchive(const SoundArchive* soundArchive);
     const SoundArchive* GetSoundArchive() const { return m_pSoundArchive; }
+#endif
 
     enum PauseState {
         PauseState_Normal,
@@ -571,7 +577,9 @@ private:
     SoundPlayer* m_pSoundPlayer;
     SoundActor* m_pSoundActor;
     ExternalSoundPlayer* m_pExtSoundPlayer;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     const SoundArchive* m_pSoundArchive;
+#endif
     AmbientInfo m_AmbientInfo;
     SoundParam m_AmbientParam;
     SoundActorParam m_ActorParam;
@@ -597,7 +605,9 @@ private:
     uint32_t m_PlayingCounter;
     uint32_t m_Id;
     uint32_t m_InstanceId;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     os::Tick m_SetupTick{0};
+#endif
     float m_InitVolume;
     float m_Pitch;
     float m_LpfFreq;
@@ -656,7 +666,9 @@ public:
     util::IntrusiveListNode m_SoundPlayerPriorityLink;
     util::IntrusiveListNode m_ExtSoundPlayerPlayLink;
 };
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(BasicSound) == 0x1e0);
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(BasicSound) == 0x1f0);
 #else
 static_assert(sizeof(BasicSound) == 0x210);

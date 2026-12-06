@@ -86,11 +86,17 @@ public:
         }
 
         bool IsCompatibleDownMixSettingEnabled() const {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+            return false;
+#else
             return m_IsCompatibleDownMixSettingEnabled;
+#endif
         }
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         void SetCompatibleDownMixSettingEnabled(bool isCompatibleDownMixSettingEnabled) {
             m_IsCompatibleDownMixSettingEnabled = isCompatibleDownMixSettingEnabled;
         }
+#endif
 
         bool IsPreviousSdkVersionLowPassFilterCompatible() const {
             return m_IsPreviousSdkVersionLowPassFilterCompatible;
@@ -120,6 +126,7 @@ public:
             return m_IsUserThreadRenderingEnabled;
 #endif
         }
+
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         void SetUserThreadRenderingEnabled(bool isUserThreadRenderingEnabled) {
             m_IsUserThreadRenderingEnabled = isUserThreadRenderingEnabled;
@@ -170,7 +177,9 @@ public:
         bool m_IsStereoModeEnabled{false};
         bool m_IsSoundThreadEnabled{true};
         bool m_IsVoiceDropEnabled{false};
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         bool m_IsCompatibleDownMixSettingEnabled{false};
+#endif
         bool m_IsPreviousSdkVersionLowPassFilterCompatible{false};
         bool m_IsUnusedEffectChannelMutingEnabled{false};
         bool m_IsCompatibleBusVolumeEnabled{false};
@@ -182,7 +191,9 @@ public:
         bool m_IsMemoryPoolAttachCheckEnabled{false};
 #endif
     };
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    static_assert(sizeof(HardwareManagerParameter) == 0x20);
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     static_assert(sizeof(HardwareManagerParameter) == 0x24);
 #else
     static_assert(sizeof(HardwareManagerParameter) == 0x2c);
@@ -296,7 +307,9 @@ public:
     void WaitAudioRendererEvent();
     bool TimedWaitAudioRendererEvent(TimeSpan timeout);
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     uint64_t GetAudioRendererUpdateCount() const { return m_AudioRendererUpdateCount; }
+#endif
 
     Result SetAudioRendererRenderingTimeLimit(int32_t limitPercent);
     int32_t GetAudioRendererRenderingTimeLimit();
@@ -571,7 +584,9 @@ private:
     audio::AudioRendererConfig m_Config;
     os::SystemEvent m_SystemEvent;
     int32_t m_AudioRendererSuspendCount;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     std::atomic_uint64_t m_AudioRendererUpdateCount;
+#endif
     void* m_pAudioRendererWorkBuffer;
     void* m_pAudioRendererConfigWorkBuffer;
     OutputMode m_OutputMode[OutputDevice_Count];
@@ -604,7 +619,9 @@ private:
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     int8_t m_SubMixChannelIndexSettings[ChannelCountMax];
     int8_t m_AudioChannelIndexSettings[ChannelCountMax];
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     int8_t m_FinalMixChannelIndexSettings[ChannelCountMax];
+#endif
     int8_t m_AdditionalMixChannelIndexSettings[ChannelCountMax];
     int8_t m_VoiceMixChannelIndexSettings[ChannelCountMax];
     int8_t m_MixSrcChannelIndices[MixerCount][ChannelCountMax];
@@ -612,7 +629,7 @@ private:
 #endif
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    int8_t m_AdditionalEffectChannelIndexSettings[MixerCount][ChannelCountForAdditionalEffect];
+    int8_t m_AdditionalEffectChannelIndexSettings[ChannelCountMax];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)

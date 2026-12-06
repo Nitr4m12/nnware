@@ -15,7 +15,9 @@ bool IsValidFileHeaderSeq(const void* sequenceFile) {
 
     bool isSupportedVersion{
         header->signature == SequenceSoundFileReader::SignatureFile &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header->byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header->version >= SupportedFileVersionSeq && header->version <= CurrentFileVersionSeq,
     };
 

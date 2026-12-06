@@ -560,7 +560,11 @@ const BiquadFilterCoefficients
     };
 
 uint16_t Util::CalcLpfFreq(float scale) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    scale = fnd::Clamp(scale, 0.0f, 1.0f);
+#else
     scale = fnd::FloatClamp(scale, 0.0f, 1.0f);
+#endif
 
     uint16_t freq{0};
 
@@ -629,7 +633,11 @@ int Util::FindLpfFreqTableIndex(int frequency) {
 }
 
 float Util::CalcPanRatio(float pan, const PanInfo& info, OutputMode mode) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    pan = (fnd::Clamp(pan, -1.0f, 1.0f) + 1.0f) / 2.0f;
+#else
     pan = (fnd::FloatClamp(pan, -1.0f, 1.0f) + 1.0f) / 2.0f;
+#endif
 
     const float* table;
     if (!info.isEnableFrontBypass && mode == OutputMode_Surround)
@@ -652,7 +660,11 @@ float Util::CalcPanRatio(float pan, const PanInfo& info, OutputMode mode) {
 }
 
 float Util::CalcSurroundPanRatio(float surroundPan, const PanInfo& info) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    surroundPan = fnd::Clamp(surroundPan, 0.0f, 2.0f) / 2.0f;
+#else
     surroundPan = fnd::FloatClamp(surroundPan, 0.0f, 2.0f) / 2.0f;
+#endif
 
     const float* table{PanTableTableForSurround[info.curve]};
 

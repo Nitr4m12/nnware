@@ -118,7 +118,11 @@ private:
 public:
     util::IntrusiveListNode m_LinkForLoaderManager;
 };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(SequenceSoundLoader) == 0x4f8);
+#else
 static_assert(sizeof(SequenceSoundLoader) == 0x4b0);
+#endif
 
 // NOLINTNEXTLINE(misc-multiple-inheritance)
 class SequenceSoundPlayer : public BasicSoundPlayer,

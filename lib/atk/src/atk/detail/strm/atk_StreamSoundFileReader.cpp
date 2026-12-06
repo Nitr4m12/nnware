@@ -27,7 +27,9 @@ bool StreamSoundFileReader::IsValidFileHeader(const void* streamSoundFile)
 
     bool isSupportedVersion{
         header.signature == SignatureFileStm &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header.byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header.version >= SupportedFileVersionStm && header.version <= CurrentFileVersionStm,
     };
 
@@ -105,10 +107,12 @@ bool StreamSoundFileReader::ReadStreamSoundInfo(StreamSoundFile::StreamSoundInfo
         strmInfo->originalLoopEnd = info->frameCount;
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (IsCrc32CheckAvailable())
         strmInfo->crc32Value = info->crc32Value;
     else
         strmInfo->crc32Value = 0;
+#endif
 
     return true;
 }

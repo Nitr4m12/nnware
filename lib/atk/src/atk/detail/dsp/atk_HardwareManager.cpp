@@ -201,10 +201,12 @@ void HardwareManager::ResetParameters() {
 
     for (int i{0}; i < ChannelCountMax; ++i) {
         m_AudioChannelIndexSettings[i] = ChannelIndexSettings[i];
-        // m_AdditionalEffectChannelIndexSettings[i] = i;
+        m_AdditionalEffectChannelIndexSettings[i] = i;
         m_SubMixChannelIndexSettings[i] = i;
         m_VoiceMixChannelIndexSettings[i] = i;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         m_FinalMixChannelIndexSettings[i] = i;
+#endif
         m_AdditionalMixChannelIndexSettings[i] = i;
     }
 #endif
@@ -654,7 +656,9 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
         return result;
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_AudioRendererUpdateCount = 0;
+#endif
 
     size_t configBufferSize{audio::GetAudioRendererWorkBufferSize(m_AudioRendererParameter)};
     m_pAudioRendererConfigWorkBuffer = ptrWorkBuffer.Get();
@@ -775,10 +779,17 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
             audio::RequestAttachMemoryPool(&m_RecordingCircularBufferSinkMemoryPool),
         };
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(&m_Config, &m_RecordingCircularBufferSink,
+                                                      &m_FinalMix, m_AudioChannelIndexSettings,
+                                                      GetChannelCountMax(), ptrWorkBuffer.Get(),
+                                                      workBufferSize, audio::SampleFormat_PcmInt16))
+#else
         NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(&m_Config, &m_RecordingCircularBufferSink,
                                                       &m_FinalMix, m_FinalMixChannelIndexSettings,
                                                       GetChannelCountMax(), ptrWorkBuffer.Get(),
                                                       workBufferSize, audio::SampleFormat_PcmInt16))
+#endif
 
         ptrWorkBuffer += granularitySize;
         m_RecordingBuffer = ptrWorkBuffer.Get();
@@ -817,12 +828,21 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
             audio::RequestAttachMemoryPool(&m_UserCircularBufferSinkMemoryPool),
         };
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        Result result{
+            audio::AddCircularBufferSink(&m_Config, &m_UserCircularBufferSink, &m_FinalMix,
+                                         m_AudioChannelIndexSettings, GetChannelCountMax(),
+                                         ptrCircularBufferSinkBuffer.Get(), workBufferSize,
+                                         audio::SampleFormat_PcmInt16),
+        };
+#else
         Result result{
             audio::AddCircularBufferSink(&m_Config, &m_UserCircularBufferSink, &m_FinalMix,
                                          m_FinalMixChannelIndexSettings, GetChannelCountMax(),
                                          ptrCircularBufferSinkBuffer.Get(), workBufferSize,
                                          audio::SampleFormat_PcmInt16),
         };
+#endif
 
         m_UserCircularBufferSinkBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
             &m_AudioRendererParameter, GetChannelCountMax(),
@@ -1348,7 +1368,7 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
                 volume *= m_AuxBusChannelVolumeForAdditionalEffect[bus][i][ch];
 #endif
-                const int srcIdx{m_AdditionalEffectChannelIndexSettings[bus][i]};
+                const int srcIdx{m_AdditionalEffectChannelIndexSettings[bus + i]};
                 const int dstIdx{m_SubMixChannelIndexSettings[ch]};
                 audio::SetSubMixMixVolume(&m_SubMix[subMixIndex], &m_FinalMix, volume, srcIdx,
                                           dstIdx);
@@ -1386,7 +1406,9 @@ void HardwareManager::ExecuteAudioRendererRendering(){
 Result HardwareManager::RequestUpdateAudioRenderer() {
     UpdateAudioRendererScopedLock lock;
     Result result{audio::RequestUpdateAudioRenderer(m_RendererHandle, &m_Config)};
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     ++m_AudioRendererUpdateCount;
+#endif
 
     if (!result.IsSuccess() && result.GetModule() == 153) {
         if (result::detail::ErrorRange<153, 41, 42>::Includes(result))
@@ -1733,8 +1755,8 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer
         pEffect->SetEffectInputOutput(m_MixSrcChannelIndices[bus], m_MixSrcChannelIndices[bus],
                                       GetChannelCountMax(), GetChannelCountMax());
     } else {
-        pEffect->SetEffectInputOutput(&m_AdditionalEffectChannelIndexSettings[bus][2],
-                                      &m_AdditionalEffectChannelIndexSettings[bus][2], 2, 2);
+        pEffect->SetEffectInputOutput(&m_AdditionalEffectChannelIndexSettings[bus + 2],
+                                      &m_AdditionalEffectChannelIndexSettings[bus + 2], 2, 2);
     }
 
     GetEffectList(bus, device, subMixIndex).push_back(*pEffect);
@@ -1822,8 +1844,8 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer,
         pEffect->SetEffectInputOutput(m_MixSrcChannelIndices[bus], m_MixSrcChannelIndices[bus],
                                       GetChannelCountMax(), GetChannelCountMax());
     } else {
-        pEffect->SetEffectInputOutput(&m_AdditionalEffectChannelIndexSettings[bus][2],
-                                      &m_AdditionalEffectChannelIndexSettings[bus][2], 2, 2);
+        pEffect->SetEffectInputOutput(&m_AdditionalEffectChannelIndexSettings[bus + 2],
+                                      &m_AdditionalEffectChannelIndexSettings[bus + 2], 2, 2);
     }
 
     EffectAuxListScopedLock lock;
@@ -2091,7 +2113,7 @@ void HardwareManager::SetMainBusChannelVolumeForAdditionalEffect(float volume,
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     m_MainBusChannelVolumeForAdditionalEffect[0][srcChannelIndex][destChannelIndex] = clampedVolume;
     audio::SetSubMixMixVolume(&m_SubMix[1], &m_FinalMix, clampedVolume,
-                              m_AdditionalEffectChannelIndexSettings[0][srcChannelIndex],
+                              m_AdditionalEffectChannelIndexSettings[srcChannelIndex],
                               m_SubMixChannelIndexSettings[destChannelIndex]);
 #else
     m_SubMix[1].SetSendImpl(0, srcChannelIndex, 0, destChannelIndex, clampedVolume);

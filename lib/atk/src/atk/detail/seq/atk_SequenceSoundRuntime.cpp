@@ -384,7 +384,13 @@ SoundStartable::StartResult SequenceSoundRuntime::SetupBankFileAndWaveArchiveFil
             const void* bankFile{pSoundDataManager->detail_GetFileAddress(bankInfo.fileId)};
             pOutContext->loadTargetBankInfos[i].address = bankFile;
 
-            if (bankFile != nullptr) {
+            if (bankFile == nullptr) {
+                if (pOutContext->canUsePlayerHeap) {
+                    pOutContext->loadTargetBankInfos[i].itemId = bankId;
+                    pOutContext->isRegisterDataLoadTaskNeeded = true;
+                    break;
+                }
+            } else {
                 Util::WaveArchiveLoadStatus status{
                     Util::GetWaveArchiveOfBank(pOutContext->loadTargetWaveArchiveInfos[i],
                                                pOutContext->isLoadIndividuals[i], bankFile,
@@ -412,10 +418,6 @@ SoundStartable::StartResult SequenceSoundRuntime::SetupBankFileAndWaveArchiveFil
                 default:
                     return SoundStartable::StartResult::ResultCode_ErrorUnknown;
                 }
-            } else if (pOutContext->canUsePlayerHeap) {
-                pOutContext->loadTargetBankInfos[i].itemId = bankId;
-                pOutContext->isRegisterDataLoadTaskNeeded = true;
-                return SoundStartable::StartResult::ResultCode_Success;
             }
         }
     }

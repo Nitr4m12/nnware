@@ -1,5 +1,6 @@
 #include <nn/atk/detail/atk_RegionManager.h>
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 #include <nn/util/util_StringUtil.h>
 
 #include <nn/atk/atk_StreamSoundLoader.h>
@@ -78,7 +79,6 @@ bool RegionManager::ChangeRegion(int currentRegionNo, IRegionInfoReadable* pRegi
     m_CurrentRegionNo = param.regionNo;
     SetRegionInfo(m_CurrentRegionNo, pRegionReader, pStreamDataInfo);
 #else
-
     if (param.isRegionNameEnabled) {
         int targetRegionIndex{-1};
         for (int i{0}; i < pStreamDataInfo->regionCount; ++i) {
@@ -115,7 +115,6 @@ bool RegionManager::ChangeRegion(int currentRegionNo, IRegionInfoReadable* pRegi
         SetRegionInfo(&regionInfo, pStreamDataInfo);
     else
         SetRegionInfo(nullptr, pStreamDataInfo);
-
 #endif
 
     return true;
@@ -146,9 +145,7 @@ void RegionManager::SetRegionInfo(int regionNo, IRegionInfoReadable* pRegionRead
         m_AdpcmContextForStartOffsetFrame = regionInfo.start;
     }
 }
-#endif
-
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+#else
 void RegionManager::SetRegionInfo(const StreamSoundFile::RegionInfo* pRegionInfo,
                                   const StreamDataInfoDetail* pStreamDataInfo) {
     if (pRegionInfo == nullptr) {
@@ -209,3 +206,4 @@ bool RegionManager::IsInFirstRegion() const {
 }
 
 }  // namespace nn::atk::detail
+#endif

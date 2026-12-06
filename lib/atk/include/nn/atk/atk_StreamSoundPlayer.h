@@ -402,7 +402,9 @@ private:
     bool m_LoadWaitFlag;
     bool m_LoadFinishFlag;
     bool m_ReportLoadingDelayFlag;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     bool m_IsStoppedByLoadingDelay;
+#endif
     bool m_IsRegisterPlayerCallback{false};
     bool m_UseDelayCount;
     uint8_t m_Padding1[2];
@@ -436,8 +438,10 @@ private:
     AdpcmParam m_PrefetchAdpcmParam[StreamChannelCount];
     StreamSoundPrefetchFileReader::PrefetchDataInfo m_PrefetchDataInfo;
     position_t m_PrefetchOffset;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     bool m_IsPrefetchRevisionCheckEnabled;
     uint32_t m_PrefetchRevisionValue;
+#endif
     int m_ChannelCount{0};
     int m_TrackCount{0};
     StreamChannel m_Channels[StreamChannelCount];
@@ -458,7 +462,11 @@ private:
 
     static uint16_t g_TaskRequestIndexCount;
 };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(StreamSoundPlayer) == 0x11700);
+#else
 static_assert(sizeof(StreamSoundPlayer) == 0x11740);
+#endif
 
 }  // namespace detail::driver
 }  // namespace nn::atk

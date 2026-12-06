@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nn/audio/audio_MemoryPoolTypes.h>
+
 #include <nn/atk/atk_SoundArchive.h>
 #include <nn/atk/atk_SoundMemoryAllocatable.h>
 
@@ -71,8 +73,15 @@ protected:
     virtual const void* SetFileAddressToTable(SoundArchive::FileId fileId, const void* address) = 0;
     virtual const void* GetFileAddressFromTable(SoundArchive::FileId fileId) const = 0;
     virtual const void* GetFileAddressImpl(SoundArchive::FileId fileId) const = 0;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    virtual audio::MemoryPoolType* GetMemoryPoolPointerFromTable(SoundArchive::FileId fileId) = 0;
+#endif
 
 private:
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    static void DisposeCallbackFunc(void* mem);
+#endif
+
     bool LoadSequenceSound(SoundArchive::ItemId soundId, SoundMemoryAllocatable* pAllocator,
                            uint32_t loadFlag, size_t loadBlockSize);
 

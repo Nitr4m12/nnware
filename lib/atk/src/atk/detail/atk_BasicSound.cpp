@@ -73,7 +73,9 @@ void SetSoundActorCalculationValues(SoundParamCalculationValues::SoundActorParam
 
 BasicSound::BasicSound() = default;
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+void BasicSound::Initialize()
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 bool BasicSound::Initialize()
 #else
 bool BasicSound::Initialize(OutputReceiver* pOutputReceiver)
@@ -87,7 +89,9 @@ bool BasicSound::Initialize(OutputReceiver* pOutputReceiver)
     m_pSoundPlayer = nullptr;
     m_pSoundActor = nullptr;
     m_pExtSoundPlayer = nullptr;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_pSoundArchive = nullptr;
+#endif
 
     m_Id = InvalidSoundId;
 
@@ -144,7 +148,11 @@ bool BasicSound::Initialize(OutputReceiver* pOutputReceiver)
         auto* command{cmdmgr.AllocCommand<DriverCommandPlayerInit>()};
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
         if (command == nullptr)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+            return;
+#else
             return false;
+#endif
 #endif
         command->id = DriverCommandId_PlayerInit;
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
@@ -163,7 +171,9 @@ bool BasicSound::Initialize(OutputReceiver* pOutputReceiver)
     m_pOutputReceiver = pOutputReceiver;
 #endif
     m_State = State_Initialized;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     return true;
+#endif
 }
 
 void BasicSound::SetPriority(int priority, int ambientPriority) {
@@ -847,6 +857,14 @@ void BasicSound::CalculateOutputParam(OutputParam* pOutParam, OutputDevice devic
     pOutParam->pan += actorPan + pAmbientParam->GetPan();
     pOutParam->span += pAmbientParam->GetSurroundPan();
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    pOutParam->mainSend += pSoundPlayer->GetOutputMainSend(device);
+    for (int i{0}; i < AuxBus_Count; ++i) {
+        pOutParam->fxSend[i] += pSoundPlayer->GetOutputFxSend(device, static_cast<AuxBus>(i)) +
+                                pAmbientParam->GetEffectSend(i);
+    }
+
+#else
     for (int i{0}; i < DefaultBusCount; ++i) {
         if (i == OutputDeviceIndex_Main)
             pOutParam->send[i] += pSoundPlayer->GetOutputMainSend(device);
@@ -855,6 +873,7 @@ void BasicSound::CalculateOutputParam(OutputParam* pOutParam, OutputDevice devic
                 pSoundPlayer->GetOutputFxSend(device, static_cast<AuxBus>(i - 1)) +
                 pAmbientParam->GetEffectSend(i - 1);
     }
+#endif
 }
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
@@ -869,8 +888,14 @@ void BasicSound::ApplyCommonParam(OutputParam& param) const {
     param.pan += m_CommonParam.pan;
     param.span += m_CommonParam.span;
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    param.mainSend += m_CommonParam.send[0];
+    for (int i{0}; i < AuxBus_Count; ++i)
+        param.fxSend[i] += m_CommonParam.send[i + 1];
+#else
     for (int i{0}; i < DefaultBusCount; ++i)
         param.send[i] += m_CommonParam.send[i];
+#endif
 }
 
 void BasicSound::AttachPlayerHeap(PlayerHeap* pHeap) {
@@ -947,12 +972,21 @@ void BasicSound::CalculateSoundParamCalculationValues(
         pOutValue->soundHandleParam.outputVolume[device] = m_OutputParam[device].volume;
         pOutValue->soundHandleParam.outputPan[device] = m_OutputParam[device].pan;
         pOutValue->soundHandleParam.outputSurroundPan[device] = m_OutputParam[device].span;
-        pOutValue->soundHandleParam.outputMainSend[device] =
-            m_OutputParam[device].send[OutputDeviceIndex_Main];
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        pOutValue->soundHandleParam.outputMainSend[device] = m_OutputParam[device].mainSend;
+#else
+        pOutValue->soundHandleParam.outputMainSend[device] = m_OutputParam[device].send[0];
+#endif
 
-        for (int k{0}; k < AuxBus_Count; ++k)
+        for (int k{0}; k < AuxBus_Count; ++k) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
             pOutValue->soundHandleParam.outputEffectSend[device][k] =
-                m_OutputParam[device].send[1 + k];
+                m_OutputParam[device].fxSend[k];
+#else
+            pOutValue->soundHandleParam.outputEffectSend[device][k] =
+                m_OutputParam[device].send[k + 1];
+#endif
+        }
 
         pOutValue->soundHandleParam.outputMixParameter[device][0] =
             m_OutputParam[device].mixParameter[0];
@@ -1300,11 +1334,19 @@ void BasicSound::SetOutputSurroundPan(OutputDevice device, float span) {
 }
 
 void BasicSound::SetOutputMainSend(OutputDevice device, float send) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_OutputParam[device].mainSend = send;
+#else
     m_OutputParam[device].send[OutputDeviceIndex_Main] = send;
+#endif
 }
 
 void BasicSound::SetOutputFxSend(OutputDevice device, AuxBus bus, float send) {
-    m_OutputParam[device].send[1L + bus] = send;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_OutputParam[device].fxSend[bus] = send;
+#else
+    m_OutputParam[device].send[bus + 1] = send;
+#endif
 }
 
 float BasicSound::GetOutputVolume(OutputDevice device) const {
@@ -1324,11 +1366,19 @@ float BasicSound::GetOutputSurroundPan(OutputDevice device) const {
 }
 
 float BasicSound::GetOutputMainSend(OutputDevice device) const {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    return m_OutputParam[device].mainSend;
+#else
     return m_OutputParam[device].send[OutputDeviceIndex_Main];
+#endif
 }
 
 float BasicSound::GetOutputFxSend(OutputDevice device, AuxBus bus) const {
-    return m_OutputParam[device].send[1L + bus];
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    return m_OutputParam[device].fxSend[bus];
+#else
+    return m_OutputParam[device].send[bus + 1];
+#endif
 }
 
 void BasicSound::SetPanMode(PanMode mode) {
@@ -1390,6 +1440,7 @@ int BasicSound::GetAmbientPriority(const AmbientInfo& ambientInfo, uint32_t soun
     return priority;
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 void BasicSound::SetSetupTick(const os::Tick& tick) {
     m_SetupTick = tick;
 }
@@ -1397,5 +1448,6 @@ void BasicSound::SetSetupTick(const os::Tick& tick) {
 void BasicSound::SetSoundArchive(const SoundArchive* soundArchive) {
     m_pSoundArchive = soundArchive;
 }
+#endif
 
 }  // namespace nn::atk::detail

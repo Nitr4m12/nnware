@@ -360,11 +360,22 @@ void* SoundArchiveLoader::LoadFile(SoundArchive::FileId fileId, SoundMemoryAlloc
         return nullptr;
 
     uint32_t fileSize{fileInfo.fileSize};
-
     if (fileSize + 1 <= 1)
         return nullptr;
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    size_t bufferSize{allocator->GetAllocateSize(fileSize, needMemoryPool)};
+    void* buffer{};
+    audio::MemoryPoolType* pPool{};
+    if (needMemoryPool) {
+        pPool = static_cast<audio::MemoryPoolType*>(GetMemoryPoolPointerFromTable(fileId));
+        buffer = allocator->Allocate(fileSize, DisposeCallbackFunc, pPool);
+    } else {
+        buffer = allocator->Allocate(bufferSize);
+    }
+#else
     void* buffer{allocator->Allocate(allocator->GetAllocateSize(fileSize, needMemoryPool))};
+#endif
 
     if (buffer == nullptr)
         return nullptr;
@@ -374,8 +385,20 @@ void* SoundArchiveLoader::LoadFile(SoundArchive::FileId fileId, SoundMemoryAlloc
         return nullptr;
 
     driver::HardwareManager::FlushDataCache(buffer, fileSize);
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    if (needMemoryPool)
+        driver::HardwareManager::GetInstance().AttachMemoryPool(pPool, buffer, bufferSize, true);
+#endif
+
     return buffer;
 }
+
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+void SoundArchiveLoader::DisposeCallbackFunc(void* mem) {
+    auto* pPool{static_cast<audio::MemoryPoolType*>(mem)};
+    driver::HardwareManager::GetInstance().DetachMemoryPool(pPool, true);
+}
+#endif
 
 bool SoundArchiveLoader::LoadWaveArchiveImpl(SoundArchive::ItemId warcId, uint32_t waveIndex,
                                              SoundMemoryAllocatable* pAllocator, uint32_t loadFlag,
@@ -403,13 +426,11 @@ bool SoundArchiveLoader::LoadIndividualWave(SoundArchive::ItemId warcId, uint32_
 
     if (pWaveArchiveFile == nullptr) {
         pWaveArchiveFile = LoadWaveArchiveTable(warcId, pAllocator, loadBlockSize);
-
         if (pWaveArchiveFile == nullptr)
             return false;
     }
 
     WaveArchiveFileReader reader{pWaveArchiveFile, true};
-
     if (reader.IsLoaded(waveIndex))
         return true;
 
@@ -419,7 +440,12 @@ bool SoundArchiveLoader::LoadIndividualWave(SoundArchive::ItemId warcId, uint32_
                        fnd::Thread::StackAlignment),
     };
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    audio::MemoryPoolType* pPool{reader.GetMemoryPoolPointerForWaveFile(waveIndex)};
+    void* buffer{pAllocator->Allocate(RequiredSize, DisposeCallbackFunc, pPool)};
+#else
     void* buffer{pAllocator->Allocate(RequiredSize)};
+#endif
     if (buffer == nullptr)
         return false;
 
@@ -444,6 +470,10 @@ bool SoundArchiveLoader::LoadIndividualWave(SoundArchive::ItemId warcId, uint32_
         reader.SetWaveFile(waveIndex, loadingAddress);
         driver::HardwareManager::FlushDataCache(loadingAddress, WaveFileSize);
     }
+
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    driver::HardwareManager::GetInstance().AttachMemoryPool(pPool, buffer, RequiredSize, true);
+#endif
 
     return true;
 }
@@ -490,8 +520,10 @@ const void* SoundArchiveLoader::LoadWaveArchiveTable(SoundArchive::ItemId warcId
             return nullptr;
     }
 
-    const size_t RequiredSize{fileBlockOffset + static_cast<size_t>(waveCount) * 8 + 4};
-
+    const size_t RequiredSize{
+        fileBlockOffset +
+            static_cast<size_t>(waveCount) * sizeof(WaveArchiveFileReader::IndividualLoadTable) + 4,
+    };
     void* buffer{pAllocator->Allocate(RequiredSize)};
     if (buffer == nullptr)
         return nullptr;

@@ -169,10 +169,12 @@ void SoundArchivePlayer::Finalize() {
         m_IsMemoryPoolForStreamInstanceAttached = false;
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (m_IsMemoryPoolForPlayerHeapAttached) {
         SoundSystem::DetachMemoryPool(&m_MemoryPoolForPlayerHeap);
         m_IsMemoryPoolForPlayerHeapAttached = false;
     }
+#endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     m_pDefaultOutputReceiver = nullptr;
@@ -284,7 +286,7 @@ size_t SoundArchivePlayer::GetRequiredStreamBufferSize(const SoundArchive* arc) 
     return m_StreamSoundRuntime.GetRequiredStreamBufferSize(arc);
 }
 
-size_t SoundArchivePlayer::GetRequiredStreamBufferTimes(const SoundArchive* arc) const {
+int32_t SoundArchivePlayer::GetRequiredStreamBufferTimes(const SoundArchive* arc) const {
     return m_StreamSoundRuntime.GetRequiredStreamBufferTimes(arc);
 }
 
@@ -331,7 +333,9 @@ bool SoundArchivePlayer::Initialize(const InitializeParam& param) {
         return false;
 
     m_SoundArchiveManager.Initialize(param.pSoundArchive, param.pSoundDataManager);
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_AddonSoundArchiveLastAddTick = 0;
+#endif
     m_SequenceSoundRuntime.SetSoundArchiveManager(&m_SoundArchiveManager);
 
     if (param.pStreamCacheBuffer != nullptr) {
@@ -510,6 +514,7 @@ bool SoundArchivePlayer::SetupSoundPlayer(const SoundArchive* pArc, void** pOutA
         }
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     size_t playerHeapSizeDiff{
         static_cast<size_t>(util::ConstBytePtr(estimateEndAddr).Distance(*pOutAllocatedAddr)),
     };
@@ -518,6 +523,7 @@ bool SoundArchivePlayer::SetupSoundPlayer(const SoundArchive* pArc, void** pOutA
                                       playerHeapSizeDiff);
         m_IsMemoryPoolForPlayerHeapAttached = true;
     }
+#endif
 
     return true;
 }
@@ -625,6 +631,7 @@ const char* SoundArchivePlayer::GetAddonSoundArchiveName(int32_t index) const {
     return pContainer->GetSoundArchiveName();
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 os::Tick SoundArchivePlayer::GetAddonSoundArchiveAddTick(int32_t index) const {
     const detail::AddonSoundArchiveContainer* pContainer{
         m_SoundArchiveManager.GetAddonSoundArchiveContainer(index),
@@ -632,6 +639,7 @@ os::Tick SoundArchivePlayer::GetAddonSoundArchiveAddTick(int32_t index) const {
 
     return pContainer->GetAddTick();
 }
+#endif
 
 const SoundDataManager*
 SoundArchivePlayer::GetAddonSoundDataManager(const char* soundArchiveName) const {
@@ -690,10 +698,12 @@ void SoundArchivePlayer::AddAddonSoundArchive(const char* name,
 
     m_SoundArchiveManager.Add(*pContainer);
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     os::Tick tick{os::GetSystemTick()};
-    pContainer->SetAddTick(tick);
 
+    pContainer->SetAddTick(tick);
     m_AddonSoundArchiveLastAddTick = tick;
+#endif
 }
 
 void SoundArchivePlayer::RemoveAddonSoundArchive(const AddonSoundArchive* pSoundArchive) {
@@ -756,8 +766,10 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
         if (m_pSoundArchiveFilesHook->IsTargetItem(soundLabel)) {
             soundType = soundArchive.detail_GetParametersHook()->GetSoundType(soundLabel);
 
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
             if (soundArchiveName != nullptr)
                 soundId = soundArchive.detail_GetParametersHook()->GetItemId(soundLabel);
+#endif
 
             switch (soundType) {
             case SoundArchive::SoundType_Sequence:
@@ -806,6 +818,7 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     OutputReceiver* pOutputReceiver{GetOutputReceiver(startInfoReader, m_pDefaultOutputReceiver)};
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (soundInfo.singlePlayType != SinglePlayType_None) {
         const StartResult result{
             PreprocessSinglePlay(soundInfo, soundId, GetSoundPlayer(startInfoReader.GetPlayerId())),
@@ -817,6 +830,7 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
             return result;
         }
     }
+#endif
 
     int playerPriority{startInfoReader.GetPlayerPriority() - holdFlag};
 
@@ -1046,8 +1060,11 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     if (holdFlag)
         sound->SetPlayerPriority(startInfoReader.GetPlayerPriority());
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     sound->SetSoundArchive(&soundArchive);
     sound->SetSetupTick(os::GetSystemTick());
+#endif
+
     handle->detail_AttachSound(sound);
 
     SoundStartable::StartResult result{StartResult::ResultCode_Success};
@@ -1061,6 +1078,7 @@ void SoundArchivePlayer::SetCommonSoundParam(detail::BasicSound* sound,
     sound->SetPanCurve(commonInfo->panCurve);
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 SoundStartable::StartResult
 SoundArchivePlayer::PreprocessSinglePlay(const SoundArchive::SoundInfo& info, uint32_t soundId,
                                          SoundPlayer& player) {
@@ -1111,6 +1129,7 @@ SoundArchivePlayer::PreprocessSinglePlay(const SoundArchive::SoundInfo& info, ui
 
     return StartResult::ResultCode_Success;
 }
+#endif
 
 void SoundArchivePlayer::EnableHook(const SoundArchive* pSoundArchive, bool isHookDisabled) {
     if (isHookDisabled) {

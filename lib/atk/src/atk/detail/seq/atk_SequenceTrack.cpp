@@ -279,18 +279,20 @@ void SequenceTrack::UpdateChannelParam() {
         tvParam.span += spanBase;
         tvParam.span += m_TvParam.span;
 
-        const int BusCount{DefaultBusCount};
-        for (int i{0}; i < BusCount; ++i) {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-            tvParam.send[i] += i < BusCount - AuxBus_Count ? mainSendBase : fxSendBase[i - 1];
-#endif
+        tvParam.mainSend += mainSendBase;
+        tvParam.mainSend += m_TvParam.mainSend;
+        for (int i{0}; i < AuxBus_Count; ++i) {
+            tvParam.fxSend[i] += fxSendBase[i];
+            tvParam.fxSend[i] += m_TvParam.fxSend[i];
+        }
+#else
+        const int BusCount{DefaultBusCount};
+        for (int i{0}; i < BusCount; ++i)
             tvParam.send[i] += m_TvParam.send[i];
-        }
 
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
-        for (int i{0}; i < BusCount; ++i) {
+        for (int i{0}; i < BusCount; ++i)
             tvParam.send[i] += i < BusCount - AuxBus_Count ? mainSendBase : fxSendBase[i - 1];
-        }
 #endif
     }
 
@@ -377,12 +379,12 @@ void SequenceTrack::SetMute(SequenceMute mute) {
 #endif
 
     switch (mute) {
-    case SequenceMute_NoStop:
-        m_ParserTrackParam.muteFlag = true;
-        return;
-
     case SequenceMute_Off:
         m_ParserTrackParam.muteFlag = false;
+        return;
+
+    case SequenceMute_NoStop:
+        m_ParserTrackParam.muteFlag = true;
         return;
 
     case SequenceMute_Release:

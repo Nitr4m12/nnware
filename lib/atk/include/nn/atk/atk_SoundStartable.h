@@ -18,9 +18,15 @@ public:
             ResultCode_ErrorLowPriority,
             ResultCode_ErrorInvalidLabelString,
             ResultCode_ErrorInvalidSoundId,
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             ResultCode_CanceledBySinglePlay,
+#endif
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+            ResultCode_ErrorCanceledForPrioritizingOldest = ResultCode_ErrorInvalidSoundId,
+#else
             ResultCode_ErrorCanceledForPrioritizingOldest = ResultCode_CanceledBySinglePlay,
+#endif
             ResultCode_ErrorNotDataLoaded,
             ResultCode_ErrorNotSequenceLoaded,
             ResultCode_ErrorNotBankLoaded,

@@ -384,9 +384,15 @@ void WaveSoundPlayer::UpdateChannel() {
     tvParam.pan += panBase;
     tvParam.span += spanBase;
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    tvParam.mainSend += mainSendBase;
+    for (int i{0}; i < AuxBus_Count; ++i)
+        tvParam.fxSend[i] += fxSendBase[i];
+#else
     tvParam.send[0] += mainSendBase;
     for (int i{0}; i < AuxBus_Count; ++i)
         tvParam.send[i + 1] += fxSendBase[i];
+#endif
 
     m_pChannel->SetPanMode(GetPanMode());
     m_pChannel->SetPanCurve(GetPanCurve());

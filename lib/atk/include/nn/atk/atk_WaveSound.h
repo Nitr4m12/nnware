@@ -26,7 +26,9 @@ public:
     void RegisterDataLoadTask(const driver::WaveSoundLoader::LoadInfo& loadInfo,
                               const driver::WaveSoundPlayer::StartInfo& startInfo);
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    void Initialize() override;
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     bool Initialize() override;
 #else
     bool Initialize(OutputReceiver* pOutputReceiver) override;
@@ -92,7 +94,9 @@ private:
     uint32_t m_ChannelCount{0};
     driver::WaveSoundPlayer m_PlayerInstance;
 };
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(WaveSound) == 0x3a0);
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(WaveSound) == 0x3b0);
 #else
 static_assert(sizeof(WaveSound) == 0x3e0);

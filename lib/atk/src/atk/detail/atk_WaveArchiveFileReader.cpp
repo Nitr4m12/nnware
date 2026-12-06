@@ -17,7 +17,9 @@ bool IsValidFileHeaderWar(const void* waveArchiveData) {
 
     bool isSupportedVersion{
         header.signature == WaveArchiveFileReader::SignatureFile &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header.byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header.version >= SupportedFileVersionWar && header.version <= CurrentFileVersionWar,
     };
 
@@ -64,7 +66,7 @@ void WaveArchiveFileReader::Finalize() {
 
 void WaveArchiveFileReader::InitializeFileTable() {
     for (uint32_t i{0}; i < GetWaveFileCount(); ++i)
-        m_pLoadTable->waveFile[i] = nullptr;
+        m_pLoadTable[i].waveFile[0] = nullptr;
 }
 
 uint32_t WaveArchiveFileReader::GetWaveFileCount() const {
@@ -115,10 +117,25 @@ const void* WaveArchiveFileReader::SetWaveFile(uint32_t waveIndex, const void* p
         return nullptr;
 
     const void* preAddress{GetWaveFileForIndividual(waveIndex)};
-    m_pLoadTable->waveFile[waveIndex] = pWaveFile;
+    m_pLoadTable[waveIndex].waveFile[0] = pWaveFile;
 
     return preAddress;
 }
+
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+audio::MemoryPoolType* WaveArchiveFileReader::GetMemoryPoolPointerForWaveFile(uint32_t waveIndex) {
+    if (!m_IsInitialized)
+        return nullptr;
+
+    if (m_pLoadTable == nullptr)
+        return nullptr;
+
+    if (waveIndex >= m_pInfoBlockBody->GetWaveFileCount())
+        return nullptr;
+
+    return &m_pLoadTable[waveIndex].memoryPool;
+}
+#endif
 
 bool WaveArchiveFileReader::HasIndividualLoadTable() const {
     if (!m_IsInitialized)

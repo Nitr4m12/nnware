@@ -146,7 +146,14 @@ public:
     void SetTvAdditionalParam(const OutputAdditionalParam& param);
 #endif
 
-    void SetMainSend(float mainSend) { m_TvParam.send[OutputDevice_Main] = mainSend; }
+    void SetMainSend(float mainSend) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        m_TvParam.mainSend = mainSend;
+#else
+        m_TvParam.send[OutputDevice_Main] = mainSend;
+#endif
+    }
+
     void SetUserPan(float pan) { m_TvParam.pan = pan; }
 
     Channel* GetNextTrackChannel() const { return m_pNextLink; }

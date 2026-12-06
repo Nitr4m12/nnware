@@ -29,9 +29,10 @@ public:
 
     const char* GetSoundArchiveName() const { return m_SoundArchiveName; }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     void SetAddTick(const os::Tick& tick);
-
     os::Tick GetAddTick() const { return m_AddTick; }
+#endif
 
     static const int SoundArchiveNameLengthMax = 64;
     util::IntrusiveListNode m_ElementLink;
@@ -42,8 +43,14 @@ private:
     const SoundArchive* m_pSoundArchive{};
     const SoundDataManager* m_pSoundDataManager{};
     char m_SoundArchiveName[SoundArchiveNameLengthMax];
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     os::Tick m_AddTick{0};
+#endif
 };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(AddonSoundArchiveContainer) == 0x68);
+#else
 static_assert(sizeof(AddonSoundArchiveContainer) == 0x70);
+#endif
 
 }  // namespace nn::atk::detail

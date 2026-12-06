@@ -17,7 +17,9 @@ bool IsValidFileHeaderWav(const void* waveFile) {
 
     bool isSupportedVersion{
         header.signature == WaveFileReader::SignatureFile &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header.byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header.version >= SupportedFileVersionWav && header.version <= CurrentFileVersionWav,
     };
 
@@ -109,7 +111,9 @@ bool WaveFileReader::ReadWaveInfo(WaveInfo* info, const void* waveDataOffsetOrig
                     m_pInfoBlockBody->GetChannelInfo(channelCount - 1),
                 };
                 channelParam.dataSize = m_pHeader->GetDataBlock()->header.size -
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
                                         sizeof(BinaryBlockHeader) -
+#endif
                                         lastChannelInfo.referToSamples.offset;
             }
         }

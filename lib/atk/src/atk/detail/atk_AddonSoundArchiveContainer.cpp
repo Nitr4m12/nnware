@@ -40,8 +40,10 @@ bool AddonSoundArchiveContainer::IsSameName(const char* name) const {
     return result == 0;
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 void AddonSoundArchiveContainer::SetAddTick(const os::Tick& tick) {
     m_AddTick = tick;
 }
+#endif
 
 }  // namespace nn::atk::detail

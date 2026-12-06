@@ -7,20 +7,26 @@ namespace nn::atk::detail {
 
 StreamSound::StreamSound(StreamSoundInstanceManager& manager) : m_Manager{manager} {}
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+void StreamSound::Initialize()
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 bool StreamSound::Initialize()
 #else
 bool StreamSound::Initialize(OutputReceiver* pOutputReceiver)
 #endif
 {
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    BasicSound::Initialize();
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     bool result{BasicSound::Initialize()};
 #else
     bool result{BasicSound::Initialize(pOutputReceiver)};
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (!result)
         return false;
+#endif
 
     m_pTempSpecialHandle = nullptr;
 
@@ -33,7 +39,9 @@ bool StreamSound::Initialize(OutputReceiver* pOutputReceiver)
         m_AvailableTrackBitFlag[i] = 0;
 
     m_InitializeFlag = true;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     return true;
+#endif
 }
 
 void StreamSound::Finalize() {

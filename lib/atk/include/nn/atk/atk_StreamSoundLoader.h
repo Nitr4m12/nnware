@@ -49,9 +49,11 @@ struct StreamDataInfoDetail {
     size_t sampleCount;
     position_t originalLoopStart;
     position_t originalLoopEnd;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     bool isRevisionCheckEnabled;
     bool isRegionIndexCheckEnabled;
     uint32_t revisionValue;
+#endif
     size_t blockSampleCount;
     size_t blockSize;
     size_t lastBlockSize;
@@ -59,9 +61,15 @@ struct StreamDataInfoDetail {
     int channelCount;
     int trackCount;
     TrackDataInfo trackInfo[StreamTrackCount];
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     int regionCount;
+#endif
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    void SetStreamSoundInfo(const StreamSoundFile::StreamSoundInfo& info);
+#else
     void SetStreamSoundInfo(const StreamSoundFile::StreamSoundInfo& info, bool isCrc32CheckEnabled);
+#endif
 
     uint32_t GetLastBlockIndex() const { return (sampleCount - 1) / blockSampleCount; }
 
@@ -75,7 +83,11 @@ struct StreamDataInfoDetail {
 
     void Dump(bool);
 };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(StreamDataInfoDetail) == 0xc8);
+#else
 static_assert(sizeof(StreamDataInfoDetail) == 0xd8);
+#endif
 
 struct LoadDataParam {
     uint32_t blockIndex;
@@ -87,7 +99,9 @@ struct LoadDataParam {
     AdpcmContextNotAligned adpcmContext[StreamChannelCount];
     int loopCount;
     bool lastBlockFlag;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     bool isStartOffsetOfLastBlockApplied;
+#endif
 
     LoadDataParam() { Initialize(); }
 
@@ -100,7 +114,9 @@ struct LoadDataParam {
         adpcmContextEnable = false;
         loopCount = 0;
         lastBlockFlag = false;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         isStartOffsetOfLastBlockApplied = false;
+#endif
     }
 
     void Dump();
@@ -146,6 +162,11 @@ public:
     static void UnregisterStreamDataDecoderManager(IStreamDataDecoderManager* pManager);
 
     void Update();
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    bool UpdateRegion();
+
+    bool SetupRegionInfo();
+#endif
 
     void ForceFinish();
 
@@ -160,7 +181,50 @@ public:
 
     void CancelRequest();
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    bool IsPreparedForRegionJump() {
+        if (!m_IsRegionInfoEnabled)
+            return false;
+
+        return m_StreamRegionCallbackFunc != nullptr;
+    }
+
+    bool ChangeRegion(StreamRegionCallbackParam& param) {
+        if (m_StreamRegionCallbackFunc(&param, m_StreamRegionCallbackArg) ==
+            StreamRegionCallbackResult_Finish)
+            return false;
+
+        m_CurrentRegionNo = param.regionNo;
+        SetRegionInfo(m_CurrentRegionNo);
+        return true;
+    }
+
+    void SetRegionInfo(int32_t regionNo) {
+        StreamSoundFile::RegionInfo regionInfo;
+        if (!m_FileLoader.ReadRegionInfo(&regionInfo, regionNo)) {
+            m_CurrentRegion.begin = 0;
+            m_CurrentRegion.end = static_cast<position_t>(m_DataInfo->sampleCount);
+            return;
+        }
+
+        m_CurrentRegion.begin = regionInfo.start;
+        m_CurrentRegion.end = regionInfo.end;
+
+        if (m_SampleFormat == SampleFormat_DspAdpcm) {
+            for (int ch{0}; ch < m_ChannelCount; ++ch) {
+                m_AdpcmContextForStartOffset[ch].audioAdpcmContext.predScale =
+                    regionInfo.adpcmContext[ch].loopPredScale;
+                m_AdpcmContextForStartOffset[ch].audioAdpcmContext.history[0] =
+                    static_cast<int16_t>(regionInfo.adpcmContext[ch].loopYn1);
+                m_AdpcmContextForStartOffset[ch].audioAdpcmContext.history[1] =
+                    static_cast<int16_t>(regionInfo.adpcmContext[ch].loopYn2);
+            }
+            m_AdpcmContextForStartOffsetFrame = regionInfo.start;
+        }
+    }
+#else
     RegionManager& GetRegionManager() { return m_RegionManager; }
+#endif
 
     void SetStreamSoundPlayer(StreamSoundPlayer* pPlayer) { m_PlayerHandle = pPlayer; }
 
@@ -173,7 +237,12 @@ public:
     void SetStreamDataInfo(StreamDataInfoDetail* pStreamDataInfo) { m_DataInfo = pStreamDataInfo; }
 
     void SetRegionCallback(const StreamRegionCallback& function, void* argument) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        m_StreamRegionCallbackFunc = function;
+        m_StreamRegionCallbackArg = argument;
+#else
         m_RegionManager.SetRegionCallback(function, argument);
+#endif
     }
 
     void SetLoopParameter(bool loopFlag, position_t loopStart, position_t loopEnd) {
@@ -356,6 +425,10 @@ private:
     bool m_IsStreamOpenFailureHalt;
     position_t m_LoopStart;
     position_t m_LoopEnd;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    StreamRegionCallback m_StreamRegionCallbackFunc;
+    void* m_StreamRegionCallbackArg;
+#endif
     char m_FilePath[FilePathMax];
     const void* m_pExternalData;
     size_t m_ExternalDataSize;
@@ -369,7 +442,14 @@ private:
     position_t m_LoopStartBlockSampleOffset;
     bool m_LoopJumpFlag;
     bool m_LoadFinishFlag;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    bool m_IsRegionInfoEnabled;
+    bool m_IsRegionInitialized;
+    int32_t m_CurrentRegionNo;
+    RegionManager::Region m_CurrentRegion;
+#else
     RegionManager m_RegionManager;
+#endif
     StreamHeaderLoadTask m_StreamHeaderLoadTask;
     StreamCloseTask m_StreamCloseTask;
     StreamDataLoadTaskList m_StreamDataLoadTaskList;
@@ -377,6 +457,10 @@ private:
     uint8_t m_StreamDataLoadTaskArea[DataBlockSizeBase - sizeof(StreamDataLoadTask) - 8];
     SampleFormat m_SampleFormat;
     AdpcmInfo m_AdpcmInfo[StreamChannelCount];
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    position_t m_AdpcmContextForStartOffsetFrame;
+    AdpcmContext m_AdpcmContextForStartOffset[StreamChannelCount];
+#endif
     uint32_t m_FileStreamBuffer[sizeof(MemoryFileStream) * 4];
     IStreamDataDecoder* m_pStreamDataDecoder{};
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)

@@ -13,7 +13,11 @@ public:
         util::IntrusiveListMemberNodeTraits<BasicSound, &BasicSound::m_ExtSoundPlayerPlayLink>>;
 
     ExternalSoundPlayer();
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    ~ExternalSoundPlayer();
+#else
     virtual ~ExternalSoundPlayer();
+#endif
 
     void StopAllSound(int fadeFrames);
 
@@ -25,7 +29,11 @@ public:
     void SetPlayableSoundCount(int count);
     int GetPlayableSoundCount() const { return m_PlayableCount; }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    bool CanPlaySound(int startPriority);
+#else
     virtual bool CanPlaySound(int startPriority);
+#endif
 
     bool AppendSound(BasicSound* sound);
     void RemoveSound(BasicSound* sound);
@@ -39,6 +47,10 @@ private:
     SoundList m_SoundList;
     int m_PlayableCount{1};
 };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(ExternalSoundPlayer) == 0x18);
+#else
 static_assert(sizeof(ExternalSoundPlayer) == 0x20);
+#endif
 
 }  // namespace nn::atk::detail

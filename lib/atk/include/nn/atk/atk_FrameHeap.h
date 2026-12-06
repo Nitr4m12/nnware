@@ -12,7 +12,11 @@ public:
     using DisposeCallback = void (*)(void*, size_t, void*);
     using HeapCallback = void (*)(void*);
 
-    static const int HeapAlign{64};
+#if NN_WARE_VER < NN_MAKE_VER(1, 0 ,0)
+    static const int32_t HeapAlign{4096};
+#else
+    static const int32_t HeapAlign{64};
+#endif
 
     class Block {
     public:

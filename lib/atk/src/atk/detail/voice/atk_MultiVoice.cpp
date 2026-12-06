@@ -289,6 +289,9 @@ void MultiVoice::Update() {
     enum {
         NONE,
         RUN,
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        STOP,
+#endif
         PAUSE,
     } runFlag{NONE};
 
@@ -302,8 +305,13 @@ void MultiVoice::Update() {
     }
 
     if (m_IsStarted && (m_SyncFlag & UpdatePause) && m_IsStart) {
-        runFlag = m_IsPause ? PAUSE : RUN;
-        m_IsPausing = m_IsPause;
+        if (m_IsPause) {
+            runFlag = PAUSE;
+            m_IsPausing = true;
+        } else {
+            runFlag = RUN;
+            m_IsPausing = false;
+        }
         m_SyncFlag &= ~UpdatePause;
     }
 
@@ -316,6 +324,11 @@ void MultiVoice::Update() {
     case RUN:
         RunAllSdkVoice();
         break;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    case STOP:
+        StopAllSdkVoice();
+        break;
+#endif
     case PAUSE:
         PauseAllSdkVoice();
         break;
@@ -449,6 +462,19 @@ void MultiVoice::SetOutputParamImpl(const OutputParam& in, OutputParam& out) {
     }
 #endif
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    if (in.mainSend != out.mainSend) {
+        out.mainSend = in.mainSend;
+        m_SyncFlag |= UpdateMix;
+    }
+    for (int i{0}; i < AuxBus_Count; ++i) {
+        float send{in.fxSend[i]};
+        if (send != out.fxSend[i]) {
+            out.fxSend[i] = send;
+            m_SyncFlag |= UpdateMix;
+        }
+    }
+#else
     for (int i{0}; i < DefaultBusCount; ++i) {
         float send{in.send[i]};
         if (send != out.send[i]) {
@@ -456,6 +482,7 @@ void MultiVoice::SetOutputParamImpl(const OutputParam& in, OutputParam& out) {
             m_SyncFlag |= UpdateMix;
         }
     }
+#endif
 }
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
@@ -901,11 +928,9 @@ void MultiVoice::CalcMixImpl(OutputMix* mix, uint32_t outputDeviceIndex, const O
     }
 
     if (outputDeviceFlag & (1 << outputDeviceIndex)) {
-        mainSend = fnd::Clamp(param.send[0] + SendMax, SendMin, SendMax);
-
-        for (int i{0}; i < AuxBus_Count; ++i) {
-            fxSend[i] = fnd::Clamp(param.send[i + 1], SendMin, SendMax);
-        }
+        mainSend = fnd::Clamp(param.mainSend + SendMax, SendMin, SendMax);
+        for (int i{0}; i < AuxBus_Count; ++i)
+            fxSend[i] = fnd::Clamp(param.fxSend[i], SendMin, SendMax);
     }
 
     for (int bus{0}; bus < DefaultBusCount; ++bus) {
