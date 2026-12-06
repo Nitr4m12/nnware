@@ -24,10 +24,14 @@ struct StreamRegionCallbackParam {
     char regionName[64];
     bool isRegionNameEnabled;
 #endif
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     int regionCount;
     detail::IRegionInfoReadable* pRegionInfoReader;
+#endif
 };
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(StreamRegionCallbackParam) == 0x14);
+#elif NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
 static_assert(sizeof(StreamRegionCallbackParam) == 0x20);
 #else
 static_assert(sizeof(StreamRegionCallbackParam) == 0x58);

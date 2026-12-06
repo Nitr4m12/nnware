@@ -83,4 +83,21 @@ const void* PlayerHeapDataManager::GetFileAddressImpl(SoundArchive::FileId fileI
     return GetFileAddressFromTable(fileId);
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+audio::MemoryPoolType*
+PlayerHeapDataManager::GetMemoryPoolPointerFromTable(SoundArchive::FileId fileId) {
+    for (int i{0}; i < FileAddressCount; ++i) {
+        if (m_FileAddress[i].fileId == fileId)
+            return &m_FileAddress[i].memoryPool;
+    }
+
+    for (int i{0}; i < FileAddressCount; ++i) {
+        if (m_FileAddress[i].fileId == SoundArchive::InvalidId)
+            return &m_FileAddress[i].memoryPool;
+    }
+
+    return nullptr;
+}
+#endif
+
 }  // namespace nn::atk::detail

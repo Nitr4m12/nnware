@@ -351,7 +351,11 @@ bool LowLevelVoice::AppendWaveBufferToVoice(WaveBuffer* waveBuffer) {
     size_t contextSize{0};
     if (m_SampleFormat == SampleFormat_DspAdpcm) {
         pContext = &waveBuffer->pAdpcmContext->audioAdpcmContext;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        contextSize = 64;
+#else
         contextSize = 6;
+#endif
     }
 
     audio::WaveBuffer audioWaveBuffer;
@@ -484,7 +488,11 @@ void LowLevelVoice::SetVoiceMixVolume(float mixVolume, int destinationIndex) {
 }
 
 float LowLevelVoice::GetClampedVoiceVolume(float volume) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    return fnd::Clamp(volume, 0.0f, 128.0f);
+#else
     return fnd::FloatClamp(volume, 0.0f, 128.0f);
+#endif
 }
 
 LowLevelVoiceAllocator::LowLevelVoiceAllocator() = default;

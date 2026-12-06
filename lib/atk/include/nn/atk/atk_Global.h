@@ -441,15 +441,26 @@ struct OutputParam {
     MixParameter mixParameter[WaveChannelMax];
     float pan;
     float span;
-    float send[DefaultBusCount];  // Split into mainSend and fsSend[3] for lower versions
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    float mainSend;
+    float fxSend[AuxBus_Count];
+#else
+    float send[DefaultBusCount];
+#endif
 
     void Initialize() {
         volume = 1.0f;
         mixMode = MixMode_Pan;
         pan = 0.0f;
         span = 0.0f;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        mainSend = 0.0f;
+        for (int i{0}; i < AuxBus_Count; ++i)
+            fxSend[i] = 0.0f;
+#else
         for (int i{0}; i < DefaultBusCount; ++i)
             send[i] = 0.0f;
+#endif
     }
 };
 static_assert(sizeof(OutputParam) == 0x50);

@@ -43,15 +43,15 @@ void FrameHeap::Destroy() {
 
 void* FrameHeap::Alloc(size_t size, DisposeCallback callback, void* callbackArg,
                        HeapCallback heapCallback, void* heapCallbackArg) {
-    const size_t blockSize{sizeof(Block)};
-    const size_t allocSize{(size + 127) & ~63};
+    const size_t blockSize{util::align_up(sizeof(Block), HeapAlign)};
+    const size_t allocSize{util::align_up(size + blockSize, HeapAlign)};
 
-    void* mem{m_pHeap->Alloc(allocSize, blockSize)};
+    void* mem{m_pHeap->Alloc(allocSize, HeapAlign)};
 
     if (mem == nullptr)
         return nullptr;
 
-    void* buffer{util::BytePtr(mem, blockSize).Get()};
+    void* buffer{util::BytePtr(mem, HeapAlign).Get()};
 
     Block* block{
         new (mem) Block(buffer, size, callback, callbackArg, heapCallback, heapCallbackArg),

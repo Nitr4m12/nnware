@@ -143,10 +143,16 @@ public:
 #endif
     void SetTvPan(float pan) { m_TvParam.pan = pan; }
     void SetTvSurroundPan(float span) { m_TvParam.span = span; }
-    void SetTvMainSend(float mainSend) { m_TvParam.send[0] = mainSend; }
+    void SetTvMainSend(float mainSend) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        m_TvParam.mainSend = mainSend;
+#else
+        m_TvParam.send[0] = mainSend;
+#endif
+    }
     void SetTvFxSend(AuxBus bus, float send) {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-        (m_TvParam.send + 1)[bus] = send;
+        m_TvParam.fxSend[bus] = send;
 #else
         m_TvParam.send[bus + 1] = send;
 #endif

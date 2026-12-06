@@ -103,7 +103,9 @@ public:
 
 private:
     audio::AuxType m_AuxType;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     std::atomic_uint64_t m_AudioRendererUpdateCountWhenAddedAux{0};
+#endif
     int32_t m_AudioFrameCount{4};
     int32_t m_ChannelCount{4};
     bool m_IsActive{false};
@@ -113,6 +115,10 @@ private:
     int32_t* m_AuxReadBuffer{};
     ChannelIndex m_ChannelSetting[ChannelCountMax];
 };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(EffectAux) == 0x60);
+#else
 static_assert(sizeof(EffectAux) == 0x68);
+#endif
 
 }  // namespace nn::atk

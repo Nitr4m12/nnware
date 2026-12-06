@@ -30,11 +30,12 @@ bool WaveSoundRuntime::Initialize(int32_t soundCount, void** pOutAllocatedAddr,
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         size_t requireSize{
-            util::align_up(WaveSoundInstanceManager::GetRequiredMemSize(soundCount), 64),
+            util::align_up(WaveSoundInstanceManager::GetRequiredMemSize(soundCount), MemAlignSize),
         };
 #else
         size_t requireSize{
-            util::align_up(WaveSoundInstanceManager::GetRequiredMemSize(soundCount, config), 64),
+            util::align_up(WaveSoundInstanceManager::GetRequiredMemSize(soundCount, config),
+                           MemAlignSize),
         };
 #endif
 
@@ -56,7 +57,14 @@ bool WaveSoundRuntime::Initialize(int32_t soundCount, void** pOutAllocatedAddr,
     }
 
     {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        size_t requireSize{
+            util::align_up(driver::WaveSoundLoaderManager::GetRequiredMemSize(soundCount),
+                           MemAlignSize),
+        };
+#else
         size_t requireSize{driver::WaveSoundLoaderManager::GetRequiredMemSize(soundCount)};
+#endif
 
         void* estimateEndAddr{util::BytePtr(*pOutAllocatedAddr, requireSize).Get()};
         if (util::ConstBytePtr(endAddr).Distance(estimateEndAddr) > 0)

@@ -17,7 +17,9 @@ public:
     explicit AdvancedWaveSound(AdvancedWaveSoundInstanceManager& manager);
     ~AdvancedWaveSound() override;
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    void Initialize() override;
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     bool Initialize() override;
 #else
     bool Initialize(OutputReceiver* pOutputReceiver) override;
@@ -53,7 +55,9 @@ private:
     bool m_IsInitialized{false};
     uint8_t m_Padding[3];
 };
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(AdvancedWaveSound) == 0x970);
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(AdvancedWaveSound) == 0x980);
 #else
 static_assert(sizeof(AdvancedWaveSound) == 0x9b0);

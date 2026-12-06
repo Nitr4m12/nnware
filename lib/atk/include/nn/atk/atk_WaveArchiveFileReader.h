@@ -1,5 +1,7 @@
 #pragma once
 
+#include <nn/audio/audio_MemoryPoolTypes.h>
+
 #include <nn/atk/atk_WaveArchiveFile.h>
 
 namespace nn::atk::detail {
@@ -26,6 +28,10 @@ public:
     const void* GetWaveFile(uint32_t waveIndex) const;
     const void* SetWaveFile(uint32_t waveIndex, const void* pWaveFile);
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    audio::MemoryPoolType* GetMemoryPoolPointerForWaveFile(uint32_t waveIndex);
+#endif
+
     bool IsLoaded(uint32_t waveIndex) {
         return m_IsInitialized && GetWaveFile(waveIndex) != nullptr;
     }
@@ -34,6 +40,9 @@ public:
 
     struct IndividualLoadTable {
         const void* waveFile[1];
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        audio::MemoryPoolType memoryPool;
+#endif
     };
 
 private:
@@ -44,7 +53,7 @@ private:
     }
 
     const void* GetWaveFileForIndividual(uint32_t waveIndex) const {
-        return m_pLoadTable->waveFile[waveIndex];
+        return m_pLoadTable[waveIndex].waveFile[0];
     }
 
     const WaveArchiveFile::FileHeader* m_pHeader{};

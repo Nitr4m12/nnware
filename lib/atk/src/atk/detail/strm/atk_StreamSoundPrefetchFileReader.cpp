@@ -17,9 +17,11 @@ const int IncludeRegionIndexCheckVersionStp{NN_MAKE_VER(5, 1, 0)};
 
 StreamSoundPrefetchFileReader::StreamSoundPrefetchFileReader() = default;
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 StreamSoundPrefetchFileReader::~StreamSoundPrefetchFileReader() {
     Finalize();
 }
+#endif
 
 bool StreamSoundPrefetchFileReader::IsValidFileHeader(const void* streamSoundPrefetchFile) const {
     const BinaryFileHeader& header{
@@ -28,7 +30,9 @@ bool StreamSoundPrefetchFileReader::IsValidFileHeader(const void* streamSoundPre
 
     bool isSupportedVersion{
         header.signature == SignatureFileStp &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header.byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header.version >= SupportedFileVersionStp && header.version <= CurrentFileVersionStp,
     };
 
@@ -46,8 +50,10 @@ void StreamSoundPrefetchFileReader::Initialize(const void* streamSoundPrefetchFi
                 m_pInfoBlockBody = &infoBlock->body;
                 m_pPrefetchDataBlockBody = &dataBlock->body;
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
                 m_RegionDataOffset = GetRegionDataOffset();
                 m_RegionInfoBytes = GetRegionInfoBytes();
+#endif
             }
         }
     }
@@ -92,8 +98,10 @@ void StreamSoundPrefetchFileReader::Finalize() {
     m_pHeader = nullptr;
     m_pInfoBlockBody = nullptr;
     m_pPrefetchDataBlockBody = nullptr;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_RegionDataOffset = 0;
     m_RegionInfoBytes = 0;
+#endif
 }
 
 bool StreamSoundPrefetchFileReader::ReadPrefetchDataInfo(PrefetchDataInfo* pDataInfo,
@@ -108,17 +116,24 @@ bool StreamSoundPrefetchFileReader::ReadPrefetchDataInfo(PrefetchDataInfo* pData
     return true;
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 bool StreamSoundPrefetchFileReader::ReadRegionInfo(StreamSoundFile::RegionInfo* pInfo,
-                                                   uint32_t regionIndex) const {  // 179
-    if (m_RegionDataOffset != 0 && m_RegionInfoBytes != 0) {
-        position_t offset = m_RegionDataOffset + static_cast<long>(m_RegionInfoBytes) * regionIndex;
-        auto bytePtr{util::ConstBytePtr(m_pHeader)};
-        *pInfo = *bytePtr.Advance(offset).Get<StreamSoundFile::RegionInfo>();
-        return true;
-    }
+                                                   uint32_t regionIndex) const {
+    if (m_RegionDataOffset == 0 || m_RegionInfoBytes == 0)
+        return false;
 
-    return false;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    position_t offset{m_RegionDataOffset + m_RegionInfoBytes * regionIndex};
+#else
+    position_t offset{
+        m_RegionDataOffset + static_cast<position_t>(m_RegionInfoBytes) * regionIndex,
+    };
+#endif
+    auto bytePtr{util::ConstBytePtr(m_pHeader)};
+    *pInfo = *bytePtr.Advance(offset).Get<StreamSoundFile::RegionInfo>();
+    return true;
 }
+#endif
 
 uint32_t StreamSoundPrefetchFileReader::GetRegionDataOffset() const {
     uint32_t result{0};

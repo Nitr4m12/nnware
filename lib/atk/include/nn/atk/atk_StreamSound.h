@@ -35,7 +35,9 @@ public:
     void PreparePrefetch(const void* strmPrefetchFile,
                          const driver::StreamSoundPlayer::PrepareBaseArg& arg);
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    void Initialize() override;
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     bool Initialize() override;
 #else
     bool Initialize(OutputReceiver* pOutputReceiver) override;
@@ -128,7 +130,9 @@ private:
     size_t m_CacheSize{0};
     driver::StreamSoundPlayer m_PlayerInstance;
 };
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(StreamSound) == 0x119c0);
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(StreamSound) == 0x11a00);
 #else
 static_assert(sizeof(StreamSound) == 0x11a40);

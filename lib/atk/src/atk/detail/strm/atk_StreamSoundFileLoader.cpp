@@ -61,7 +61,11 @@ bool StreamSoundFileLoader::ReadRegionInfo(StreamSoundFile::RegionInfo* pInfo,
                                            uint32_t regionIndex) const {
     if (m_RegionDataOffset != 0 && m_RegionInfoBytes != 0) {
         position_t offset{
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            m_RegionDataOffset + m_RegionInfoBytes * regionIndex,
+#else
             m_RegionDataOffset + static_cast<position_t>(m_RegionInfoBytes) * regionIndex,
+#endif
         };
         m_pStream->Seek(offset, fnd::FileStream::SeekOrigin_Begin);
 

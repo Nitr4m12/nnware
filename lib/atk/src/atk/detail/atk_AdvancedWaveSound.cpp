@@ -9,24 +9,32 @@ AdvancedWaveSound::AdvancedWaveSound(AdvancedWaveSoundInstanceManager& manager)
 
 AdvancedWaveSound::~AdvancedWaveSound() = default;
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+void AdvancedWaveSound::Initialize()
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 bool AdvancedWaveSound::Initialize()
 #else
 bool AdvancedWaveSound::Initialize(OutputReceiver* pOutputReceiver)
 #endif
 {
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    BasicSound::Initialize();
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     bool result{BasicSound::Initialize()};
 #else
     bool result{BasicSound::Initialize(pOutputReceiver)};
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (!result)
         return false;
+#endif
 
     m_pTempSpecialHandle = nullptr;
     m_IsInitialized = true;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     return true;
+#endif
 }
 
 void AdvancedWaveSound::Finalize() {

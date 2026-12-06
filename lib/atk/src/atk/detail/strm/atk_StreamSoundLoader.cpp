@@ -29,8 +29,13 @@ const int LoopDecodeStartOffset{1};
 
 namespace nn::atk::detail {
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+void StreamDataInfoDetail::SetStreamSoundInfo(const StreamSoundFile::StreamSoundInfo& info)
+#else
 void StreamDataInfoDetail::SetStreamSoundInfo(const StreamSoundFile::StreamSoundInfo& info,
-                                              bool isCrc32CheckEnabled) {
+                                              bool isCrc32CheckEnabled)
+#endif
+{
     sampleFormat = WaveFileReader::GetSampleFormat(info.encodeMethod);
     sampleRate = static_cast<int>(info.sampleRate);
     loopFlag = info.isLoop;
@@ -43,10 +48,12 @@ void StreamDataInfoDetail::SetStreamSoundInfo(const StreamSoundFile::StreamSound
     lastBlockSampleCount = info.lastBlockSamples;
     lastBlockSize = info.lastBlockPaddedBytes;
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     revisionValue = info.crc32Value;
     isRevisionCheckEnabled = isCrc32CheckEnabled;
 
     regionCount = info.regionCount;
+#endif
 }
 
 namespace driver {
@@ -104,8 +111,17 @@ void StreamSoundLoader::Initialize() {
     m_LoopStartBlockSampleOffset = 0;
     m_LoopJumpFlag = false;
     m_LoadFinishFlag = false;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_StreamRegionCallbackFunc = nullptr;
+    m_StreamRegionCallbackArg = nullptr;
+    m_IsRegionInfoEnabled = false;
+#else
     m_RegionManager.Initialize();
+#endif
     m_SampleFormat = SampleFormat_DspAdpcm;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_AdpcmContextForStartOffsetFrame = fnd::Stream::InvalidPosition;
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_DecodeMode = DecodeMode_Invalid;
     m_pStreamDataDecoderManager = nullptr;
@@ -178,6 +194,9 @@ size_t StreamSoundLoader::detail_GetCachedLength() {
 
 void StreamSoundLoader::RequestLoadHeader() {
     m_StreamHeaderLoadTask.m_pLoader = this;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_CurrentRegionNo = 0;
+#endif
     m_StreamHeaderLoadTask.SetId(reinterpret_cast<uintptr_t>(this));
     TaskManager::GetInstance().AppendTask(&m_StreamHeaderLoadTask,
                                           TaskManager::TaskPriority_Middle);
@@ -378,7 +397,11 @@ bool StreamSoundLoader::LoadHeader1(DriverCommandStreamSoundLoadHeader* command)
 
     m_ChannelCount = channelCount;
     m_DataInfo->channelCount = channelCount;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_DataInfo->SetStreamSoundInfo(info);
+#else
     m_DataInfo->SetStreamSoundInfo(info, reader.IsCrc32CheckAvailable());
+#endif
 
     if (reader.IsTrackInfoAvailable() && !ReadTrackInfoFromStreamSoundFile(reader))
         return false;
@@ -407,8 +430,13 @@ bool StreamSoundLoader::LoadHeader1(DriverCommandStreamSoundLoadHeader* command)
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_DataInfo->isRegionIndexCheckEnabled = reader.IsRegionIndexCheckAvailable();
 #endif
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    if (!SetupRegionInfo())
+        return false;
+#else
     if (!m_RegionManager.InitializeRegion(&m_FileLoader, m_DataInfo))
         return false;
+#endif
 
     UpdateLoadingDataBlockIndex();
     return true;
@@ -487,7 +515,11 @@ bool StreamSoundLoader::LoadHeaderForOpus(DriverCommandStreamSoundLoadHeader* co
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_DataInfo->isRegionIndexCheckEnabled = false;
 #endif
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    return SetupRegionInfo();
+#else
     return m_RegionManager.InitializeRegion(&m_FileLoader, m_DataInfo);
+#endif
 }
 
 bool StreamSoundLoader::ReadTrackInfoFromStreamSoundFile(StreamSoundFileReader& reader) {
@@ -546,9 +578,53 @@ bool StreamSoundLoader::SetAdpcmInfo(StreamSoundFileReader& reader, int channelC
     return true;
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+bool StreamSoundLoader::SetupRegionInfo() {
+    StreamSoundFile::RegionInfo regionInfo;
+    m_IsRegionInfoEnabled = m_FileLoader.ReadRegionInfo(&regionInfo, 0);
+    if (IsPreparedForRegionJump()) {
+        StreamRegionCallbackParam param;
+        param.regionNo = 0;
+        if (!ChangeRegion(param))
+            return false;
+    } else {
+        m_CurrentRegion.begin = 0;
+        m_CurrentRegion.end = static_cast<position_t>(m_DataInfo->sampleCount);
+    }
+    m_CurrentRegion.current = m_CurrentRegion.begin;
+
+    return true;
+}
+
+bool StreamSoundLoader::UpdateRegion() {
+    if (m_DataInfo->loopFlag) {
+        m_CurrentRegion.begin = m_DataInfo->loopStart;
+        m_CurrentRegion.end = static_cast<position_t>(m_DataInfo->sampleCount);
+        m_CurrentRegion.current = m_CurrentRegion.begin;
+        return true;
+    }
+
+    if (IsPreparedForRegionJump()) {
+        StreamRegionCallbackParam param;
+        param.regionNo = m_CurrentRegionNo;
+        if (ChangeRegion(param)) {
+            m_CurrentRegion.current = m_CurrentRegion.begin;
+            return true;
+        }
+    }
+
+    m_CurrentRegion.current = m_CurrentRegion.end;
+    return false;
+}
+#endif
+
 void StreamSoundLoader::UpdateLoadingDataBlockIndex() {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_LoadingDataBlockIndex = m_CurrentRegion.current / m_DataInfo->blockSampleCount;
+#else
     m_LoadingDataBlockIndex =
         m_RegionManager.GetCurrentRegion().current / m_DataInfo->blockSampleCount;
+#endif
 
     position_t startFilePos{
         static_cast<position_t>(m_DataStartFilePos +
@@ -653,7 +729,11 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
 
     size_t totalBlockSamples{0};
     position_t destAddressOffset{0};
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    position_t sampleBegin{m_CurrentRegion.current};
+#else
     position_t sampleBegin{m_RegionManager.GetCurrentRegion().current};
+#endif
 
     bool firstBlock{false};
     if (prefetchOffsetSamples & 1)
@@ -661,9 +741,16 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
 
     bool isFirstDataLoad{true};
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     loadDataParam.isStartOffsetOfLastBlockApplied = false;
+#endif
     while (totalBlockSamples < DataBlockSizeMarginSamples ||
-           m_RegionManager.GetCurrentRegion().Rest() < DataBlockSizeMarginSamples) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+           m_CurrentRegion.Rest() < DataBlockSizeMarginSamples
+#else
+           m_RegionManager.GetCurrentRegion().Rest() < DataBlockSizeMarginSamples
+#endif
+    ) {
         BlockInfo blockInfo;
         CalculateBlockInfo(blockInfo);
 
@@ -684,18 +771,29 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
 
         totalBlockSamples += blockInfo.samples;
         destAddressOffset += blockInfo.copyByte;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        m_CurrentRegion.current += blockInfo.samples;
+#else
         m_RegionManager.AddPosition(blockInfo.samples);
+#endif
         ++m_LoadingDataBlockIndex;
 
-        if (m_RegionManager.GetCurrentRegion().IsEnd()) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        if (m_CurrentRegion.IsEnd())
+#else
+        if (m_RegionManager.GetCurrentRegion().IsEnd())
+#endif
+        {
             if (MoveNextRegion(&loopCount))
                 UpdateLoadingDataBlockIndex();
 
             if (startOffsetSamples == 0 && !(prefetchOffsetSamples & 1))
                 break;
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             if (isFirstDataLoad && totalBlockSamples < DataBlockSizeMarginSamples)
                 loadDataParam.isStartOffsetOfLastBlockApplied = true;
+#endif
 
             break;
         }
@@ -718,12 +816,22 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
                     m_AdpcmInfo[ch].loopContext.audioAdpcmContext;
             loadDataParam.adpcmContextEnable = true;
 
-        } else if (sampleBegin == m_RegionManager.GetStartOffsetFrame()) {
+        }
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        else if (sampleBegin == m_AdpcmContextForStartOffsetFrame) {
+            for (int ch{0}; ch < m_ChannelCount; ++ch)
+                loadDataParam.adpcmContext[ch].audioAdpcmContext =
+                    m_AdpcmContextForStartOffset[ch].audioAdpcmContext;
+            loadDataParam.adpcmContextEnable = true;
+        }
+#else
+        else if (sampleBegin == m_RegionManager.GetStartOffsetFrame()) {
             for (int ch{0}; ch < m_ChannelCount; ++ch)
                 loadDataParam.adpcmContext[ch].audioAdpcmContext =
                     m_RegionManager.GetAdpcmContextForStartOffset(ch).audioAdpcmContext;
             loadDataParam.adpcmContextEnable = true;
         }
+#endif
     }
 
     loadDataParam.blockIndex = bufferBlockIndex;
@@ -790,7 +898,11 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
                 return false;
         }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        m_CurrentRegion.current = m_DataInfo->loopStart;
+#else
         m_RegionManager.SetPosition(m_DataInfo->loopStart);
+#endif
         m_LoopJumpFlag = true;
     }
 
@@ -801,8 +913,13 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
         }
         UpdateLoadingDataBlockIndexForOpus(bufferAddress);
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        startOffsetSamplesInFrame =
+            m_CurrentRegion.current - m_LoadingDataBlockIndex * m_DataInfo->blockSampleCount;
+#else
         startOffsetSamplesInFrame = m_RegionManager.GetCurrentRegion().current -
                                     m_LoadingDataBlockIndex * m_DataInfo->blockSampleCount;
+#endif
 
     } else if (m_LoopJumpFlag) {
         startOffsetSamplesInFrame = m_LoopStartBlockSampleOffset;
@@ -811,7 +928,11 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
     if (IsLoopStartFilePos(m_LoadingDataBlockIndex))
         m_LoopStartFilePos = m_pFileStream->GetCurrentPosition();
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    position_t sampleBegin{m_CurrentRegion.current};
+#else
     position_t sampleBegin{m_RegionManager.GetCurrentRegion().current};
+#endif
 
     size_t blockSamples{0};
     IStreamDataDecoder::DecodeType decodeType{IStreamDataDecoder::DecodeType_Loop};
@@ -840,7 +961,11 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
         }
     }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_CurrentRegion.current += blockSamples;
+#else
     m_RegionManager.AddPosition(blockSamples);
+#endif
     m_LoopJumpFlag = false;
     m_LoadingDataBlockIndex += 1;
 
@@ -895,15 +1020,28 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
 bool StreamSoundLoader::ApplyStartOffset(position_t startOffsetSamples, int* loopCount) {
     position_t startOffsetSamplesInRegion{startOffsetSamples};
 
-    while (!m_RegionManager.GetCurrentRegion().IsIn(startOffsetSamplesInRegion)) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    while (!m_CurrentRegion.IsIn(startOffsetSamplesInRegion))
+#else
+    while (!m_RegionManager.GetCurrentRegion().IsIn(startOffsetSamplesInRegion))
+#endif
+    {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        startOffsetSamplesInRegion += m_CurrentRegion.current - m_CurrentRegion.end;
+#else
         startOffsetSamplesInRegion +=
             m_RegionManager.GetCurrentRegion().current - m_RegionManager.GetCurrentRegion().end;
+#endif
 
         if (!MoveNextRegion(loopCount))
             return false;
     }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_CurrentRegion.current += startOffsetSamplesInRegion;
+#else
     m_RegionManager.AddPosition(startOffsetSamplesInRegion);
+#endif
     return true;
 }
 
@@ -917,9 +1055,13 @@ void StreamSoundLoader::CalculateBlockInfo(BlockInfo& blockInfo) {
     }
 
     blockInfo.startOffsetSamples =
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        m_CurrentRegion.current - (m_CurrentRegion.current / m_DataInfo->blockSampleCount) *
+#else
         m_RegionManager.GetCurrentRegion().current -
         (m_RegionManager.GetCurrentRegion().current / m_DataInfo->blockSampleCount) *
-            m_DataInfo->blockSampleCount;
+#endif
+                                      m_DataInfo->blockSampleCount;
     blockInfo.startOffsetSamplesAlign = blockInfo.startOffsetSamples;
 
     if (m_SampleFormat == SampleFormat_DspAdpcm) {
@@ -934,8 +1076,17 @@ void StreamSoundLoader::CalculateBlockInfo(BlockInfo& blockInfo) {
     blockInfo.copyByte = blockInfo.size - blockInfo.startOffsetByte;
     blockInfo.samples -= blockInfo.startOffsetSamples;
 
-    if (!m_RegionManager.GetCurrentRegion().IsInWithBorder(blockInfo.samples)) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    if (!m_CurrentRegion.IsInWithBorder(blockInfo.samples))
+#else
+    if (!m_RegionManager.GetCurrentRegion().IsInWithBorder(blockInfo.samples))
+#endif
+    {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        blockInfo.samples = m_CurrentRegion.Rest();
+#else
         blockInfo.samples = m_RegionManager.GetCurrentRegion().Rest();
+#endif
         if (blockInfo.samples < DataBlockSizeMarginSamples)
             blockInfo.copyByte = DataBlockSizeMargin;
     }
@@ -953,10 +1104,14 @@ bool StreamSoundLoader::LoadAdpcmContextForStartOffset() {
     m_pFileStream->Seek(fpos, fnd::FileStream::SeekOrigin_Begin);
 
     for (int ch{0}; ch < m_ChannelCount; ++ch) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        m_AdpcmContextForStartOffset[ch].audioAdpcmContext.history[0] = yn1[ch];
+        m_AdpcmContextForStartOffset[ch].audioAdpcmContext.history[1] = yn2[ch];
+#else
         m_RegionManager.GetAdpcmContextForStartOffset(ch).audioAdpcmContext.history[0] = yn1[ch];
         m_RegionManager.GetAdpcmContextForStartOffset(ch).audioAdpcmContext.history[1] = yn2[ch];
+#endif
     }
-
     return true;
 }
 
@@ -1015,7 +1170,12 @@ bool StreamSoundLoader::LoadOneBlockData(void** bufferAddress, const BlockInfo& 
 }
 
 bool StreamSoundLoader::MoveNextRegion(int* loopCount) {
-    if (m_RegionManager.TryMoveNextRegion(&m_FileLoader, m_DataInfo)) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    if (UpdateRegion())
+#else
+    if (m_RegionManager.TryMoveNextRegion(&m_FileLoader, m_DataInfo))
+#endif
+    {
         *loopCount = *loopCount + 1;
         return true;
     }
@@ -1044,7 +1204,11 @@ bool StreamSoundLoader::DecodeStreamData(void** pOutBufferAddresses,
 
 void StreamSoundLoader::UpdateLoadingDataBlockIndexForOpus(void** bufferAddress) {
     m_LoadingDataBlockIndex =
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        m_CurrentRegion.current / m_DataInfo->blockSampleCount;
+#else
         m_RegionManager.GetCurrentRegion().current / m_DataInfo->blockSampleCount;
+#endif
 
     for (uint32_t i{0}; i < m_LoadingDataBlockIndex; ++i) {
         if (IsLoopStartFilePos(i))
@@ -1088,14 +1252,22 @@ bool StreamSoundLoader::SkipStreamBuffer(size_t skipSize) {
 
 void StreamSoundLoader::UpdateAdpcmInfoForStartOffset(const void* blockBegin, int channelIndex,
                                                       const BlockInfo& blockInfo) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    AdpcmContext& adpcmContext{m_AdpcmContextForStartOffset[channelIndex]};
+#else
     AdpcmContext& adpcmContext{m_RegionManager.GetAdpcmContextForStartOffset(channelIndex)};
+#endif
     adpcmContext.audioAdpcmContext.predScale = *static_cast<const uint8_t*>(blockBegin);
 
     uint32_t offset{static_cast<uint32_t>((blockInfo.startOffsetSamples / 14) * 14)};
     MultiVoice::CalcOffsetAdpcmParam(&adpcmContext, m_AdpcmInfo[channelIndex].param, offset,
                                      blockBegin);
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_AdpcmContextForStartOffsetFrame = m_CurrentRegion.current;
+#else
     m_RegionManager.SetStartOffsetFrame(m_RegionManager.GetCurrentRegion().current);
+#endif
 }
 
 }  // namespace driver

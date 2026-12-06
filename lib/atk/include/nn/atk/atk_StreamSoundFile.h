@@ -78,9 +78,15 @@ struct StreamSoundFile {
         Util::Reference regionDataOffset;
         uint32_t originalLoopStart;
         uint32_t originalLoopEnd;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         uint32_t crc32Value;
+#endif
     };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    static_assert(sizeof(StreamSoundInfo) == 0x4c);
+#else
     static_assert(sizeof(StreamSoundInfo) == 0x50);
+#endif
 
     struct TrackInfo;
     struct TrackInfoTable {

@@ -65,10 +65,14 @@ void* PlayerHeap::Allocate(size_t size, DisposeCallback callback, void* callback
 }
 
 size_t PlayerHeap::GetAllocateSize(size_t size, [[maybe_unused]] bool needMemoryPool) {
-    return size;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
+    needMemoryPool = false;
+#endif
+    return !needMemoryPool ? size : util::align_up(size + sizeof(CallbackNode), 4096);
 }
 
 void PlayerHeap::Clear() {
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     DriverCommand& cmdmgr{DriverCommand::GetInstanceForTaskThread()};
 
     auto* command{cmdmgr.AllocCommand<DriverCommandInvalidateData>(false)};
@@ -78,6 +82,7 @@ void PlayerHeap::Clear() {
 
     cmdmgr.PushCommand(command);
     cmdmgr.FlushCommand(false, false);
+#endif
 
     m_pAllocAddress = m_pStartAddress;
 

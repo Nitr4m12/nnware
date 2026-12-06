@@ -54,7 +54,7 @@ public:
     static size_t GetRequiredStreamInstanceSize(const SoundArchive* pArchive);
 
     size_t GetRequiredStreamBufferSize(const SoundArchive* arc) const;
-    size_t GetRequiredStreamBufferTimes(const SoundArchive* arc) const;
+    int32_t GetRequiredStreamBufferTimes(const SoundArchive* arc) const;
 
     bool Initialize(const SoundArchive* arc, const SoundDataManager* manager, void* buffer,
                     size_t size, void* strmBuffer, size_t strmBufferSize,
@@ -75,7 +75,9 @@ public:
     detail::SoundArchiveManager& GetSoundArchiveManager() { return m_SoundArchiveManager; }
 
     const AddonSoundArchive* GetAddonSoundArchive(const char* soundArchiveName) const;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     os::Tick GetAddonSoundArchiveLastAddTick() const { return m_AddonSoundArchiveLastAddTick; }
+#endif
 
     int32_t GetAddonSoundArchiveCount() const {
         return m_SoundArchiveManager.GetAddonSoundArchiveCount();
@@ -83,7 +85,9 @@ public:
 
     const AddonSoundArchive* GetAddonSoundArchive(int32_t index) const;
     const char* GetAddonSoundArchiveName(int32_t index) const;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     os::Tick GetAddonSoundArchiveAddTick(int32_t index) const;
+#endif
 
     const SoundDataManager* GetAddonSoundDataManager(const char* soundArchiveName) const;
 
@@ -289,11 +293,15 @@ private:
     size_t m_SoundUserParamSize{0};
     int32_t m_ArchiveContainerCount{0};
     detail::AddonSoundArchiveContainer* m_pArchiveContainers{};
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     os::Tick m_AddonSoundArchiveLastAddTick{0};
+#endif
     audio::MemoryPoolType m_MemoryPoolForStreamInstance;
     bool m_IsMemoryPoolForStreamInstanceAttached{false};
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     audio::MemoryPoolType m_MemoryPoolForPlayerHeap;
     bool m_IsMemoryPoolForPlayerHeapAttached{false};
+#endif
     detail::SoundArchiveFilesHook* m_pSoundArchiveFilesHook{};
     bool m_IsEnableWarningPrint{false};
     bool m_IsInitialized{false};
@@ -303,7 +311,9 @@ private:
     uint8_t m_Padding[1];
 #endif
 };
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(SoundArchivePlayer) == 0x2c0);
+#elif NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
 static_assert(sizeof(SoundArchivePlayer) == 0x2d8);
 #elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 static_assert(sizeof(SoundArchivePlayer) == 0x2e0);

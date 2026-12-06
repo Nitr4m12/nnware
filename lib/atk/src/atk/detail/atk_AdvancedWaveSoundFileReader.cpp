@@ -10,7 +10,7 @@ bool IsValidBinaryFileHeader(const void* file, const char* signatureString,
     const util::BinaryFileHeader& fileHeader{*static_cast<const util::BinaryFileHeader*>(file)};
 
     bool isValidSignature{fileHeader.signature.IsValid(signatureString)};
-    bool isValidByteOrderMark{
+    [[maybe_unused]] bool isValidByteOrderMark{
         fileHeader._byteOrderMark == util::ByteOrderMark::ByteOrderMark_Normal,
     };
     bool isSupportedVersion{
@@ -18,7 +18,11 @@ bool IsValidBinaryFileHeader(const void* file, const char* signatureString,
             fileHeader.version.GetPacked() <= currentSupportedFileVersion,
     };
 
-    return isValidSignature && isValidByteOrderMark && isSupportedVersion;
+    return isValidSignature
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
+           && isValidByteOrderMark
+#endif
+           && isSupportedVersion;
 }
 
 bool IsValidBinaryBlock(const void* binaryblock, const char* signatureString) {

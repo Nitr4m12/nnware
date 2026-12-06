@@ -124,6 +124,19 @@ void SoundDataManager::InvalidateData(const void* start, const void* end) {
     }
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+audio::MemoryPoolType*
+SoundDataManager::GetMemoryPoolPointerFromTable(SoundArchive::FileId fileId) {
+    if (m_pFileTable == nullptr)
+        return nullptr;
+
+    if (fileId >= m_pFileTable->count)
+        return nullptr;
+
+    return &m_pFileTable->item[fileId].memoryPool;
+}
+#endif
+
 const void* SoundDataManager::detail_GetFileAddress(SoundArchive::FileId fileId) const {
     return GetFileAddressImpl(fileId);
 }

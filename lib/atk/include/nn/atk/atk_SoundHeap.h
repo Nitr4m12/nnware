@@ -46,8 +46,14 @@ private:
     detail::fnd::CriticalSection m_CriticalSection;
     detail::FrameHeap m_FrameHeap;
     audio::MemoryPoolType m_MemoryPool;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     bool m_IsAutoMemoryPoolManagementEnabled{false};
+#endif
 };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+static_assert(sizeof(SoundHeap) == 0x48);
+#else
 static_assert(sizeof(SoundHeap) == 0x50);
+#endif
 
 }  // namespace nn::atk

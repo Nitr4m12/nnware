@@ -41,7 +41,9 @@ void AdvancedWaveSoundPlayer::Finalize() {
 
     if (IsActive()) {
         SetActiveFlag(false);
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         ReleaseTracks();
+#endif
     }
 
     if (m_IsInitialized) {
@@ -251,8 +253,9 @@ void AdvancedWaveSoundPlayer::UpdateClip(ClipParam* pClipParam,
     if (pChannel == nullptr)
         return;
 
-    int remainingTimeMilliSeconds{
-        static_cast<int>(pChannel->GetLength() - (SoundFrameIntervalMicroSeconds / 1000)),
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
+    int32_t remainingTimeMilliSeconds{
+        static_cast<int32_t>(pChannel->GetLength() - (SoundFrameIntervalMicroSeconds / 1000)),
     };
     if (remainingTimeMilliSeconds <= 0) {
         StopClip(pClipParam);
@@ -260,6 +263,7 @@ void AdvancedWaveSoundPlayer::UpdateClip(ClipParam* pClipParam,
     }
 
     pChannel->SetLength(remainingTimeMilliSeconds);
+#endif
 
     float volume{1.0f};
     volume *= GetVolume();

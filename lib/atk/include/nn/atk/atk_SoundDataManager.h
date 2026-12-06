@@ -19,7 +19,11 @@ public:
 // NOLINTNEXTLINE(misc-multiple-inheritance)
 class SoundDataManager : public detail::driver::DisposeCallback, public detail::SoundArchiveLoader {
 public:
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    static const uint32_t BufferAlignSize{4};
+#else
     static const uint32_t BufferAlignSize{8};
+#endif
 
     SoundDataManager();
     ~SoundDataManager() override;
@@ -49,14 +53,24 @@ protected:
     const void* SetFileAddressToTable(SoundArchive::FileId fileId, const void* address) override;
     const void* GetFileAddressFromTable(SoundArchive::FileId fileId) const override;
     const void* GetFileAddressImpl(SoundArchive::FileId fileId) const override;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    audio::MemoryPoolType* GetMemoryPoolPointerFromTable(SoundArchive::FileId fileId) override;
+#endif
 
 private:
     bool CreateTables(void** pOutBuffer, const SoundArchive* pArchive, void* endAddress);
 
     struct FileAddress {
         const void* address;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        audio::MemoryPoolType memoryPool;
+#endif
     };
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    static_assert(sizeof(FileAddress) == 0x10);
+#else
     static_assert(sizeof(FileAddress) == 0x8);
+#endif
 
     using FileTable = detail::Util::Table<FileAddress>;
 

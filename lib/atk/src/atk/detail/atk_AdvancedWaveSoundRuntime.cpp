@@ -132,8 +132,8 @@ SoundStartable::StartResult AdvancedWaveSoundRuntime::PrepareImpl(
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     parameter.subMixIndex = startInfoReader.GetSubMixIndex();
 #endif
-    parameter.pWarcFile = pWarcFile;
     parameter.pAwsdFile = pAwsdFile;
+    parameter.pWarcFile = pWarcFile;
 
     sound->Prepare(parameter);
 

@@ -15,7 +15,9 @@ bool IsValidFileHeaderWsd(const void* waveSoundFile) {
 
     bool isSupportedVersion{
         header.signature == WaveSoundFileReader::SignatureFile &&
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
             header.byteOrder == BinaryFileHeader::ValidByteOrderMark &&
+#endif
             header.version >= SupportedFileVersionWsd && header.version <= CurrentFileVersionWsd,
     };
 

@@ -10,7 +10,11 @@
 namespace {
 
 const uint8_t OpusFileType{nn::atk::detail::StreamFileType_Opus};
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+const float OpusPitchMax{3.0f};
+#else
 const float OpusPitchMax{4.0f};
+#endif
 const uint32_t LoopRegionSizeMin{nn::atk::DataBlockSizeMarginSamples};
 
 }  // anonymous namespace
@@ -43,8 +47,10 @@ void StreamSoundPlayer::Initialize(OutputReceiver* pOutputReceiver)
     m_PlayingBlockLoopCounter = 0;
 #endif
     m_PrefetchOffset = 0;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_IsPrefetchRevisionCheckEnabled = false;
     m_PrefetchRevisionValue = 0;
+#endif
     m_DelayCount = 0;
     m_UseDelayCount = false;
     m_LoadFinishFlag = false;
@@ -214,8 +220,7 @@ bool StreamSoundPlayer::SetupTrack(const SetupArg& arg) {
         ++trackIndex;
     }
 
-    m_TrackCount = trackIndex <= 8 ? trackIndex : 8;
-
+    m_TrackCount = std::min(trackIndex, 8u);
     if (m_TrackCount == 0) {
         Finalize();
         return false;
@@ -244,11 +249,15 @@ void StreamSoundPlayer::Prepare(const PrepareArg& arg) {
     if (!m_IsInitialized)
         return;
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (!m_IsPreparedPrefetch)
+#endif
         SetPrepareBaseArg(arg.baseArg);
 
     m_ReportLoadingDelayFlag = false;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_IsStoppedByLoadingDelay = false;
+#endif
     m_IsSucceedPrepare = true;
 
     RequestLoadHeader(arg);
@@ -264,10 +273,12 @@ void StreamSoundPlayer::SetPrepareBaseArg(const PrepareBaseArg& baseArg) {
     m_SubMixIndex = baseArg.subMixIndex;
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_pLoader->SetRegionCallback(baseArg.regionCallback, baseArg.regionCallbackArg);
     m_pLoader->SetStreamSoundPlayer(this);
     m_pLoader->SetStreamDataInfo(&m_StreamDataInfo);
     m_pLoader->SetFileType(static_cast<StreamFileType>(m_FileType));
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     m_pLoader->SetDecodeMode(m_DecodeMode);
 #endif
@@ -278,6 +289,12 @@ void StreamSoundPlayer::SetPrepareBaseArg(const PrepareBaseArg& baseArg) {
 void StreamSoundPlayer::RequestLoadHeader(const PrepareArg& arg) {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     m_AssignNumber = g_TaskRequestIndexCount++;
+#endif
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_pLoader->SetRegionCallback(arg.baseArg.regionCallback, arg.baseArg.regionCallbackArg);
+    m_pLoader->SetStreamSoundPlayer(this);
+    m_pLoader->SetStreamDataInfo(&m_StreamDataInfo);
+    m_pLoader->SetFileType(static_cast<StreamFileType>(m_FileType));
 #endif
     m_pLoader->SetLoopParameter(m_LoopFlag, m_LoopStart, m_LoopEnd);
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
@@ -308,6 +325,7 @@ void StreamSoundPlayer::PreparePrefetch(const PreparePrefetchArg& arg) {
 
     SetPrepareBaseArg(arg.baseArg);
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (reader.IsIncludeRegionInfo()) {
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
         m_StreamDataInfo.isRegionIndexCheckEnabled = reader.IsRegionIndexCheckAvailable();
@@ -324,6 +342,7 @@ void StreamSoundPlayer::PreparePrefetch(const PreparePrefetchArg& arg) {
             return;
         }
     }
+#endif
 
     if (!ApplyStreamDataInfo(m_StreamDataInfo))
         return;
@@ -353,8 +372,13 @@ bool StreamSoundPlayer::ReadPrefetchFile(StreamSoundPrefetchFileReader& reader) 
     reader.ReadStreamSoundInfo(&info);
 
     m_StreamDataInfo.channelCount = reader.GetChannelCount();
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    m_StreamDataInfo.SetStreamSoundInfo(info);
+#else
     m_StreamDataInfo.SetStreamSoundInfo(info, reader.IsCrc32CheckAvailable());
+#endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (reader.IsCrc32CheckAvailable()) {
         m_IsPrefetchRevisionCheckEnabled = true;
         m_PrefetchRevisionValue = info.crc32Value;
@@ -362,6 +386,7 @@ bool StreamSoundPlayer::ReadPrefetchFile(StreamSoundPrefetchFileReader& reader) 
         m_IsPrefetchRevisionCheckEnabled = false;
         m_PrefetchRevisionValue = 0;
     }
+#endif
 
     m_ChannelCount = std::min<int32_t>(m_StreamDataInfo.channelCount, StreamChannelCount);
     return true;
@@ -553,10 +578,14 @@ bool StreamSoundPlayer::IsLoadingDelayState() const {
     if (!m_IsPrepared)
         return false;
 
-    if (m_pLoader->IsBusy() && IsBufferEmpty())
-        return true;
+    if (!m_pLoader->IsBusy() || !IsBufferEmpty())
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        return false;
+#else
+        return m_IsStoppedByLoadingDelay;
+#endif
 
-    return m_IsStoppedByLoadingDelay;
+    return true;
 }
 
 bool StreamSoundPlayer::IsBufferEmpty() const {
@@ -690,9 +719,10 @@ bool StreamSoundPlayer::LoadHeader(bool result, AdpcmParam** adpcmParam, uint16_
             if (m_Channels[ch].m_pVoice == nullptr)
                 return false;
         }
-
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         if (!CheckPrefetchRevision(m_StreamDataInfo))
             return false;
+#endif
     }
 
     if (!AllocStreamBuffers()) {
@@ -732,6 +762,7 @@ bool StreamSoundPlayer::LoadHeader(bool result, AdpcmParam** adpcmParam, uint16_
     return true;
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 bool StreamSoundPlayer::CheckPrefetchRevision(const StreamDataInfoDetail& streamDataInfo) const {
     if (!m_IsPrefetchRevisionCheckEnabled)
         return true;
@@ -743,6 +774,7 @@ bool StreamSoundPlayer::CheckPrefetchRevision(const StreamDataInfoDetail& stream
 
     return true;
 }
+#endif
 
 bool StreamSoundPlayer::AllocStreamBuffers() {
     for (int index{0}; index < m_ChannelCount; ++index) {
@@ -766,7 +798,6 @@ bool StreamSoundPlayer::AllocStreamBuffers() {
 
 void StreamSoundPlayer::UpdateLoadingBlockIndex() {
     void* bufferAddress[16];
-
     for (int ch{0}; ch < m_ChannelCount; ++ch) {
         bufferAddress[ch] =
             util::BytePtr(m_Channels[ch].m_pBufferAddress,
@@ -795,9 +826,8 @@ void StreamSoundPlayer::UpdateLoadingBlockIndex() {
     m_pLoader->RequestLoadData(bufferAddress, m_LoadingBufferBlockIndex, startOffsetSamples,
                                prefetchOffsetSamples, !IsStarted() ? 1 : 2);
 
-    if (m_LoadingBufferBlockIndex + 1 < static_cast<uint32_t>(m_BufferBlockCount))
-        ++m_LoadingBufferBlockIndex;
-    else
+    ++m_LoadingBufferBlockIndex;
+    if (m_LoadingBufferBlockIndex >= static_cast<uint32_t>(m_BufferBlockCount))
         m_LoadingBufferBlockIndex = 0;
 }
 
@@ -837,12 +867,14 @@ bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDat
         return false;
 #endif
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (!m_LoadWaitFlag && IsStoppedByLoadingDelay()) {
         m_ReportLoadingDelayFlag = true;
         m_IsStoppedByLoadingDelay = true;
         m_LoadWaitFlag = true;
         UpdatePauseStatus();
     }
+#endif
 
     if (loadDataParam.samples != 0) {
         for (int ch{0}; ch < m_ChannelCount; ++ch) {
@@ -984,7 +1016,9 @@ void StreamSoundPlayer::Update() {
 
     if (m_LoadWaitFlag && !m_pLoader->IsBusy() && !CheckDiskDriveError()) {
         m_LoadWaitFlag = false;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         m_IsStoppedByLoadingDelay = false;
+#endif
         UpdatePauseStatus();
     }
 
@@ -1042,7 +1076,12 @@ void StreamSoundPlayer::UpdateBuffer() {
     }
 
     position_t playSamplePosition{0};
-    if (IsLoadingDelayState() || (IsBufferEmpty() && m_LoadFinishFlag)) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    if (IsLoadingDelayState())
+#else
+    if (IsLoadingDelayState() || (IsBufferEmpty() && m_LoadFinishFlag))
+#endif
+    {
         int32_t previousBufferBlockIndex{static_cast<int32_t>(m_PlayingBufferBlockIndex) - 1};
         if (previousBufferBlockIndex < 0)
             previousBufferBlockIndex = m_BufferBlockCount - 1;
@@ -1190,20 +1229,22 @@ void StreamSoundPlayer::SetOutputParam(OutputParam* pOutOutputParam, const Outpu
     pOutOutputParam->span += trackData.span + trackParam.span;
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    for (int i{0}; i < OutputDevice_Count; ++i)
-        pOutOutputParam->send[i] += trackParam.send[i];
+    pOutOutputParam->mainSend += trackParam.mainSend;
+    pOutOutputParam->mainSend += trackData.mainSend + m_ItemData.mainSend;
 #else
     for (int i{0}; i < DefaultBusCount; ++i)
         pOutOutputParam->send[i] += trackParam.send[i];
-#endif
 
     pOutOutputParam->send[0] += trackData.mainSend + m_ItemData.mainSend;
+#endif
 
     for (int i{0}; i < AuxBus_Count; ++i) {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-        pOutOutputParam->send[i + 1] += trackParam.send[i + 1];
-#endif
+        pOutOutputParam->fxSend[i] += trackParam.fxSend[i];
+        pOutOutputParam->fxSend[i] += trackData.fxSend[i] + m_ItemData.fxSend[i];
+#else
         pOutOutputParam->send[i + 1] += trackData.fxSend[i] + m_ItemData.fxSend[i];
+#endif
     }
 }
 
@@ -1577,7 +1618,11 @@ void StreamSoundPlayer::SetTrackTvMainSend(uint32_t trackBitFlag, float send) {
     for (int trackNo{0}; trackNo < m_TrackCount && trackBitFlag != 0;
          ++trackNo, trackBitFlag >>= 1) {
         if (trackBitFlag & 1)
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+            m_Tracks[trackNo].m_TvParam.mainSend = send;
+#else
             m_Tracks[trackNo].m_TvParam.send[OutputDevice_Main] = send;
+#endif
     }
 }
 
@@ -1586,7 +1631,7 @@ void StreamSoundPlayer::SetTrackTvFxSend(uint32_t trackBitFlag, AuxBus bus, floa
          ++trackNo, trackBitFlag >>= 1) {
         if (trackBitFlag & 1)
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-            m_Tracks[trackNo].m_TvParam.send[bus + 1L] = send;
+            m_Tracks[trackNo].m_TvParam.fxSend[bus] = send;
 #else
             m_Tracks[trackNo].m_TvParam.send[bus + 1] = send;
 #endif
