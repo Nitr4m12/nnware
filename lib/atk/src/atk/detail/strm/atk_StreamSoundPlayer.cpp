@@ -699,6 +699,7 @@ int StreamSoundPlayer::GetTotalBufferBlockCount() const {
     return m_ChannelCount * m_BufferBlockCount;
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 bool StreamSoundPlayer::LoadHeader(bool result, AdpcmParam** adpcmParam, uint16_t assignNumber) {
     if (!m_IsInitialized)
         return false;
@@ -879,28 +880,30 @@ bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDat
     if (loadDataParam.samples != 0) {
         for (int ch{0}; ch < m_ChannelCount; ++ch) {
             const void* bufferAddress;
-            if (usePrefetchFlag)
+            if (usePrefetchFlag) {
                 bufferAddress =
                     util::ConstBytePtr(m_PrefetchDataInfo.dataAddress,
                                        (currentPrefetchBlockBytes * ch) +
                                            m_ChannelCount *
-                                               static_cast<ptrdiff_t>(currentPrefetchBlockIndex *
-                                                                      m_StreamDataInfo.blockSize))
+                                               static_cast<ptrdiff_t>(currentPrefetchBlockIndex) *
+                                               m_StreamDataInfo.blockSize)
                         .Get();
-            else
+            }
+            else {
                 bufferAddress = util::ConstBytePtr(m_Channels[ch].m_pBufferAddress,
                                                    (m_StreamDataInfo.blockSize +
                                                     StreamSoundLoader::DataBlockSizeMargin) *
                                                        loadDataParam.blockIndex)
                                     .Get();
+            }
 
             WaveBuffer* waveBuffer{&m_Channels[ch].m_WaveBuffer[loadDataParam.blockIndex]};
-            AdpcmContext* pAdpcmContext{&m_Channels[ch].m_AdpcmContext[loadDataParam.blockIndex]};
+            AdpcmContext* pAdpcmContext{};
 
-            if (loadDataParam.adpcmContextEnable)
+            if (loadDataParam.adpcmContextEnable) {
+                pAdpcmContext = &m_Channels[ch].m_AdpcmContext[loadDataParam.blockIndex];
                 pAdpcmContext->audioAdpcmContext = loadDataParam.adpcmContext[ch].audioAdpcmContext;
-            else
-                pAdpcmContext = nullptr;
+            }
 
             waveBuffer->Initialize();
 

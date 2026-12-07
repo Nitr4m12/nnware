@@ -742,6 +742,7 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSound(SoundHandle* h
                                  startInfo);
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     SoundHandle* handle, uint32_t soundId, detail::BasicSound::AmbientInfo* ambientArgInfo,
     SoundActor* actor, bool holdFlag, const char* soundArchiveName, const StartInfo* startInfo) {

@@ -972,7 +972,7 @@ bool StreamSoundLoader::LoadDataForOpus(DriverCommandStreamSoundLoadData* comman
     if (m_LoadingDataBlockIndex > m_LastBlockIndex) {
         if (!m_DataInfo->loopFlag)
             m_LoadFinishFlag = true;
-#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         else
             ++loopCount;
 #endif

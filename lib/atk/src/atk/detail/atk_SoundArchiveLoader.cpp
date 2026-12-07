@@ -44,6 +44,7 @@ bool SoundArchiveLoader::IsAvailable() const {
     return m_pSoundArchive->IsAvailable();
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 bool SoundArchiveLoader::LoadData(SoundArchive::ItemId itemId, SoundMemoryAllocatable* pAllocator,
                                   uint32_t loadFlag, size_t loadBlockSize) {
     if (!IsAvailable())
@@ -111,6 +112,7 @@ bool SoundArchiveLoader::LoadData(SoundArchive::ItemId itemId, SoundMemoryAlloca
     return result;
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 bool SoundArchiveLoader::LoadSequenceSound(SoundArchive::ItemId soundId,
                                            SoundMemoryAllocatable* pAllocator, uint32_t loadFlag,
                                            size_t loadBlockSize) {
@@ -225,6 +227,7 @@ bool SoundArchiveLoader::LoadWaveSound(SoundArchive::ItemId soundId,
     return true;
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 bool SoundArchiveLoader::LoadStreamSoundPrefetch(SoundArchive::ItemId soundId,
                                                  SoundMemoryAllocatable* pAllocator,
                                                  size_t loadBlockSize) {
@@ -353,6 +356,7 @@ const void* SoundArchiveLoader::LoadImpl(SoundArchive::FileId fileId,
     return fileAddress;
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 void* SoundArchiveLoader::LoadFile(SoundArchive::FileId fileId, SoundMemoryAllocatable* allocator,
                                    size_t loadBlockSize, bool needMemoryPool) {
     SoundArchive::FileInfo fileInfo;
@@ -368,7 +372,7 @@ void* SoundArchiveLoader::LoadFile(SoundArchive::FileId fileId, SoundMemoryAlloc
     void* buffer{};
     audio::MemoryPoolType* pPool{};
     if (needMemoryPool) {
-        pPool = static_cast<audio::MemoryPoolType*>(GetMemoryPoolPointerFromTable(fileId));
+        pPool = GetMemoryPoolPointerFromTable(fileId);
         buffer = allocator->Allocate(fileSize, DisposeCallbackFunc, pPool);
     } else {
         buffer = allocator->Allocate(bufferSize);

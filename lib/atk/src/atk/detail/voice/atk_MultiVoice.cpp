@@ -289,7 +289,7 @@ void MultiVoice::Update() {
     enum {
         NONE,
         RUN,
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
         STOP,
 #endif
         PAUSE,
@@ -324,7 +324,7 @@ void MultiVoice::Update() {
     case RUN:
         RunAllSdkVoice();
         break;
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     case STOP:
         StopAllSdkVoice();
         break;

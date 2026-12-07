@@ -6,6 +6,7 @@
 
 namespace nn::atk::detail::fnd {
 
+// NON_MATCHING on versions lower than 1.0.0
 size_t FileStreamImpl::Read(void* buf, size_t length, FndResult* result) {
     if (IsCacheEnabled())
         return m_StreamCache.Read(buf, length, result, m_pAccessLog, this);

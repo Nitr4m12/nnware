@@ -126,6 +126,9 @@ void SoundArchiveManager::SetParametersHook(SoundArchiveParametersHook* paramete
         SoundArchive* archive{const_cast<SoundArchive*>(iterator->GetSoundArchive())};
         archive->detail_SetParametersHook(parametersHook);
     }
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+    m_pParametersHook = parametersHook;
+#endif
 }
 
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
