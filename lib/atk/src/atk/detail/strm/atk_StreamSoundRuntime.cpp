@@ -249,6 +249,7 @@ StreamSound* StreamSoundRuntime::AllocSound(SoundArchive::ItemId soundId, int32_
 }
 #endif
 
+// NON_MATCHING on versions lower than 1.0.0
 SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
     const SoundArchive* pSoundArchive, const SoundDataManager* pSoundDataManager,
     SoundArchive::ItemId soundId, StreamSound* sound, const SoundArchive::SoundInfo* commonInfo,

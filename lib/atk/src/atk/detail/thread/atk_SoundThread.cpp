@@ -346,7 +346,9 @@ void SoundThread::RecordPerformanceInfo(audio::PerformanceInfo& src, os::Tick be
 
     SoundProfile dst;
     int32_t numVoices{0};
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     int32_t totalVoiceProcessingTime{0};
+#endif
     int32_t performanceEntryCount{0};
     const audio::PerformanceEntry* performanceEntries{src.GetEntries(&performanceEntryCount)};
 
@@ -364,7 +366,11 @@ void SoundThread::RecordPerformanceInfo(audio::PerformanceInfo& src, os::Tick be
 
         switch (static_cast<uint8_t>(performanceEntry.entryType)) {
         case audio::PerformanceEntryType_Voice:
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+            dst.voiceProcess.end += TimeSpan::FromMicroSeconds(performanceEntry.processingTime);
+#else
             totalVoiceProcessingTime += performanceEntry.processingTime;
+#endif
             dst._voiceIdTable[numVoices] = performanceEntry.id;
             dst._voiceProcessTable[numVoices] = time;
             ++numVoices;
@@ -453,7 +459,9 @@ void SoundThread::RecordPerformanceInfo(audio::PerformanceInfo& src, os::Tick be
 
     dst.nwFrameProcess.begin = beginTick;
     dst.nwFrameProcess.end = endTick;
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     dst.voiceProcess.end = TimeSpan::FromMicroSeconds(totalVoiceProcessingTime);
+#endif
     dst.rendererVoiceCount = numVoices;
     dst.nwVoiceCount = nwVoiceCount;
     dst.totalVoiceCount = numVoices + nwVoiceCount;

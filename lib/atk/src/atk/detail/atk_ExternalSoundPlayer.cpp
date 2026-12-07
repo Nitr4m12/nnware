@@ -89,7 +89,11 @@ void ExternalSoundPlayer::RemoveSound(BasicSound* sound) {
 void ExternalSoundPlayer::Finalize(SoundActor* actor) {
     for (auto itr{m_SoundList.begin()}; itr != m_SoundList.end();) {
         auto curItr{itr++};
-        [[maybe_unused]] const SoundActor* pActor{curItr->GetSoundActor()};
+#if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
+        const SoundActor* pActor{curItr->GetSoundActor()};
+        if (pActor != &*actor)
+            continue;
+#endif
 
         curItr->DetachSoundActor(actor);
         RemoveSound(&*curItr);

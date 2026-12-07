@@ -122,7 +122,7 @@ bool StreamSoundPrefetchFileReader::ReadRegionInfo(StreamSoundFile::RegionInfo* 
     if (m_RegionDataOffset == 0 || m_RegionInfoBytes == 0)
         return false;
 
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     position_t offset{m_RegionDataOffset + m_RegionInfoBytes * regionIndex};
 #else
     position_t offset{

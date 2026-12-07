@@ -199,7 +199,9 @@ SoundStartable::StartResult WaveSoundRuntime::PrepareImpl(const SoundArchive* pS
     }
 
     int release{127};
-    [[maybe_unused]] bool isContextCalculationSkipMode{false};
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    bool isContextCalculationSkipMode{false};
+#endif
     int waveSoundParameterFlag{0};
 
     if (wsdFile == nullptr || waveFile == nullptr) {

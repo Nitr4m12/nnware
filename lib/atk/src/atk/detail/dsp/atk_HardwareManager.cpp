@@ -1092,20 +1092,20 @@ void HardwareManager::Finalize() {
     if (m_IsInitializedEffect) {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
         for (int subMixIndex{0}; subMixIndex < SubMixCountMax; ++subMixIndex) {
-            for (int i{0}; i < AuxBus_Count; ++i) {
-                FinalizeEffect(static_cast<AuxBus>(i), OutputDevice_Main, subMixIndex);
-                FinalizeAuxEffect(static_cast<AuxBus>(i), OutputDevice_Main, subMixIndex);
+            for (int bus{0}; bus < AuxBus_Count; ++bus) {
+                FinalizeEffect(static_cast<AuxBus>(bus), OutputDevice_Main, subMixIndex);
+                FinalizeAuxEffect(static_cast<AuxBus>(bus), OutputDevice_Main, subMixIndex);
             }
         }
 #else
-        for (int i{0}; i < AuxBus_Count; ++i) {
-            FinalizeEffect(static_cast<AuxBus>(i), OutputDevice_Main, 0);
-            FinalizeAuxEffect(static_cast<AuxBus>(i), OutputDevice_Main, 0);
+        for (int bus{0}; bus < AuxBus_Count; ++bus) {
+            FinalizeEffect(static_cast<AuxBus>(bus), OutputDevice_Main, 0);
+            FinalizeAuxEffect(static_cast<AuxBus>(bus), OutputDevice_Main, 0);
         }
 
-        for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i) {
-            FinalizeEffect(static_cast<AuxBus>(i), OutputDevice_Main, 1);
-            FinalizeAuxEffect(static_cast<AuxBus>(i), OutputDevice_Main, 1);
+        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+            FinalizeEffect(static_cast<AuxBus>(bus), OutputDevice_Main, 1);
+            FinalizeAuxEffect(static_cast<AuxBus>(bus), OutputDevice_Main, 1);
         }
 #endif
 
@@ -1184,6 +1184,7 @@ void HardwareManager::FinalizeAuxEffectForAdditionalSubMix() {
 }
 #endif
 
+// NON_MATCHING on versions lower than 1.0.0
 void HardwareManager::Update() {
     fnd::ScopedLock<fnd::CriticalSection> lock{m_UpdateHardwareManagerLock};
     if (m_IsInitializedEffect) {
@@ -1275,17 +1276,6 @@ void HardwareManager::UpdateEffect() {
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     for (int device{0}; device < OutputDevice_Count; ++device) {
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-        for (int subMixIndex{0}; subMixIndex < SubMixCountMax; ++subMixIndex) {
-            for (int bus{0}; bus < AuxBus_Count; ++bus) {
-                EffectAuxListScopedLock lock;
-                for (auto itr{m_EffectAuxList[device][bus][subMixIndex].begin()};
-                     itr != m_EffectAuxList[device][bus][subMixIndex].end(); ++itr) {
-                    itr->Update();
-                }
-            }
-        }
-#else
         for (int bus{0}; bus < AuxBus_Count; ++bus) {
             EffectAuxListScopedLock lock;
             for (auto itr{m_EffectAuxList[device][bus][SubMixMainBusIndex].begin()};
@@ -1294,14 +1284,18 @@ void HardwareManager::UpdateEffect() {
             }
         }
 
-        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        for (int bus{0}; bus < AuxBus_Count; ++bus)
+#else
+        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus)
+#endif
+        {
             EffectAuxListScopedLock lock;
             for (auto itr{m_EffectAuxList[device][bus][1].begin()};
                  itr != m_EffectAuxList[device][bus][1].end(); ++itr) {
                 itr->Update();
             }
         }
-#endif
     }
 
     {
@@ -1402,7 +1396,6 @@ void HardwareManager::ExecuteAudioRendererRendering(){
 }
 #endif
 
-// NON_MATCHING: structure of the Result checks
 Result HardwareManager::RequestUpdateAudioRenderer() {
     UpdateAudioRendererScopedLock lock;
     Result result{audio::RequestUpdateAudioRenderer(m_RendererHandle, &m_Config)};
@@ -1410,12 +1403,16 @@ Result HardwareManager::RequestUpdateAudioRenderer() {
     ++m_AudioRendererUpdateCount;
 #endif
 
-    if (!result.IsSuccess() && result.GetModule() == 153) {
-        if (result::detail::ErrorRange<153, 41, 42>::Includes(result))
-            NN_ABORT;
+    if (!result.IsSuccess()) {
+        if (result.GetModule() != 153)
+            return result;
 
-        if (result::detail::ErrorRange<153, 42, 43>::Includes(result))
-            NN_ABORT;
+        if (!result::detail::ErrorRange<153, 42, 43>::Includes(result)) {
+            if (result::detail::ErrorRange<153, 41, 42>::Includes(result))
+                NN_ABORT;
+
+            return result;
+        }
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         if (m_IsMemoryPoolAttachCheckEnabled)
@@ -1540,17 +1537,6 @@ void HardwareManager::SetOutputMode(OutputMode mode, OutputDevice device) {
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     for (int i{0}; i < OutputDevice_Count; ++i) {
-#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-        for (int subMixIndex{0}; subMixIndex < SubMixCountMax; ++subMixIndex) {
-            for (int bus{0}; bus < AuxBus_Count; ++bus) {
-                EffectAuxListScopedLock lock;
-                for (auto itr{m_EffectAuxList[i][bus][subMixIndex].begin()};
-                     itr != m_EffectAuxList[i][bus][subMixIndex].end(); ++itr) {
-                    itr->OnChangeOutputMode();
-                }
-            }
-        }
-#else
         for (int bus{0}; bus < AuxBus_Count; ++bus) {
             EffectAuxListScopedLock lock;
             for (auto itr{m_EffectAuxList[i][bus][SubMixMainBusIndex].begin()};
@@ -1559,14 +1545,18 @@ void HardwareManager::SetOutputMode(OutputMode mode, OutputDevice device) {
             }
         }
 
-        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        for (int bus{0}; bus < AuxBus_Count; ++bus)
+#else
+        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus)
+#endif
+        {
             EffectAuxListScopedLock lock;
             for (auto itr{m_EffectAuxList[i][bus][1].begin()};
                  itr != m_EffectAuxList[i][bus][1].end(); ++itr) {
                 itr->OnChangeOutputMode();
             }
         }
-#endif
     }
 
     {
@@ -1951,6 +1941,7 @@ void HardwareManager::RemoveEffectFromAdditionalSubMix(EffectAux* pEffect) {
     }
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 void HardwareManager::ClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
     if (subMixIndex == 0 && m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled) {
         audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
@@ -2111,12 +2102,14 @@ void HardwareManager::SetMainBusChannelVolumeForAdditionalEffect(float volume,
                                                                  int32_t destChannelIndex) {
     float clampedVolume{fnd::Clamp(volume, 0.0f, 128.0f)};
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    m_MainBusChannelVolumeForAdditionalEffect[0][srcChannelIndex][destChannelIndex] = clampedVolume;
+    m_MainBusChannelVolumeForAdditionalEffect[SubMixMainBusIndex][srcChannelIndex]
+                                             [destChannelIndex] = clampedVolume;
     audio::SetSubMixMixVolume(&m_SubMix[1], &m_FinalMix, clampedVolume,
                               m_AdditionalEffectChannelIndexSettings[srcChannelIndex],
                               m_SubMixChannelIndexSettings[destChannelIndex]);
 #else
-    m_SubMix[1].SetSendImpl(0, srcChannelIndex, 0, destChannelIndex, clampedVolume);
+    m_SubMix[1].SetSendImpl(SubMixMainBusIndex, srcChannelIndex, SubMixMainBusIndex,
+                            destChannelIndex, clampedVolume);
 #endif
 }
 
@@ -2126,7 +2119,8 @@ float HardwareManager::GetMainBusChannelVolumeForAdditionalEffect(int32_t srcCha
     return m_MainBusChannelVolumeForAdditionalEffect[SubMixMainBusIndex][srcChannelIndex]
                                                     [destChannelIndex];
 #else
-    return m_SubMix[1].GetSendImpl(0, srcChannelIndex, 0, destChannelIndex);
+    return m_SubMix[1].GetSendImpl(SubMixMainBusIndex, srcChannelIndex, SubMixMainBusIndex,
+                                   destChannelIndex);
 #endif
 }
 
@@ -2139,8 +2133,8 @@ void HardwareManager::SetAuxBusChannelVolumeForAdditionalEffect(AuxBus bus, floa
         clampedVolume;
     UpdateAuxBusMixVolume(bus, 1, false);
 #else
-    m_SubMix[1].SetSendImpl(ConvertAuxBusIndexToSubMixBusIndex(bus), srcChannelIndex, 0,
-                            destChannelIndex, clampedVolume);
+    m_SubMix[1].SetSendImpl(ConvertAuxBusIndexToSubMixBusIndex(bus), srcChannelIndex,
+                            SubMixMainBusIndex, destChannelIndex, clampedVolume);
 #endif
 }
 

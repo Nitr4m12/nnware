@@ -30,7 +30,7 @@ bool SoundDataManager::Initialize(const SoundArchive* pArchive, void* buffer, si
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandDisposeCallback>()};
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     if (command == nullptr)
         return false;
 #endif
@@ -70,7 +70,7 @@ void SoundDataManager::Finalize() {
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
 
     auto* command{cmdmgr.AllocCommand<detail::DriverCommandDisposeCallback>()};
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     if (command == nullptr)
         return;
 #endif
@@ -223,8 +223,10 @@ void SoundDataManager::InvalidateSoundData(const void* address, size_t size) {
     detail::DriverCommand& cmdmgr{detail::DriverCommand::GetInstance()};
     if (cmdmgr.IsAvailable()) {
         auto* command{cmdmgr.AllocCommand<detail::DriverCommandInvalidateData>()};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
         if (command == nullptr)
             return;
+#endif
 
         command->id = detail::DriverCommandId_InvalidateData;
         command->mem = address;

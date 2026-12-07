@@ -27,36 +27,25 @@ SequenceTrack::ParseResult MmlParser::Parse(MmlSequenceTrack* track, bool doNote
         doExecCommand = trackParam.cmpFlag;
     }
 
-    switch (cmd) {
-    case MmlCommand::Mml_Time:
+    if (cmd == MmlCommand::Mml_Time) {
         cmd = ReadByte(&trackParam.currentAddr);
         argType2 = SeqArgType_S16;
-        break;
-    case MmlCommand::Mml_TimeRandom:
+    } else if (cmd == MmlCommand::Mml_TimeRandom) {
         cmd = ReadByte(&trackParam.currentAddr);
         argType2 = SeqArgType_Random;
-        break;
-    case MmlCommand::Mml_TimeVariable:
+    } else if (cmd == MmlCommand::Mml_TimeVariable) {
         cmd = ReadByte(&trackParam.currentAddr);
         argType2 = SeqArgType_Variable;
-        break;
-    default:
-        break;
     }
 
-    switch (cmd) {
-    case MmlCommand::Mml_Random:
+    if (cmd == MmlCommand::Mml_Random) {
         cmd = ReadByte(&trackParam.currentAddr);
         argType = SeqArgType_Random;
         useArgType = true;
-        break;
-    case MmlCommand::Mml_Variable:
+    } else if (cmd == MmlCommand::Mml_Variable) {
         cmd = ReadByte(&trackParam.currentAddr);
         argType = SeqArgType_Variable;
         useArgType = true;
-        break;
-    default:
-        break;
     }
 
     if ((cmd & 0b10000000) == 0) {
