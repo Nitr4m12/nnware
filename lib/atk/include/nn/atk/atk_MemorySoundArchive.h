@@ -27,6 +27,10 @@ private:
     const void* m_pBuffer{};
     detail::SoundArchiveFileReader m_ArchiveReader;
 };
-// static_assert(sizeof(MemorySoundArchive) == 0x2f0);
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+static_assert(sizeof(MemorySoundArchive) == 0x2f8);
+#else
+static_assert(sizeof(MemorySoundArchive) == 0x2f0);
+#endif
 
 }  // namespace nn::atk
