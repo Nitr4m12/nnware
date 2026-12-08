@@ -8,7 +8,7 @@ class AddonSoundArchive : public MemorySoundArchive {
 public:
     ~AddonSoundArchive() override = default;
 
-    bool IsAddon() const override;
+    bool IsAddon() const override { return true; }
 };
 
 }  // namespace nn::atk
