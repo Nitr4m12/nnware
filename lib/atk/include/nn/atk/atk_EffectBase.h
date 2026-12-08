@@ -41,8 +41,8 @@ public:
     virtual bool AddEffect(audio::AudioRendererConfig* pConfig, OutputMixer* pOutputMixer) = 0;
 #endif
 
-    virtual void SetEffectInputOutput(const int8_t* input, const int8_t* output, int inputCount,
-                                      int outputCount) = 0;
+    virtual void SetEffectInputOutput(const int8_t* input, const int8_t* output, int32_t inputCount,
+                                      int32_t outputCount) = 0;
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     virtual void RemoveEffect(audio::AudioRendererConfig* pConfig,
@@ -54,13 +54,13 @@ public:
 
     virtual bool IsRemovable() const = 0;
 
-    virtual void UpdateBuffer(int numChannels, void** buffer, size_t bufferSize,
-                              SampleFormat format, int sampleRate, OutputMode mode);
+    virtual void UpdateBuffer(int32_t numChannels, void** buffer, size_t bufferSize,
+                              SampleFormat format, int32_t sampleRate, OutputMode mode);
 
     SampleRate GetSampleRate() const;
     bool SetSampleRate(SampleRate rate);
 
-    virtual void GetChannelIndex(ChannelIndex* pChannel, int channelCount) const;
+    virtual void GetChannelIndex(ChannelIndex* pChannel, int32_t channelCount) const;
     virtual int32_t GetChannelSettingCountMax() const;
 
     virtual void OnChangeOutputMode();
