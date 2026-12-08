@@ -443,6 +443,12 @@ public:
 
     LowLevelVoiceAllocator& GetLowLevelVoiceAllocator() { return m_LowLevelVoiceAllocator; }
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    int8_t* GetVoiceMixBufferIndices() {
+        return m_VoiceMixChannelIndexSettings;
+    }
+#endif
+
     int32_t GetChannelCount() const;
     int32_t GetChannelCountMax() const;
 
