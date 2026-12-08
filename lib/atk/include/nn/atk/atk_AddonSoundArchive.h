@@ -4,6 +4,11 @@
 
 namespace nn::atk {
 
-class AddonSoundArchive : public MemorySoundArchive {};  // TODO
+class AddonSoundArchive : public MemorySoundArchive {
+public:
+    ~AddonSoundArchive() override = default;
+
+    bool IsAddon() const override;
+};
 
 }  // namespace nn::atk
