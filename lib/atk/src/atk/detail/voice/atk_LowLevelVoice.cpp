@@ -390,11 +390,9 @@ void LowLevelVoice::UpdateMixVolume(const OutputMix& outputMix, OutputMode outpu
                 GetOutputReceiverMixBufferIndex(m_pOutputReceiver, channelIndex, busIndex),
             };
             const float volume{
-                // NOLINTBEGIN(readability-avoid-nested-conditional-operator)
-                isSurroundMode   ? GetClampedVoiceVolume(outputMix.channelGain[mixBufferIndex]) :
-                channelIndex < 2 ? GetClampedVoiceVolume(outputMix.channelGain[mixBufferIndex]) :
-                                   0.0f,
-                // NOLINTEND(readability-avoid-nested-conditional-operator)
+                isSurroundMode || channelIndex < 2 ?
+                    GetClampedVoiceVolume(outputMix.channelGain[mixBufferIndex]) :
+                    0.0f,
             };
             SetVoiceMixVolume(volume, mixBufferIndex);
         }
@@ -402,8 +400,25 @@ void LowLevelVoice::UpdateMixVolume(const OutputMix& outputMix, OutputMode outpu
 #endif
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 // TODO: LowLevelVoice::UpdateMixVolumeOnSubMix
-// TODO: LowLevelVoice::UpdateMixVolumeOnFinalMix
+
+void LowLevelVoice::UpdateMixVolumeOnFinalMix(const OutputMix& outputMix, OutputMode outputMode) {
+    const bool isSurroundMode{outputMode == OutputMode_Surround};
+    const int32_t channelCount{detail::driver::HardwareManager::GetInstance().GetChannelCountMax()};
+    int8_t* voiceMixBufferIndices{
+        detail::driver::HardwareManager::GetInstance().GetVoiceMixBufferIndices(),
+    };
+    for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
+        if (!isSurroundMode && channelIndex >= 2) {
+            SetVoiceMixVolume(0.0f, voiceMixBufferIndices[channelIndex]);
+        } else {
+            const float volume{GetClampedVoiceVolume(outputMix.channelGain[channelIndex])};
+            SetVoiceMixVolume(volume, voiceMixBufferIndices[channelIndex]);
+        }
+    }
+}
+#endif
 
 void LowLevelVoice::UpdateVolume(const VoiceParam& voiceParam) {
     float volume{GetClampedVoiceVolume(voiceParam.m_Volume)};
