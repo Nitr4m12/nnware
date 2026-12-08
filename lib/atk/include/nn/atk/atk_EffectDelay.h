@@ -98,6 +98,8 @@ public:
     bool IsRemovable() const override;
     bool IsClearable();
 
+    int32_t GetChannelSettingCountMax() const override { return ChannelSettingCountMax; }
+
     bool SetChannelMode(ChannelMode mode);
     ChannelMode GetChannelMode() const;
 
