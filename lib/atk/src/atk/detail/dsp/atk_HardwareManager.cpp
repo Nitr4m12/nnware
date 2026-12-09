@@ -222,7 +222,8 @@ void HardwareManager::SetupMixBufferIndices(int32_t channelCount) {
 
     for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
         for (int channel{0}; channel < ChannelCountForAdditionalEffect; ++channel) {
-            m_AuxBusMixBufferIndicesForAdditionalEffect[bus][channel] = channel + (bus + 1) * ChannelCountForAdditionalEffect;
+            m_AuxBusMixBufferIndicesForAdditionalEffect[bus][channel] =
+                channel + (bus + 1) * ChannelCountForAdditionalEffect;
         }
     }
 
@@ -800,42 +801,28 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
 #endif
 
     if (parameter.IsRecordingEnabled()) {
-        ptrWorkBuffer.AlignUp(4096);
-        workBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
-            &m_AudioRendererParameter, GetChannelCountMax(),
-            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
-
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
-        audio::AcquireMemoryPool(&m_Config, &m_RecordingCircularBufferSinkMemoryPool,
-                                 ptrWorkBuffer.Get(), granularitySize);
-        [[maybe_unused]] bool resultForPool{
-            audio::RequestAttachMemoryPool(&m_RecordingCircularBufferSinkMemoryPool),
-        };
+        NN_ABORT_IF_FAIL(SetupCircularBufferSink(ptrWorkBuffer, m_RecordingCircularBufferSink,
+                                                 m_RecordingCircularBufferSinkMemoryPool,
+                                                 parameter.GetRecordingAudioFrameCount()))
 
-#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
-        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(&m_Config, &m_RecordingCircularBufferSink,
-                                                      &m_FinalMix, m_AudioChannelIndexSettings,
-                                                      GetChannelCountMax(), ptrWorkBuffer.Get(),
-                                                      workBufferSize, audio::SampleFormat_PcmInt16))
-#else
-        NN_ABORT_IF_FAIL(audio::AddCircularBufferSink(&m_Config, &m_RecordingCircularBufferSink,
-                                                      &m_FinalMix, m_FinalMixChannelIndexSettings,
-                                                      GetChannelCountMax(), ptrWorkBuffer.Get(),
-                                                      workBufferSize, audio::SampleFormat_PcmInt16))
-#endif
-
-        ptrWorkBuffer += granularitySize;
         m_RecordingBuffer = ptrWorkBuffer.Get();
         m_RecordingBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
             &m_AudioRendererParameter, GetChannelCountMax(),
             parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
         m_IsRecordingEnabled = true;
 #else
+        ptrWorkBuffer.AlignUp(audio::MemoryPoolType::AddressAlignment);
+        workBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
+            &m_AudioRendererParameter, GetChannelCountMax(),
+            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
+
         m_RecordingBufferSize = workBufferSize;
         m_RecordingCircularBufferSinkBuffer = ptrWorkBuffer.Get();
 
-        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
+        const size_t granularitySize{
+            util::align_up(workBufferSize, audio::MemoryPoolType::AddressAlignment),
+        };
         AttachMemoryPool(&m_RecordingCircularBufferSinkMemoryPool,
                          m_RecordingCircularBufferSinkBuffer, granularitySize, false);
         StartRecordingCircularBufferSink();
@@ -849,34 +836,12 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
 
     if (parameter.IsUserCircularBufferSinkEnabled()) {
         util::BytePtr ptrCircularBufferSinkBuffer{circularBufferSinkBuffer};
-        ptrCircularBufferSinkBuffer.AlignUp(4096);
-        workBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
-            &m_AudioRendererParameter, GetChannelCountMax(),
-            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
-
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
-        audio::AcquireMemoryPool(&m_Config, &m_UserCircularBufferSinkMemoryPool,
-                                 ptrCircularBufferSinkBuffer.Get(), granularitySize);
-        [[maybe_unused]] bool resultForPool{
-            audio::RequestAttachMemoryPool(&m_UserCircularBufferSinkMemoryPool),
-        };
-
-#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
         Result result{
-            audio::AddCircularBufferSink(&m_Config, &m_UserCircularBufferSink, &m_FinalMix,
-                                         m_AudioChannelIndexSettings, GetChannelCountMax(),
-                                         ptrCircularBufferSinkBuffer.Get(), workBufferSize,
-                                         audio::SampleFormat_PcmInt16),
+            SetupCircularBufferSink(ptrCircularBufferSinkBuffer, m_UserCircularBufferSink,
+                                    m_UserCircularBufferSinkMemoryPool,
+                                    parameter.GetRecordingAudioFrameCount()),
         };
-#else
-        Result result{
-            audio::AddCircularBufferSink(&m_Config, &m_UserCircularBufferSink, &m_FinalMix,
-                                         m_FinalMixChannelIndexSettings, GetChannelCountMax(),
-                                         ptrCircularBufferSinkBuffer.Get(), workBufferSize,
-                                         audio::SampleFormat_PcmInt16),
-        };
-#endif
 
         m_UserCircularBufferSinkBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
             &m_AudioRendererParameter, GetChannelCountMax(),
@@ -885,10 +850,17 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
         if (result.IsFailure())
             NN_ABORT;
 #else
+        ptrCircularBufferSinkBuffer.AlignUp(audio::MemoryPoolType::AddressAlignment);
+        workBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
+            &m_AudioRendererParameter, GetChannelCountMax(),
+            parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
+
         m_UserCircularBufferSinkBufferSize = workBufferSize;
         m_UserCircularBufferSinkBuffer = ptrCircularBufferSinkBuffer.Get();
 
-        const size_t granularitySize{util::align_up(workBufferSize, 4096)};
+        const size_t granularitySize{
+            util::align_up(workBufferSize, audio::MemoryPoolType::AddressAlignment),
+        };
         AttachMemoryPool(&m_UserCircularBufferSinkMemoryPool, m_UserCircularBufferSinkBuffer,
                          granularitySize, false);
         StartUserCircularBufferSink(true);
@@ -1063,6 +1035,39 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
     return nn::ResultSuccess();
 }
 
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+Result HardwareManager::SetupCircularBufferSink(util::BytePtr& ptrCircularBufferSinkBuffer,
+                                                audio::CircularBufferSinkType& sink,
+                                                audio::MemoryPoolType& memoryPool,
+                                                int32_t frameCount) {
+    ptrCircularBufferSinkBuffer.AlignUp(audio::MemoryPoolType::AddressAlignment);
+
+    size_t bufferSize{
+        audio::GetRequiredBufferSizeForCircularBufferSink(&m_AudioRendererParameter,
+                                                          GetChannelCountMax(), frameCount,
+                                                          audio::SampleFormat_PcmInt16),
+    };
+    const size_t granularitySize{
+        util::align_up(bufferSize, audio::MemoryPoolType::AddressAlignment),
+    };
+    void* buffer{ptrCircularBufferSinkBuffer.Get()};
+    ptrCircularBufferSinkBuffer += granularitySize;
+
+    audio::AcquireMemoryPool(&m_Config, &memoryPool, buffer, granularitySize);
+    audio::RequestAttachMemoryPool(&memoryPool);
+
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    return audio::AddCircularBufferSink(&m_Config, &sink, &m_FinalMix, m_AudioChannelIndexSettings,
+                                        GetChannelCountMax(), buffer, bufferSize,
+                                        audio::SampleFormat_PcmInt16);
+#else
+    return audio::AddCircularBufferSink(&m_Config, &sink, &m_FinalMix,
+                                        m_FinalMixChannelIndexSettings, GetChannelCountMax(),
+                                        buffer, bufferSize, audio::SampleFormat_PcmInt16);
+#endif
+}
+#endif
+
 #if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
 void HardwareManager::SetEndUserOutputMode(OutputMode mode) {
     m_EndUserOutputMode[OutputDevice_Main] = mode;
@@ -1218,7 +1223,7 @@ void HardwareManager::FinalizeAuxEffectForAdditionalSubMix() {
 }
 #endif
 
-// NON_MATCHING on versions lower than 1.0.0
+// NON_MATCHING on versions lower than 3.0.0
 void HardwareManager::Update() {
     fnd::ScopedLock<fnd::CriticalSection> lock{m_UpdateHardwareManagerLock};
     if (m_IsInitializedEffect) {
@@ -1228,8 +1233,13 @@ void HardwareManager::Update() {
             const int subMixIndex{SubMixMainBusIndex};
             bool isMute{false};
             if (m_IsCompatibleBusVolumeEnabled &&
-                GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
+                GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty()) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                isMute = true;
+#else
                 isMute = GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
+#endif
+            }
 
             if (!m_AuxUserVolume[bus].IsFinished()) {
                 m_AuxUserVolume[bus].Update();
@@ -1249,8 +1259,13 @@ void HardwareManager::Update() {
                 const int subMixIndex{1};
                 bool isMute{false};
                 if (m_IsCompatibleBusVolumeEnabled &&
-                    GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty())
+                    GetEffectList(auxBus, OutputDevice_Main, subMixIndex).empty()) {
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                    isMute = true;
+#else
                     isMute = GetEffectAuxList(auxBus, OutputDevice_Main, subMixIndex).empty();
+#endif
+                }
 
                 if (!m_AuxUserVolumeForAdditionalEffect[bus].IsFinished()) {
                     m_AuxUserVolumeForAdditionalEffect[bus].Update();
@@ -1359,6 +1374,10 @@ void HardwareManager::UpdateEffect() {
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex) {
+    UpdateAuxBusMixVolume(bus, subMixIndex, false);
+}
+
 // NON_MATCHING
 void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool isVolumeMute) {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)

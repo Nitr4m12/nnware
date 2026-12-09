@@ -184,8 +184,7 @@ public:
             if (count == 0)
                 return false;
 
-            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
-            *value = *util::ConstBytePtr(&bitFlag, count * sizeof(uint32_t)).Get<uint32_t>();
+            *value = *util::ConstBytePtr(this, count * sizeof(uint32_t)).Get<uint32_t>();
             return true;
         }
 
@@ -194,8 +193,7 @@ public:
             if (count == 0)
                 return false;
 
-            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
-            *value = *util::ConstBytePtr(&bitFlag, count * sizeof(float)).Get<float>();
+            *value = *util::ConstBytePtr(this, count * sizeof(float)).Get<float>();
             return true;
         }
 

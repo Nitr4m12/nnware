@@ -245,20 +245,25 @@ void WaveSoundPlayer::Update() {
     default:
         if (m_DelayCount > 0) {
             --m_DelayCount;
-        } else if (IsActive() && IsStarted()) {
-            if (!IsPause()) {
-                if (!m_WavePlayFlag) {
-                    if (!StartChannel()) {
-                        FinishPlayer();
-                        return;
-                    }
-                } else if (m_pChannel == nullptr) {
+            return;
+        }
+
+        if (!IsActive() || !IsStarted())
+            return;
+
+        if (!IsPause()) {
+            if (m_WavePlayFlag) {
+                if (m_pChannel == nullptr) {
                     FinishPlayer();
                     return;
                 }
+            } else if (!StartChannel()) {
+                FinishPlayer();
+                return;
             }
-            UpdateChannel();
         }
+
+        UpdateChannel();
     }
 }
 
