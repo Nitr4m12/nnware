@@ -265,6 +265,11 @@ public:
 
     void SetupAudioRendererParameter(audio::AudioRendererParameter* pOutValue,
                                      const HardwareManagerParameter& parameter) const;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+    Result SetupCircularBufferSink(util::BytePtr& ptrCircularBufferSink,
+                                   audio::CircularBufferSinkType& sink,
+                                   audio::MemoryPoolType& memoryPool, int32_t frameCount);
+#endif
 
     size_t GetRequiredMemSize(const HardwareManagerParameter& hardwareManagerParameter) const;
     size_t GetRequiredMemSizeForMemoryPool(int32_t voiceCount) const;
