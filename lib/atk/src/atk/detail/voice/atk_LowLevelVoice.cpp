@@ -401,13 +401,89 @@ void LowLevelVoice::UpdateMixVolume(const OutputMix& outputMix, OutputMode outpu
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-// TODO: LowLevelVoice::UpdateMixVolumeOnSubMix
+void LowLevelVoice::UpdateMixVolumeOnSubMix(const OutputMix& outputMix, OutputMode outputMode) {
+    const bool isSurroundMode{outputMode == OutputMode_Surround};
+    const bool isEffectEnabled{driver::HardwareManager::GetInstance().IsEffectInitialized()};
+    const int32_t channelCount{detail::driver::HardwareManager::GetInstance().GetChannelCountMax()};
+    auto GetHardwareManager{
+        []() -> detail::driver::HardwareManager& {
+            return detail::driver::HardwareManager::GetInstance();
+        },
+    };
+
+    if (m_SubMixIndex == 0) {
+        const int8_t* mainBusMixBufferIndices{GetHardwareManager().GetMainBusMixBufferIndices()};
+        for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
+            if (!isSurroundMode && channelIndex >= 2) {
+                SetVoiceMixVolume(0.0f, mainBusMixBufferIndices[channelIndex]);
+                continue;
+            }
+
+            const float volume{GetClampedVoiceVolume(outputMix.channelGain[channelIndex])};
+            SetVoiceMixVolume(volume, mainBusMixBufferIndices[channelIndex]);
+        }
+
+        if (isEffectEnabled) {
+            auto BusCount{
+                [&GetHardwareManager]() { return GetHardwareManager().GetAuxBusTypeCount(); },
+            };
+            for (int busIndex{0}; busIndex < BusCount(); ++busIndex) {
+                const int8_t* auxBusMixBufferIndices{
+                    GetHardwareManager().GetAuxBusMixBufferIndices(busIndex),
+                };
+                for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
+                    if (!isSurroundMode && channelIndex >= 2) {
+                        SetVoiceMixVolume(0.0f, auxBusMixBufferIndices[channelIndex]);
+                        continue;
+                    }
+
+                    const int32_t srcIdx{channelIndex + (busIndex + 1) * ChannelIndex_Count};
+                    const float volume{GetClampedVoiceVolume(outputMix.channelGain[srcIdx])};
+                    SetVoiceMixVolume(volume, auxBusMixBufferIndices[channelIndex]);
+                }
+            }
+        }
+
+        return;
+    }
+
+    auto BusCount{
+        [&GetHardwareManager]() {
+            return GetHardwareManager().GetAuxBusTypeCountForAdditionalEffect();
+        },
+    };
+    auto ChannelCount{
+        [&GetHardwareManager]() {
+            return GetHardwareManager().GetChannelCountForAdditionalEffect();
+        },
+    };
+    const int8_t* mainBusMixBufferIndices{
+        GetHardwareManager().GetMainBusMixBufferIndicesForAdditionalEffect(),
+    };
+    for (int channelIndex{0}; channelIndex < ChannelCount(); ++channelIndex) {
+        const float volume{GetClampedVoiceVolume(outputMix.channelGain[channelIndex])};
+        SetVoiceMixVolume(volume, mainBusMixBufferIndices[channelIndex]);
+    }
+
+    if (isEffectEnabled) {
+        for (int busIndex{0}; busIndex < BusCount(); ++busIndex) {
+            const int8_t* auxBusMixBufferIndices{
+                GetHardwareManager().GetAuxBusMixBufferIndicesForAdditionalEffect(busIndex),
+            };
+            for (int channelIndex{0}; channelIndex < ChannelCount(); ++channelIndex) {
+                const int32_t srcIdx{channelIndex + (busIndex + 1) * ChannelIndex_Count};
+                const float volume{GetClampedVoiceVolume(outputMix.channelGain[srcIdx])};
+                SetVoiceMixVolume(volume, auxBusMixBufferIndices[channelIndex]);
+            }
+        }
+    }
+}
 
 void LowLevelVoice::UpdateMixVolumeOnFinalMix(const OutputMix& outputMix, OutputMode outputMode) {
     const bool isSurroundMode{outputMode == OutputMode_Surround};
     const int32_t channelCount{detail::driver::HardwareManager::GetInstance().GetChannelCountMax()};
     int8_t* voiceMixBufferIndices{
-        detail::driver::HardwareManager::GetInstance().GetVoiceMixBufferIndices(),
+        detail::driver::HardwareManager::GetInstance().GetMainBusMixBufferIndices(),
     };
     for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
         if (!isSurroundMode && channelIndex >= 2) {
