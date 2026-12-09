@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <cstring>
 
 #include <nn/atk/fnd/basis/atkfnd_Config.h>
@@ -16,5 +17,13 @@ inline size_t strncat(char* dst, size_t dstCount, const char* src, size_t srcCou
     std::strncat(dst, src, length);
     return length;
 }
+
+class String {
+public:
+    static void Copy(char* dst, uint32_t dstCount, const char* src, uint32_t srcCount);
+    static void SafeCopy(char* dst, uint32_t dstCount, const char* src, uint32_t srcCount);
+    static int32_t IndexOf(const char* src, char value, uint32_t srcCount);
+    static int32_t LastIndexOf(const char* src, char value, uint32_t srcCount);
+};
 
 }  // namespace nn::atk::detail::fnd
