@@ -266,7 +266,7 @@ public:
     void SetupAudioRendererParameter(audio::AudioRendererParameter* pOutValue,
                                      const HardwareManagerParameter& parameter) const;
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-    Result SetupCircularBufferSink(util::BytePtr& ptrCircularBufferSink,
+    Result SetupCircularBufferSink(util::BytePtr& ptrCircularBufferSinkBuffer,
                                    audio::CircularBufferSinkType& sink,
                                    audio::MemoryPoolType& memoryPool, int32_t frameCount);
 #endif

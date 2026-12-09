@@ -120,26 +120,26 @@ float WaveSoundFile::WaveSoundInfo::GetPitch() const {
     return WsdDefaultPitch;
 }
 
+// NON_MATCHING with clang < 4.0.1
 void WaveSoundFile::WaveSoundInfo::GetSendValue(uint8_t* mainSend, uint8_t* fxSend,
                                                 uint8_t fxSendCount) const {
     uint32_t value;
     bool result{optionParameter.GetValue(&value, WaveSoundInfoBitFlagWsd_Send)};
 
-    if (result) {
-        const SendValueWsd& sendValue = *util::ConstBytePtr(this, value).Get<SendValueWsd>();
-
-        *mainSend = sendValue.mainSend;
-        int countSize{
-            sendValue.fxSend.count > AuxBus_Count ? AuxBus_Count : sendValue.fxSend.count,
-        };
-
-        for (int i{0}; i < countSize; ++i)
-            fxSend[i] = sendValue.fxSend.item[i];
-    } else {
+    if (!result) {
         *mainSend = WsdDefaultMainSend;
         for (int i{0}; i < fxSendCount; ++i)
             fxSend[i] = WsdDefaultFxSend;
+        return;
     }
+
+    const SendValueWsd& sendValue{*util::ConstBytePtr(this, value).Get<SendValueWsd>()};
+
+    *mainSend = sendValue.mainSend;
+    int countSize{sendValue.fxSend.count > AuxBus_Count ? AuxBus_Count : sendValue.fxSend.count};
+
+    for (int i{0}; i < countSize; ++i)
+        fxSend[i] = sendValue.fxSend.item[i];
 }
 
 const AdshrCurve& WaveSoundFile::WaveSoundInfo::GetAdshrCurve() const {
@@ -237,7 +237,7 @@ float WaveSoundFile::NoteInfo::GetPitch() const {
     return WsdDefaultPitch;
 }
 
-// NON_MATCHING
+// NON_MATCHING with clang <= 4.0.1
 void WaveSoundFile::NoteInfo::GetSendValue(uint8_t* mainSend, uint8_t** fxSend,
                                            uint8_t fxSendCount) const {
     uint32_t value;
@@ -246,18 +246,17 @@ void WaveSoundFile::NoteInfo::GetSendValue(uint8_t* mainSend, uint8_t** fxSend,
     if (!result) {
         *mainSend = WsdDefaultMainSend;
         for (int i{0}; i < fxSendCount; ++i)
-            fxSend[i][0] = WsdDefaultFxSend;
-    } else {
-        const SendValueWsd& sendValue = *util::ConstBytePtr(this, value).Get<SendValueWsd>();
-
-        *mainSend = sendValue.mainSend;
-        int countSize{
-            sendValue.fxSend.count > AuxBus_Count ? AuxBus_Count : sendValue.fxSend.count,
-        };
-
-        for (int i{0}; i < countSize; ++i)
-            fxSend[i][0] = sendValue.fxSend.item[i];
+            *fxSend[i] = WsdDefaultFxSend;
+        return;
     }
+
+    const SendValueWsd& sendValue{*util::ConstBytePtr(this, value).Get<SendValueWsd>()};
+
+    *mainSend = sendValue.mainSend;
+    int countSize{sendValue.fxSend.count > AuxBus_Count ? AuxBus_Count : sendValue.fxSend.count};
+
+    for (int i{0}; i < countSize; ++i)
+        *fxSend[i] = sendValue.fxSend.item[i];
 }
 
 const AdshrCurve& WaveSoundFile::NoteInfo::GetAdshrCurve() const {
