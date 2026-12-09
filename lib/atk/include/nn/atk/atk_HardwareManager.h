@@ -444,15 +444,24 @@ public:
     LowLevelVoiceAllocator& GetLowLevelVoiceAllocator() { return m_LowLevelVoiceAllocator; }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    int8_t* GetVoiceMixBufferIndices() {
-        return m_VoiceMixChannelIndexSettings;
+    int8_t* GetMainBusMixBufferIndices() { return m_MainBusMixBufferIndices; }
+
+    int8_t* GetAuxBusMixBufferIndices(int bus) { return m_AuxBusMixBufferIndices[bus]; }
+
+    int8_t* GetMainBusMixBufferIndicesForAdditionalEffect() {
+        return m_MainBusMixBufferIndicesForAdditionalEffect;
     }
+
+    int8_t* GetAuxBusMixBufferIndicesForAdditionalEffect(int bus) {
+        return m_AuxBusMixBufferIndicesForAdditionalEffect[bus];
+    }
+
 #endif
 
     int32_t GetChannelCount() const;
     int32_t GetChannelCountMax() const;
 
-    int32_t GetAuxBusTypeCount() { return SubMixCountMax; }
+    int32_t GetAuxBusTypeCount() { return MixerCount; }
     int32_t GetAuxBusTypeCountForAdditionalEffect() { return AuxBusCountForAdditionalEffect; }
     int32_t GetChannelCountForAdditionalEffect() { return ChannelCountForAdditionalEffect; }
 
@@ -550,7 +559,7 @@ private:
     void ResetParameters();
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    void SetupMixBufferIndices(int32_t);
+    void SetupMixBufferIndices(int32_t channelCount);
 #endif
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
@@ -629,18 +638,18 @@ private:
     int8_t m_FinalMixChannelIndexSettings[ChannelCountMax];
 #endif
     int8_t m_AdditionalMixChannelIndexSettings[ChannelCountMax];
-    int8_t m_VoiceMixChannelIndexSettings[ChannelCountMax];
-    int8_t m_MixSrcChannelIndices[MixerCount][ChannelCountMax];
+    int8_t m_MainBusMixBufferIndices[ChannelCountMax];
+    int8_t m_AuxBusMixBufferIndices[MixerCount][ChannelCountMax];
     float m_MainBusChannelVolume[MixerCount][ChannelCountMax];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    int8_t m_AdditionalEffectChannelIndexSettings[ChannelCountMax];
+    int8_t m_MainBusMixBufferIndicesForAdditionalEffect[ChannelCountForAdditionalEffect];
+    int8_t m_AuxBusMixBufferIndicesForAdditionalEffect[MixerCount][ChannelCountForAdditionalEffect];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect];
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0) && NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    float m_MainBusChannelVolumeForAdditionalEffect[SubMixCountForAdditionalEffect]
-                                                   [ChannelCountForAdditionalEffect]
+    float m_MainBusChannelVolumeForAdditionalEffect[ChannelCountForAdditionalEffect]
                                                    [ChannelCountMax];
     float m_AuxBusChannelVolumeForAdditionalEffect[AuxBusCountForAdditionalEffect]
                                                   [ChannelCountForAdditionalEffect]

@@ -102,8 +102,10 @@ bool EffectDelay::AddEffect(audio::AudioRendererConfig* pConfig, audio::FinalMix
         NN_UNEXPECTED_DEFAULT;
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_RendererUpdateCount =
         detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
+#endif
     Result result{
         audio::AddDelay(pConfig, &m_DelayType, m_EffectBuffer, m_EffectBufferSize, pFinalMix,
                         m_DelayParam.GetDelayTimeMax(), channelCount),
@@ -152,8 +154,10 @@ bool EffectDelay::AddEffect(audio::AudioRendererConfig* pConfig, audio::SubMixTy
         NN_UNEXPECTED_DEFAULT;
     }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     m_RendererUpdateCount =
         detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
+#endif
     Result result{
         audio::AddDelay(pConfig, &m_DelayType, m_EffectBuffer, m_EffectBufferSize, pSubMix,
                         m_DelayParam.GetDelayTimeMax(), channelCount),
@@ -223,15 +227,21 @@ void EffectDelay::RemoveEffect(audio::AudioRendererConfig* pConfig, audio::SubMi
 #endif
 
 bool EffectDelay::IsRemovable() const {
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     if (m_RendererUpdateCount >=
         detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount())
         return false;
+#endif
 
     if (!audio::IsDelayRemovable(&m_DelayType))
         return false;
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    return true;
+#else
     return m_RendererUpdateCount <
            detail::driver::HardwareManager::GetInstance().GetAudioRendererUpdateCount();
+#endif
 }
 
 bool EffectDelay::IsClearable() {

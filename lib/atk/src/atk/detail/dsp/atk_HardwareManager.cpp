@@ -143,10 +143,10 @@ void HardwareManager::ResetParameters() {
     m_VolumeForReset.InitValue(1.0f);
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    for (int i{0}; i < MixerCount; ++i) {
-        m_AuxUserVolume[i].InitValue(1.0f);
-        for (int j{0}; j < ChannelCountMax; ++j)
-            m_MainBusChannelVolume[i][j] = 1.0f;
+    for (int bus{0}; bus < MixerCount; ++bus) {
+        m_AuxUserVolume[bus].InitValue(1.0f);
+        for (int channel{0}; channel < ChannelCountMax; ++channel)
+            m_MainBusChannelVolume[bus][channel] = 1.0f;
     }
 #endif
 
@@ -160,18 +160,24 @@ void HardwareManager::ResetParameters() {
         m_AuxUserVolumeForAdditionalEffect[i].InitValue(1.0f);
 
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
-    for (int i{0}; i < SubMixCountForAdditionalEffect; ++i) {
-        for (int j{0}; j < ChannelCountForAdditionalEffect; ++j) {
-            for (int k{0}; k < ChannelCountMax; ++k) {
-                m_MainBusChannelVolumeForAdditionalEffect[i][j][k] = (j == k) ? 1.0f : 0.0f;
+    for (int srcChannel{0}; srcChannel < ChannelCountForAdditionalEffect; ++srcChannel) {
+        for (int dstChannel{0}; dstChannel < ChannelCountMax; ++dstChannel) {
+            if (srcChannel == dstChannel) {
+                m_MainBusChannelVolumeForAdditionalEffect[srcChannel][dstChannel] = 1.0f;
+            } else {
+                m_MainBusChannelVolumeForAdditionalEffect[srcChannel][dstChannel] = 0.0f;
             }
         }
     }
 
-    for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i) {
-        for (int j{0}; j < ChannelCountForAdditionalEffect; ++j) {
-            for (int k{0}; k < ChannelCountMax; ++k) {
-                m_AuxBusChannelVolumeForAdditionalEffect[i][j][k] = (j == k) ? 1.0f : 0.0f;
+    for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+        for (int srcChannel{0}; srcChannel < ChannelCountForAdditionalEffect; ++srcChannel) {
+            for (int dstChannel{0}; dstChannel < ChannelCountMax; ++dstChannel) {
+                if (srcChannel == dstChannel) {
+                    m_AuxBusChannelVolumeForAdditionalEffect[bus][srcChannel][dstChannel] = 1.0f;
+                } else {
+                    m_AuxBusChannelVolumeForAdditionalEffect[bus][srcChannel][dstChannel] = 0.0f;
+                }
             }
         }
     }
@@ -193,24 +199,52 @@ void HardwareManager::ResetParameters() {
         NN_ABORT;
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    for (int i{0}; i < MixerCount; ++i) {
-        for (int j{0}; j < ChannelCountMax; ++j) {
-            m_MixSrcChannelIndices[i][j] = ((i + 1) * 6) + j;
+    SetupMixBufferIndices(ChannelCountMax);
+#endif
+}
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+// NON_MATCHING
+void HardwareManager::SetupMixBufferIndices(int32_t channelCount) {
+    for (int channel{0}; channel < channelCount; ++channel) {
+        m_MainBusMixBufferIndices[channel] = channel;
+    }
+
+    for (int bus{0}; bus < MixerCount; ++bus) {
+        for (int channel{0}; channel < channelCount; ++channel) {
+            m_AuxBusMixBufferIndices[bus][channel] = channel + (bus + 1) * channelCount;
         }
     }
 
-    for (int i{0}; i < ChannelCountMax; ++i) {
-        m_AudioChannelIndexSettings[i] = ChannelIndexSettings[i];
-        m_AdditionalEffectChannelIndexSettings[i] = i;
-        m_SubMixChannelIndexSettings[i] = i;
-        m_VoiceMixChannelIndexSettings[i] = i;
+    for (int channel{0}; channel < ChannelCountForAdditionalEffect; ++channel) {
+        m_MainBusMixBufferIndicesForAdditionalEffect[channel] = channel;
+    }
+
+    for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+        for (int channel{0}; channel < ChannelCountForAdditionalEffect; ++channel) {
+            m_AuxBusMixBufferIndicesForAdditionalEffect[bus][channel] = channel + (bus + 1) * ChannelCountForAdditionalEffect;
+        }
+    }
+
+    for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
+        m_SubMixChannelIndexSettings[channelIndex] = channelIndex;
+    }
+
+    for (int8_t channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
+        m_AudioChannelIndexSettings[channelIndex] = ChannelIndexSettings[channelIndex];
+    }
+
 #if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
-        m_FinalMixChannelIndexSettings[i] = i;
-#endif
-        m_AdditionalMixChannelIndexSettings[i] = i;
+    for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
+        m_FinalMixChannelIndexSettings[channelIndex] = channelIndex;
     }
 #endif
+
+    for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
+        m_AdditionalMixChannelIndexSettings[channelIndex] = channelIndex;
+    }
 }
+#endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 audio::MemoryPoolType::State HardwareManager::GetMemoryPoolState(audio::MemoryPoolType* pPool) {
@@ -1333,7 +1367,7 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
     if (subMixIndex == SubMixMainBusIndex) {
         if (!m_IsAdditionalSubMixEnabled) {
             for (int ch{0}; ch < ChannelCountMax; ++ch) {
-                const int srcIdx{m_MixSrcChannelIndices[bus][ch]};
+                const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
                 const float volume{
                     isVolumeMute ? 0.0f :
                                    m_AuxUserVolume[bus].GetValue() * m_MainBusChannelVolume[0][bus],
@@ -1343,7 +1377,7 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
             }
         } else {
             for (int ch{0}; ch < ChannelCountMax; ++ch) {
-                const int srcIdx{m_MixSrcChannelIndices[bus][ch]};
+                const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
                 const float volume{
                     isVolumeMute ? 0.0f :
                                    m_AuxUserVolume[bus].GetValue() * m_MainBusChannelVolume[0][bus],
@@ -1362,7 +1396,7 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
                 volume *= m_AuxBusChannelVolumeForAdditionalEffect[bus][i][ch];
 #endif
-                const int srcIdx{m_AdditionalEffectChannelIndexSettings[bus + i]};
+                const int srcIdx{m_AuxBusMixBufferIndicesForAdditionalEffect[bus][i]};
                 const int dstIdx{m_SubMixChannelIndexSettings[ch]};
                 audio::SetSubMixMixVolume(&m_SubMix[subMixIndex], &m_FinalMix, volume, srcIdx,
                                           dstIdx);
@@ -1742,11 +1776,11 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer
             }
         }
 
-        pEffect->SetEffectInputOutput(m_MixSrcChannelIndices[bus], m_MixSrcChannelIndices[bus],
+        pEffect->SetEffectInputOutput(m_AuxBusMixBufferIndices[bus], m_AuxBusMixBufferIndices[bus],
                                       GetChannelCountMax(), GetChannelCountMax());
     } else {
-        pEffect->SetEffectInputOutput(&m_AdditionalEffectChannelIndexSettings[bus + 2],
-                                      &m_AdditionalEffectChannelIndexSettings[bus + 2], 2, 2);
+        pEffect->SetEffectInputOutput(&m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2],
+                                      &m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2], 2, 2);
     }
 
     GetEffectList(bus, device, subMixIndex).push_back(*pEffect);
@@ -1831,11 +1865,11 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer,
                 }
             }
         }
-        pEffect->SetEffectInputOutput(m_MixSrcChannelIndices[bus], m_MixSrcChannelIndices[bus],
+        pEffect->SetEffectInputOutput(m_AuxBusMixBufferIndices[bus], m_AuxBusMixBufferIndices[bus],
                                       GetChannelCountMax(), GetChannelCountMax());
     } else {
-        pEffect->SetEffectInputOutput(&m_AdditionalEffectChannelIndexSettings[bus + 2],
-                                      &m_AdditionalEffectChannelIndexSettings[bus + 2], 2, 2);
+        pEffect->SetEffectInputOutput(&m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2],
+                                      &m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2], 2, 2);
     }
 
     EffectAuxListScopedLock lock;
@@ -2102,10 +2136,9 @@ void HardwareManager::SetMainBusChannelVolumeForAdditionalEffect(float volume,
                                                                  int32_t destChannelIndex) {
     float clampedVolume{fnd::Clamp(volume, 0.0f, 128.0f)};
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    m_MainBusChannelVolumeForAdditionalEffect[SubMixMainBusIndex][srcChannelIndex]
-                                             [destChannelIndex] = clampedVolume;
+    m_MainBusChannelVolumeForAdditionalEffect[srcChannelIndex][destChannelIndex] = clampedVolume;
     audio::SetSubMixMixVolume(&m_SubMix[1], &m_FinalMix, clampedVolume,
-                              m_AdditionalEffectChannelIndexSettings[srcChannelIndex],
+                              m_MainBusMixBufferIndicesForAdditionalEffect[srcChannelIndex],
                               m_SubMixChannelIndexSettings[destChannelIndex]);
 #else
     m_SubMix[1].SetSendImpl(SubMixMainBusIndex, srcChannelIndex, SubMixMainBusIndex,
@@ -2116,8 +2149,7 @@ void HardwareManager::SetMainBusChannelVolumeForAdditionalEffect(float volume,
 float HardwareManager::GetMainBusChannelVolumeForAdditionalEffect(int32_t srcChannelIndex,
                                                                   int32_t destChannelIndex) const {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    return m_MainBusChannelVolumeForAdditionalEffect[SubMixMainBusIndex][srcChannelIndex]
-                                                    [destChannelIndex];
+    return m_MainBusChannelVolumeForAdditionalEffect[srcChannelIndex][destChannelIndex];
 #else
     return m_SubMix[1].GetSendImpl(SubMixMainBusIndex, srcChannelIndex, SubMixMainBusIndex,
                                    destChannelIndex);
