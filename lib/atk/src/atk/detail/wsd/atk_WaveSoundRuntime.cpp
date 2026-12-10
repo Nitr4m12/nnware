@@ -154,7 +154,6 @@ WaveSound* WaveSoundRuntime::AllocSound(SoundArchive::ItemId soundId, int32_t pr
 }
 #endif
 
-// NON_MATCHING: order of operations?
 SoundStartable::StartResult WaveSoundRuntime::PrepareImpl(const SoundArchive* pSoundArchive,
                                                           const SoundDataManager* pSoundDataManager,
                                                           SoundArchive::ItemId soundId,
@@ -217,17 +216,23 @@ SoundStartable::StartResult WaveSoundRuntime::PrepareImpl(const SoundArchive* pS
 #endif
                 release = fnd::Clamp(externalWsdInfo->release, 0, 127);
             }
-
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+            else {
+                waveFile = Util::GetWaveFileOfWaveSound(wsdFile, info.index, *pSoundArchive,
+                                                        *pSoundDataManager);
+            }
+#else
             if (waveFile == nullptr) {
                 waveFile = Util::GetWaveFileOfWaveSound(wsdFile, info.index, *pSoundArchive,
                                                         *pSoundDataManager);
+            }
+#endif
 
-                if (waveFile == nullptr) {
-                    if (!canUsePlayerHeap)
-                        return SoundStartable::StartResult::ResultCode_ErrorNotWarcLoaded;
+            if (waveFile == nullptr) {
+                if (!canUsePlayerHeap)
+                    return SoundStartable::StartResult::ResultCode_ErrorNotWarcLoaded;
 
-                    isRegisterDataLoadTask = true;
-                }
+                isRegisterDataLoadTask = true;
             }
         } else {
             if (!canUsePlayerHeap)
@@ -237,12 +242,16 @@ SoundStartable::StartResult WaveSoundRuntime::PrepareImpl(const SoundArchive* pS
         }
     }
 
-    int startOffset{startInfoReader.GetStartOffset()};
     driver::WaveSoundPlayer::StartOffsetType wsdStartOffsetType;
+    int startOffset{startInfoReader.GetStartOffset()};
 
     switch (startInfoReader.GetStartOffsetType()) {
     case SoundStartable::StartInfo::StartOffsetType_MilliSeconds:
         wsdStartOffsetType = driver::WaveSoundPlayer::StartOffsetType_Millisec;
+        break;
+    case SoundStartable::StartInfo::StartOffsetType_Tick:
+        wsdStartOffsetType = driver::WaveSoundPlayer::StartOffsetType_Sample;
+        startOffset = 0;
         break;
     case SoundStartable::StartInfo::StartOffsetType_Sample:
         wsdStartOffsetType = driver::WaveSoundPlayer::StartOffsetType_Sample;
@@ -265,6 +274,9 @@ SoundStartable::StartResult WaveSoundRuntime::PrepareImpl(const SoundArchive* pS
     startInfo.isContextCalculationSkipMode = isContextCalculationSkipMode;
 #endif
     startInfo.updateType = startInfoReader.GetUpdateType();
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    startInfo.subMixIndex = startInfoReader.GetSubMixIndex();
+#endif
 
     if (isRegisterDataLoadTask) {
         driver::WaveSoundLoader::LoadInfo loadInfo{pSoundArchive, pSoundDataManager, &loadWsd,
@@ -272,8 +284,14 @@ SoundStartable::StartResult WaveSoundRuntime::PrepareImpl(const SoundArchive* pS
         sound->RegisterDataLoadTask(loadInfo, startInfo);
     } else {
         int8_t waveType{WaveType_Nwwav};
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        if (externalWsdInfo != nullptr)
+#else
         if (externalWsdInfo != nullptr && externalWsdInfo->waveAddress != nullptr)
+#endif
+        {
             waveType = externalWsdInfo->waveType;
+        }
 
         sound->Prepare(wsdFile, waveFile, startInfo, waveType);
     }
