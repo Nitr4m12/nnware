@@ -137,7 +137,6 @@ void WaveSoundFile::WaveSoundInfo::GetSendValue(uint8_t* mainSend, uint8_t* fxSe
 
     *mainSend = sendValue.mainSend;
     int countSize{sendValue.fxSend.count > AuxBus_Count ? AuxBus_Count : sendValue.fxSend.count};
-
     for (int i{0}; i < countSize; ++i)
         fxSend[i] = sendValue.fxSend.item[i];
 }
@@ -254,7 +253,6 @@ void WaveSoundFile::NoteInfo::GetSendValue(uint8_t* mainSend, uint8_t** fxSend,
 
     *mainSend = sendValue.mainSend;
     int countSize{sendValue.fxSend.count > AuxBus_Count ? AuxBus_Count : sendValue.fxSend.count};
-
     for (int i{0}; i < countSize; ++i)
         *fxSend[i] = sendValue.fxSend.item[i];
 }

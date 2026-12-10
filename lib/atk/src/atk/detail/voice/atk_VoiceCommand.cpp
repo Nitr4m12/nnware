@@ -42,9 +42,11 @@ LowLevelVoiceCommand::WaveBufferPacket* LowLevelVoiceCommand::GetFreeWaveBuffer(
         WaveBufferPacket* packet{&m_pWaveBufferPacket[i]};
         switch (packet->waveBuffer.status) {
         case WaveBuffer::Status_Free:
-        case WaveBuffer::Status_Done:
             return packet;
         case WaveBuffer::Status_Play:
+            break;
+        case WaveBuffer::Status_Done:
+            return packet;
         case WaveBuffer::Status_Wait:
             break;
         }

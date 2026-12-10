@@ -400,7 +400,11 @@ bool SoundSystem::detail_InitializeSoundSystem(Result* pOutResult, const SoundSy
         g_IsMemoryPoolAttachCheckEnabled = param.enableMemoryPoolAttachCheck;
         g_IsBusMixVolumeEnabled = param.enableBusMixVolume;
         g_IsVolumeThroughModeEnabled = param.enableVolumeThroughMode;
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+        g_BusCountMax = param.busCountMax;
+#else
         g_BusCountMax = ClampBusCountMax(param.busCountMax);
+#endif
 #endif
     }
 

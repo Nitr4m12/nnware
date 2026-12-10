@@ -8,8 +8,8 @@ void PlayerParamSet::Initialize() {
     volume = 1.0f;
     pitch = 1.0f;
     lpfFreq = 0.0f;
-    biquadValue = 0.0f;
     biquadType = BiquadFilterType_Inherit;
+    biquadValue = 0.0f;
     panMode = PanMode_Dual;
     panCurve = PanCurve_Sqrt;
     outputLineFlag = 1;

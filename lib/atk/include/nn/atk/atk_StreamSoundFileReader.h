@@ -16,7 +16,7 @@ public:
         uint8_t globalChannelIndex[WaveChannelMax];
 
         // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject)
-        TrackInfo() : globalChannelIndex() {};
+        TrackInfo() : globalChannelIndex() {}
     };
 
     StreamSoundFileReader();

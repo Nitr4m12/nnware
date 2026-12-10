@@ -176,12 +176,8 @@ void SequenceSoundPlayer::SetPlayerTrack(int32_t trackNo, SequenceTrack* track) 
     track->SetPlayerTrackNo(trackNo);
 }
 
-// NOT_CHECKED
 void SequenceSoundPlayer::ForceTrackMute(uint32_t trackMask) {
-    for (int trackNo{0}; trackMask != 0; ++trackNo, trackMask >>= 1) {
-        if (trackNo >= TrackCountPerPlayer)
-            return;
-
+    for (int trackNo{0}; trackMask != 0 && trackNo < TrackCountPerPlayer; ++trackNo, trackMask >>= 1) {
         if (trackMask & 1) {
             SequenceTrack* track{GetPlayerTrack(trackNo)};
             if (track != nullptr)

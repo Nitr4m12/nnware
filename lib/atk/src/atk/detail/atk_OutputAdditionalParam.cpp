@@ -207,6 +207,9 @@ void OutputAdditionalParam::TrySetVolumeThroughMode(int32_t bus, uint8_t mode) {
     if (bus < 0)
         return;
 
+    if (!IsVolumeThroughModeEnabled())
+        return;
+
     m_pVolumeThroughModePacket->TrySetVolumeThroughMode(bus, mode);
 }
 

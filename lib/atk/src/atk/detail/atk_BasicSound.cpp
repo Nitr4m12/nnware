@@ -884,14 +884,19 @@ void BasicSound::CalculateOutputBusMixVolume(OutputBusMixVolume* pOutParam,
 #endif
 
 void BasicSound::ApplyCommonParam(OutputParam& param) const {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     param.mixMode = m_CommonParam.mixMode;
+#endif
     param.pan += m_CommonParam.pan;
     param.span += m_CommonParam.span;
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    param.mixMode = m_CommonParam.mixMode;
+#endif
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    param.mainSend += m_CommonParam.send[0];
+    param.mainSend += m_CommonParam.mainSend;
     for (int i{0}; i < AuxBus_Count; ++i)
-        param.fxSend[i] += m_CommonParam.send[i + 1];
+        param.fxSend[i] += m_CommonParam.fxSend[i];
 #else
     for (int i{0}; i < DefaultBusCount; ++i)
         param.send[i] += m_CommonParam.send[i];
@@ -960,11 +965,11 @@ void BasicSound::CalculateSoundParamCalculationValues(
     pOutValue->soundHandleParam.mixMode = m_CommonParam.mixMode;
     pOutValue->soundHandleParam.pan = m_CommonParam.pan;
     pOutValue->soundHandleParam.surroundPan = m_CommonParam.span;
-    pOutValue->soundHandleParam.mainSend = m_CommonParam.send[OutputDeviceIndex_Main];
+    pOutValue->soundHandleParam.mainSend = GetMainSend();
     pOutValue->soundHandleParam.playerPriority = m_Priority;
 
     for (int i{0}; i < AuxBus_Count; ++i)
-        pOutValue->soundHandleParam.effectSend[i] = m_CommonParam.send[1L + i];
+        pOutValue->soundHandleParam.effectSend[i] = GetFxSend(static_cast<AuxBus>(i));
 
     for (int i{0}; i < OutputDevice_Count; ++i) {
         const OutputDevice device{static_cast<OutputDevice>(i)};
@@ -1093,19 +1098,35 @@ float BasicSound::GetSurroundPan() const {
 }
 
 void BasicSound::SetMainSend(float send) {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_CommonParam.mainSend = send;
+#else
     m_CommonParam.send[0] = send;
+#endif
 }
 
 float BasicSound::GetMainSend() const {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    return m_CommonParam.mainSend;
+#else
     return m_CommonParam.send[0];
+#endif
 }
 
 void BasicSound::SetFxSend(AuxBus bus, float send) {
-    m_CommonParam.send[1L + bus] = send;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    m_CommonParam.fxSend[bus] = send;
+#else
+    m_CommonParam.send[bus + 1] = send;
+#endif
 }
 
 float BasicSound::GetFxSend(AuxBus bus) const {
-    return m_CommonParam.send[1L + bus];
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    return m_CommonParam.fxSend[bus];
+#else
+    return m_CommonParam.send[bus + 1];
+#endif
 }
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)

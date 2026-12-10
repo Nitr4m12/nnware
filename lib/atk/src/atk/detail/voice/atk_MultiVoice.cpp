@@ -162,11 +162,6 @@ bool MultiVoice::Alloc(int32_t channelCount, int32_t priority, VoiceCallback cal
     m_ChannelCount = allocCount;
     InitParam(callback, callbackData);
 
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
-    if (m_pTvAdditionalParam != nullptr)
-        m_pTvAdditionalParam->Reset();
-#endif
-
     m_IsActive = true;
     return true;
 }
@@ -638,6 +633,10 @@ void MultiVoice::InitParam(VoiceCallback callback, void* callbackData) {
     m_IsEnableFrontBypass = false;
     m_BiquadValue = BiquadValueMin;
     m_TvParam.Initialize();
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+    if (m_pTvAdditionalParam != nullptr)
+        m_pTvAdditionalParam->Reset();
+#endif
 }
 
 void MultiVoice::CalcSrc([[maybe_unused]] bool initialUpdate) {

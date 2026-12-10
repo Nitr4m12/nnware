@@ -84,7 +84,7 @@ void AdvancedWaveSoundRuntime::SetupUserParam(void** startAddr, size_t adjustSiz
         curAddr = util::BytePtr(curAddr, adjustSize).Get();
     }
 
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
     *startAddr = curAddr;
 #endif
 }

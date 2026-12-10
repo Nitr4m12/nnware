@@ -352,8 +352,8 @@ size_t HardwareManager::GetRequiredMemSize(
 #else
             result += SubMix::GetRequiredMemorySize(1, channelCountMax, 1, channelCountMax,
                                                     isEffectEnabled, true);
-#endif
             result += 8;
+#endif
         }
 
         if (hardwareManagerParameter.IsAdditionalEffectBusEnabled()) {
@@ -363,8 +363,8 @@ size_t HardwareManager::GetRequiredMemSize(
 #else
             result += SubMix::GetRequiredMemorySize(MixerCount, AuxBusCountForAdditionalEffect, 1,
                                                     channelCountMax, isEffectEnabled, true);
-#endif
             result += 8;
+#endif
         }
     }
 #endif

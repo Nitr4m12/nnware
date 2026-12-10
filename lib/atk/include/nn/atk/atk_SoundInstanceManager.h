@@ -148,7 +148,7 @@ public:
                 continue;
             }
 
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER >= NN_MAKE_VER(5, 0, 0)
             while (m_FreeList.empty())
 #endif
             {

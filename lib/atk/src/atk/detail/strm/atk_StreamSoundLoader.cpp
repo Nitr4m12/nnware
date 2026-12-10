@@ -1138,7 +1138,6 @@ bool StreamSoundLoader::LoadOneBlockDataViaCache(void** bufferAddress, const Blo
     return true;
 }
 
-// NON_MATCHING
 bool StreamSoundLoader::LoadOneBlockData(void** bufferAddress, const BlockInfo& blockInfo,
                                          position_t destAddressOffset, bool firstBlock,
                                          bool updateAdpcmContext) {
@@ -1151,19 +1150,18 @@ bool StreamSoundLoader::LoadOneBlockData(void** bufferAddress, const BlockInfo& 
         if (!LoadStreamBuffer(g_LoadBuffer, blockInfo, loadChannelCount))
             return false;
 
-        for (int i{0}; i < loadChannelCount; ++i) {
+        for (int i{0}; i < loadChannelCount; ++i, ++ch) {
             const void* blockBegin{util::BytePtr(g_LoadBuffer, blockInfo.size * i).Get()};
             const void* source{util::ConstBytePtr(blockBegin, blockInfo.startOffsetByte).Get()};
-            void* dest{util::BytePtr(bufferAddress[ch + i], destAddressOffset).Get()};
+            void* dest{util::BytePtr(bufferAddress[ch], destAddressOffset).Get()};
 
             std::memcpy(dest, source, blockInfo.copyByte);
 
             HardwareManager::FlushDataCache(dest, blockInfo.copyByte);
 
             if (firstBlock && updateAdpcmContext)
-                UpdateAdpcmInfoForStartOffset(blockBegin, ch + i, blockInfo);
+                UpdateAdpcmInfoForStartOffset(blockBegin, ch, blockInfo);
         }
-        ch += loadChannelCount >= 0 ? loadChannelCount : 0;
     }
 
     return true;

@@ -260,7 +260,7 @@ struct SoundActorParam {
     float biquadFilterValue;
 #endif
 
-    SoundActorParam() { Reset(); };
+    SoundActorParam() { Reset(); }
 
     void Reset() {
         tvVolume = 1.0f;
@@ -622,7 +622,12 @@ private:
         MixMode mixMode;
         float pan;
         float span;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        float mainSend;
+        float fxSend[AuxBus_Count];
+#else
         float send[DefaultBusCount];
+#endif
 
         void Initialize() {
             // XXX: This is necessary to match BasicSound::Initialize on multiple versions
@@ -635,8 +640,14 @@ private:
 #endif
             pan = 0.0f;
             span = 0.0f;
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+            mainSend = 0.0f;
+            for (int i{0}; i < DefaultBusCount; ++i)
+                fxSend[i] = 0.0f;
+#else
             for (int i{0}; i < DefaultBusCount; ++i)
                 send[i] = 0.0f;
+#endif
         }
 
         void Update() { volume.Update(); }

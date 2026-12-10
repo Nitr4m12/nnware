@@ -138,7 +138,7 @@ public:
         StreamSoundInfo() {
             for (int i{0}; i < AuxBus_Count; ++i)
                 fxSend[i] = 0;
-        };
+        }
 
         void Setup();
     };

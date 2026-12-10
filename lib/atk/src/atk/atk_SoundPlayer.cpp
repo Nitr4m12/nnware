@@ -143,6 +143,11 @@ float SoundPlayer::GetSend(int subMixBus) {
     if (subMixBus < 4)
         return m_TvParam.fxSend[subMixBus - 1u];
 
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
+    if (m_pOutputAdditionalParam == nullptr || !m_pOutputAdditionalParam->IsAdditionalSendEnabled())
+        return 0;
+#endif
+
     return m_pOutputAdditionalParam->TryGetAdditionalSend(subMixBus);
 }
 #endif

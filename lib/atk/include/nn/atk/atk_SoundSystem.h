@@ -11,7 +11,7 @@ namespace nn::atk {
 struct SoundSystem {
     struct SoundSystemParam {
         static const int32_t DefaultRendererSampleRate{48000};
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(5, 0, 0)
         static const int32_t DefaultSoundThreadPriority{0};
         static const int32_t DefaultTaskThreadPriority{0};
 #else
