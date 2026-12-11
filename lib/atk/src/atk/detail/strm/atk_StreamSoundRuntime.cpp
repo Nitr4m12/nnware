@@ -5,10 +5,13 @@
 #include <nn/atk/atk_SoundArchiveFilesHook.h>
 #include <nn/atk/atk_SoundRuntimeUtility.h>
 #include <nn/atk/atk_SoundSystem.h>
+#include <nn/atk/fnd/string/atkfnd_String.h>
 
 namespace {
+
 const int32_t MemAlignSize{64};
-}
+
+}  // anonymous namespace
 
 namespace nn::atk::detail {
 
@@ -249,7 +252,6 @@ StreamSound* StreamSoundRuntime::AllocSound(SoundArchive::ItemId soundId, int32_
 }
 #endif
 
-// NON_MATCHING on versions lower than 1.0.0
 SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
     const SoundArchive* pSoundArchive, const SoundDataManager* pSoundDataManager,
     SoundArchive::ItemId soundId, StreamSound* sound, const SoundArchive::SoundInfo* commonInfo,
@@ -286,6 +288,12 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
         case SoundArchive::StreamFileType_NwStreamBinary:
             arg.fileType = StreamFileType_Bfstm;
             break;
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        // NOLINTNEXTLINE(bugprone-branch-clone)
+        case SoundArchive::StreamFileType_Adts:
+            arg.fileType = StreamFileType_Opus;
+            break;
+#endif
         case SoundArchive::StreamFileType_Opus:
             arg.fileType = StreamFileType_Opus;
             break;
@@ -340,18 +348,11 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
             arg.pBufferPool = &m_StreamBufferPool;
         }
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-        arg.loopFlag = false;
-        arg.loopStart = 0;
-        arg.loopEnd = 0xffffffff;
-#endif
         arg.allocChannelCount = info.allocateChannelCount;
         arg.allocTrackFlag = info.allocateTrackFlags;
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
         arg.loopFlag = false;
         arg.loopStart = 0;
         arg.loopEnd = 0xffffffff;
-#endif
 
         if (pInfo2 != nullptr) {
             arg.loopFlag = pInfo2->isLoop;
@@ -365,6 +366,11 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
         arg.mainSend = info.mainSend;
         for (int i{0}; i < AuxBus_Count; ++i)
             arg.fxSend[i] = info.fxSend[i];
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+        if (info.streamFileType == SoundArchive::StreamFileType_Adts)
+            arg.fileType = StreamFileType_Bfstm;
+#endif
 
         sound->Setup(arg);
     }
@@ -443,6 +449,28 @@ SoundStartable::StartResult StreamSoundRuntime::PrepareImpl(
 
                 util::Strlcpy(arg.filePath, buf, sizeof(buf));
             }
+
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            if (info.streamFileType == SoundArchive::StreamFileType_Adts) {
+                int32_t index{fnd::String::LastIndexOf(arg.filePath, '/', FilePathMax)};
+                if (index != -1) {
+                    char* fileRoot{&arg.filePath[index + 1]};
+                    int32_t count{FilePathMax - 1 - index};
+                    int32_t extIndex{fnd::String::LastIndexOf(fileRoot, '.', count)};
+                    if (extIndex != -1) {
+                        char buf[FilePathMax];
+                        util::Strlcpy(buf, fileRoot, std::min(FilePathMax, extIndex + 1));
+
+                        char fileNameBuf[FilePathMax];
+                        util::SNPrintf(fileNameBuf, FilePathMax, "_forPC/%s.pcm16.bfstm", buf);
+
+                        size_t nullPos{strnlen(fileNameBuf, FilePathMax) + 1};
+                        util::Strlcpy(fileRoot, fileNameBuf,
+                                      std::min<int>(count, static_cast<int32_t>(nullPos)));
+                    }
+                }
+            }
+#endif
         }
 
         const void* prefetchFile{};

@@ -41,6 +41,7 @@ public:
     enum StreamFileType {
         StreamFileType_Invalid = 0,
         StreamFileType_NwStreamBinary = 1,
+        StreamFileType_Adts = 2,
         StreamFileType_Opus = 3,
     };
 
