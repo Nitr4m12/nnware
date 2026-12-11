@@ -911,8 +911,6 @@ void MultiVoice::CalcTvMix(OutputMix* mix, const PreMixVolume& preMix) {
 #endif
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-// NON_MATCHING: mix->channelGain gets trapped in a loop, when all values
-// should be assigned independently
 void MultiVoice::CalcMixImpl(OutputMix* mix, uint32_t outputDeviceIndex, const OutputParam& param,
                              const PreMixVolume& pre) {
     float mainSend{0.0f};
@@ -932,13 +930,12 @@ void MultiVoice::CalcMixImpl(OutputMix* mix, uint32_t outputDeviceIndex, const O
             fxSend[i] = fnd::Clamp(param.fxSend[i], SendMin, SendMax);
     }
 
-    for (int bus{0}; bus < DefaultBusCount; ++bus) {
-        for (int channelIndex{0}; channelIndex < ChannelIndex_Count; ++channelIndex) {
-            float volume{pre.volume[channelIndex] * param.volume};
-            volume *= bus == 0 ? mainSend : fxSend[bus - 1];
+    for (int channelIndex{0}; channelIndex < ChannelIndex_Count; ++channelIndex) {
+        float volume{pre.volume[channelIndex] * param.volume};
+        mix->mainChannelGain[channelIndex] = mainSend * volume;
 
-            mix->channelGain[channelIndex + bus] = volume;
-        }
+        for (int bus{0}; bus < AuxBus_Count; ++bus)
+            mix->auxChannelGain[bus][channelIndex] = fxSend[bus] * volume;
     }
 }
 #else

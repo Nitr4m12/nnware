@@ -9,14 +9,25 @@ namespace nn::atk::detail {
 
 namespace {
 
-const BiquadFilterCoefficients BiquadFilterCoefZero{.b0 = 0, .b1 = 0, .b2 = 0, .a1 = 0, .a2 = 0};
+const BiquadFilterCoefficients BiquadFilterCoefZero{0, 0, 0, 0, 0};
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+const OutputMix DefaultTvMix{
+    {1.0, 1.0, 0.0, 0.0, 0.0, 0.0},
+    {
+        {0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+        {0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+        {0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+    },
+};
+#else
 const OutputMix DefaultTvMix{
     {
         1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
         0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
     },
 };
+#endif
 
 }  // anonymous namespace
 

@@ -275,11 +275,25 @@ enum SampleRateConverterType {
 struct OutputMix {
     static const int ChannelCountMax{24};
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    float mainChannelGain[ChannelIndex_Count];
+    float auxChannelGain[AuxBus_Count][ChannelIndex_Count];
+#else
     float channelGain[ChannelCountMax];
+#endif
 
     void Initialize() {
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+        for (int i{0}; i < ChannelIndex_Count; ++i) {
+            mainChannelGain[i] = 0.0f;
+            for (int j{0}; j < AuxBus_Count; ++j) {
+                auxChannelGain[j][i] = 0.0f;
+            }
+        }
+#else
         for (int i{0}; i < ChannelCountMax; ++i)
             channelGain[i] = 0;
+#endif
     }
 };
 static_assert(sizeof(OutputMix) == 0x60);

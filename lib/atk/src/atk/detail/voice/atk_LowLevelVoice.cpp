@@ -419,7 +419,7 @@ void LowLevelVoice::UpdateMixVolumeOnSubMix(const OutputMix& outputMix, OutputMo
                 continue;
             }
 
-            const float volume{GetClampedVoiceVolume(outputMix.channelGain[channelIndex])};
+            const float volume{GetClampedVoiceVolume(outputMix.mainChannelGain[channelIndex])};
             SetVoiceMixVolume(volume, mainBusMixBufferIndices[channelIndex]);
         }
 
@@ -437,8 +437,9 @@ void LowLevelVoice::UpdateMixVolumeOnSubMix(const OutputMix& outputMix, OutputMo
                         continue;
                     }
 
-                    const int32_t srcIdx{channelIndex + (busIndex + 1) * ChannelIndex_Count};
-                    const float volume{GetClampedVoiceVolume(outputMix.channelGain[srcIdx])};
+                    const float volume{
+                        GetClampedVoiceVolume(outputMix.auxChannelGain[busIndex][channelIndex]),
+                    };
                     SetVoiceMixVolume(volume, auxBusMixBufferIndices[channelIndex]);
                 }
             }
@@ -461,7 +462,7 @@ void LowLevelVoice::UpdateMixVolumeOnSubMix(const OutputMix& outputMix, OutputMo
         GetHardwareManager().GetMainBusMixBufferIndicesForAdditionalEffect(),
     };
     for (int channelIndex{0}; channelIndex < ChannelCount(); ++channelIndex) {
-        const float volume{GetClampedVoiceVolume(outputMix.channelGain[channelIndex])};
+        const float volume{GetClampedVoiceVolume(outputMix.mainChannelGain[channelIndex])};
         SetVoiceMixVolume(volume, mainBusMixBufferIndices[channelIndex]);
     }
 
@@ -471,8 +472,9 @@ void LowLevelVoice::UpdateMixVolumeOnSubMix(const OutputMix& outputMix, OutputMo
                 GetHardwareManager().GetAuxBusMixBufferIndicesForAdditionalEffect(busIndex),
             };
             for (int channelIndex{0}; channelIndex < ChannelCount(); ++channelIndex) {
-                const int32_t srcIdx{channelIndex + (busIndex + 1) * ChannelIndex_Count};
-                const float volume{GetClampedVoiceVolume(outputMix.channelGain[srcIdx])};
+                const float volume{
+                    GetClampedVoiceVolume(outputMix.auxChannelGain[busIndex][channelIndex]),
+                };
                 SetVoiceMixVolume(volume, auxBusMixBufferIndices[channelIndex]);
             }
         }
@@ -489,7 +491,7 @@ void LowLevelVoice::UpdateMixVolumeOnFinalMix(const OutputMix& outputMix, Output
         if (!isSurroundMode && channelIndex >= 2) {
             SetVoiceMixVolume(0.0f, voiceMixBufferIndices[channelIndex]);
         } else {
-            const float volume{GetClampedVoiceVolume(outputMix.channelGain[channelIndex])};
+            const float volume{GetClampedVoiceVolume(outputMix.mainChannelGain[channelIndex])};
             SetVoiceMixVolume(volume, voiceMixBufferIndices[channelIndex]);
         }
     }

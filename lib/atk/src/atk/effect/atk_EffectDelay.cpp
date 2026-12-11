@@ -176,6 +176,7 @@ bool EffectDelay::AddEffect(audio::AudioRendererConfig* pConfig, audio::SubMixTy
     return true;
 }
 #else
+// bool EffectDelay::AddEffect(audio::AudioRendererConfig* pConfig, OutputMixer* pOutputMixer)
 #endif
 
 void EffectDelay::SetEffectInputOutput(const int8_t* input, [[maybe_unused]] const int8_t* output,
@@ -200,7 +201,7 @@ void EffectDelay::SetEffectInputOutput(const int8_t* input, [[maybe_unused]] con
     }
 
     int8_t inputOutputChannel[ChannelIndex_Count];
-    for (int ch{0}; ch < ChannelIndex_Count; ++ch)
+    for (int ch{0}; ch < channelCount; ++ch)
         inputOutputChannel[ch] = input[m_ChannelIndex[ch]];
 
     audio::SetDelayInputOutput(&m_DelayType, inputOutputChannel, inputOutputChannel, channelCount);
@@ -224,6 +225,7 @@ void EffectDelay::RemoveEffect(audio::AudioRendererConfig* pConfig, audio::SubMi
     m_IsActive = false;
 }
 #else
+// void EffectDelay::RemoveEffect(audio::AudioRendererConfig* pConfig, OutputMixer* pOutputMixer)
 #endif
 
 bool EffectDelay::IsRemovable() const {
