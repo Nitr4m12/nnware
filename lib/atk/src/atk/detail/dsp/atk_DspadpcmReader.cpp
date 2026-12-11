@@ -32,7 +32,6 @@ static_assert(sizeof(InternalDSPADPCMInfo) == 0x60);
 
 DspadpcmReader::DspadpcmReader() = default;
 
-// NON_MATCHING
 bool DspadpcmReader::ReadWaveInfo(WaveInfo* info) const {
     const InternalDSPADPCMInfo& data{
         *util::ConstBytePtr(m_pDspadpcmData).Get<InternalDSPADPCMInfo>(),
@@ -47,11 +46,9 @@ bool DspadpcmReader::ReadWaveInfo(WaveInfo* info) const {
 
     info->channelParam[0].dataAddress =
         util::ConstBytePtr(m_pDspadpcmData, sizeof(InternalDSPADPCMInfo)).Get();
+
     std::memcpy(info->channelParam[0].adpcmParam.coef, data.coef, sizeof(data.coef));
-    int yn1 = data.yn1;
-    info->channelParam[0].adpcmParam.predScale = data.ps;
-    info->channelParam[0].adpcmParam.yn1 = yn1;
-    info->channelParam[0].adpcmParam.yn2 = data.yn2;
+    std::memcpy(&info->channelParam[0].adpcmParam.predScale, &data.ps, sizeof(uint16_t) * 3);
     return true;
 }
 
