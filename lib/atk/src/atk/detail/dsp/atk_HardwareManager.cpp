@@ -239,10 +239,8 @@ void HardwareManager::SetupMixBufferIndices(int32_t channelCount) {
         }
     }
 
-    {
-        for (int i{0}; i < channelCount; ++i) {
-            m_AudioChannelIndexSettings[i] = ChannelIndexSettings[i];
-        }
+    for (int i{0}; i < channelCount; ++i) {
+        m_AudioChannelIndexSettings[i] = ChannelIndexSettings[i];
     }
 
 #if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
@@ -1388,48 +1386,66 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex) {
     UpdateAuxBusMixVolume(bus, subMixIndex, false);
 }
 
-// NON_MATCHING
 void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, bool isVolumeMute) {
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
     UpdateAudioRendererScopedLock lock;
 #endif
+    uint32_t busIndex{bus};
     if (subMixIndex == SubMixMainBusIndex) {
         if (!m_IsAdditionalSubMixEnabled) {
+            audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
+            audio::FinalMixType* receiverMix{&m_FinalMix};
             for (int ch{0}; ch < ChannelCountMax; ++ch) {
-                const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
                 const float volume{
-                    isVolumeMute ? 0.0f :
-                                   m_AuxUserVolume[bus].GetValue() * m_MainBusChannelVolume[0][bus],
+                    isVolumeMute ?
+                        0.0f :
+                        m_AuxUserVolume[busIndex].GetValue() * m_MainBusChannelVolume[bus][ch],
                 };
+                const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
                 const int dstIdx{m_SubMixChannelIndexSettings[ch]};
-                audio::SetSubMixMixVolume(&m_SubMix[0], &m_FinalMix, volume, srcIdx, dstIdx);
+                audio::SetSubMixMixVolume(subMix, receiverMix, volume, srcIdx, dstIdx);
             }
-        } else {
-            for (int ch{0}; ch < ChannelCountMax; ++ch) {
-                const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
-                const float volume{
-                    isVolumeMute ? 0.0f :
-                                   m_AuxUserVolume[bus].GetValue() * m_MainBusChannelVolume[0][bus],
-                };
-                const int dstIdx{m_AdditionalMixChannelIndexSettings[ch]};
-                audio::SetSubMixMixVolume(&m_SubMix[0], &m_AdditionalSubMix, volume, srcIdx,
-                                          dstIdx);
-            }
+            return;
         }
-    } else {
-        for (int i{0}; i < ChannelCountForAdditionalEffect; ++i) {
-            for (int ch{0}; ch < ChannelCountMax; ++ch) {
-                float volume{
-                    isVolumeMute ? 0.0f : m_AuxUserVolumeForAdditionalEffect[bus].GetValue(),
-                };
+
+        audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
+        audio::SubMixType* receiverMix{&m_AdditionalSubMix};
+        for (int ch{0}; ch < ChannelCountMax; ++ch) {
+            const float volume{
+                isVolumeMute ?
+                    0.0f :
+                    m_AuxUserVolume[busIndex].GetValue() * m_MainBusChannelVolume[bus][ch],
+            };
+            const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
+            const int dstIdx{m_AdditionalMixChannelIndexSettings[ch]};
+            audio::SetSubMixMixVolume(subMix, receiverMix, volume, srcIdx, dstIdx);
+        }
+        return;
+    }
+
+    audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
+    audio::FinalMixType* receiverMix{&m_FinalMix};
+    for (int ch{0}; ch < ChannelCountForAdditionalEffect; ++ch) {
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
-                volume *= m_AuxBusChannelVolumeForAdditionalEffect[bus][i][ch];
+        for (int i{0}; i < ChannelCountMax; ++i)
 #endif
-                const int srcIdx{m_AuxBusMixBufferIndicesForAdditionalEffect[bus][i]};
-                const int dstIdx{m_SubMixChannelIndexSettings[ch]};
-                audio::SetSubMixMixVolume(&m_SubMix[subMixIndex], &m_FinalMix, volume, srcIdx,
-                                          dstIdx);
-            }
+        {
+            const float volume{
+                isVolumeMute ? 0.0f :
+                               m_AuxUserVolumeForAdditionalEffect[bus].GetValue() *
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+                                   1.0f,
+#else
+                                   m_AuxBusChannelVolumeForAdditionalEffect[bus][ch][i],
+#endif
+            };
+            const int srcIdx{m_AuxBusMixBufferIndicesForAdditionalEffect[bus][ch]};
+#if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
+            const int dstIdx{m_SubMixChannelIndexSettings[ch]};
+#else
+            const int dstIdx{m_SubMixChannelIndexSettings[i]};
+#endif
+            audio::SetSubMixMixVolume(subMix, receiverMix, volume, srcIdx, dstIdx);
         }
     }
 }
