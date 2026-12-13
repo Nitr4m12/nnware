@@ -138,11 +138,15 @@ HardwareManager::HardwareManager() {
     ResetParameters();
 }
 
-// NON_MATCHING on versions lower than 4.0.0
 void HardwareManager::ResetParameters() {
     m_SrcType = SampleRateConverterType_4Tap;
     m_MasterVolume.InitValue(1.0f);
     m_VolumeForReset.InitValue(1.0f);
+
+    for (int i{0}; i < OutputDevice_Count; ++i) {
+        m_OutputMode[i] = OutputMode_Count;
+        m_EndUserOutputMode[i] = OutputMode_Count;
+    }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     for (int bus{0}; bus < MixerCount; ++bus) {
@@ -151,11 +155,6 @@ void HardwareManager::ResetParameters() {
             m_MainBusChannelVolume[bus][channel] = 1.0f;
     }
 #endif
-
-    for (int i{0}; i < OutputDevice_Count; ++i) {
-        m_OutputMode[i] = OutputMode_Count;
-        m_EndUserOutputMode[i] = OutputMode_Count;
-    }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     for (int i{0}; i < AuxBusCountForAdditionalEffect; ++i)
