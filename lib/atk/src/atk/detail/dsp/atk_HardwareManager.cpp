@@ -10,13 +10,7 @@
 
 namespace {
 
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-const int8_t ChannelIndexSettings[6]{
-    nn::atk::ChannelIndex_FrontLeft,   nn::atk::ChannelIndex_FrontRight,
-    nn::atk::ChannelIndex_FrontCenter, nn::atk::ChannelIndex_Lfe,
-    nn::atk::ChannelIndex_RearLeft,    nn::atk::ChannelIndex_RearRight,
-};
-#else
+#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 const int8_t AudioChannelIndexSettings[6]{
     nn::atk::ChannelIndex_FrontLeft,   nn::atk::ChannelIndex_FrontRight,
     nn::atk::ChannelIndex_FrontCenter, nn::atk::ChannelIndex_Lfe,
@@ -43,6 +37,14 @@ int32_t ConvertAuxBusIndexToSubMixBusIndex(nn::atk::AuxBus bus) {
 }  // anonymous namespace
 
 namespace nn::atk::detail::driver {
+
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+const int8_t HardwareManager::ChannelIndexSettings[HardwareManager::ChannelCountMax]{
+    nn::atk::ChannelIndex_FrontLeft,   nn::atk::ChannelIndex_FrontRight,
+    nn::atk::ChannelIndex_FrontCenter, nn::atk::ChannelIndex_Lfe,
+    nn::atk::ChannelIndex_RearLeft,    nn::atk::ChannelIndex_RearRight,
+};
+#endif
 
 const BiquadFilterLpf BiquadFilterInstanceLpf;
 const BiquadFilterHpf BiquadFilterInstanceHpf;
@@ -204,35 +206,44 @@ void HardwareManager::ResetParameters() {
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-// NON_MATCHING
 void HardwareManager::SetupMixBufferIndices(int32_t channelCount) {
-    for (int channel{0}; channel < channelCount; ++channel) {
-        m_MainBusMixBufferIndices[channel] = channel;
-    }
-
-    for (int bus{0}; bus < MixerCount; ++bus) {
+    {
+        int8_t bufferIndex{0};
         for (int channel{0}; channel < channelCount; ++channel) {
-            m_AuxBusMixBufferIndices[bus][channel] = channel + (bus + 1) * channelCount;
+            m_MainBusMixBufferIndices[channel] = bufferIndex++;
+        }
+
+        for (int bus{0}; bus < MixerCount; ++bus) {
+            for (int channel{0}; channel < channelCount; ++channel) {
+                m_AuxBusMixBufferIndices[bus][channel] = bufferIndex++;
+            }
         }
     }
 
-    for (int channel{0}; channel < ChannelCountForAdditionalEffect; ++channel) {
-        m_MainBusMixBufferIndicesForAdditionalEffect[channel] = channel;
-    }
-
-    for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+    {
+        int8_t bufferIndex{0};
         for (int channel{0}; channel < ChannelCountForAdditionalEffect; ++channel) {
-            m_AuxBusMixBufferIndicesForAdditionalEffect[bus][channel] =
-                channel + (bus + 1) * ChannelCountForAdditionalEffect;
+            m_MainBusMixBufferIndicesForAdditionalEffect[channel] = bufferIndex++;
+        }
+
+        for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+            for (int channel{0}; channel < ChannelCountForAdditionalEffect; ++channel) {
+                m_AuxBusMixBufferIndicesForAdditionalEffect[bus][channel] = bufferIndex++;
+            }
         }
     }
 
-    for (int channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
-        m_SubMixChannelIndexSettings[channelIndex] = channelIndex;
+    {
+        int8_t channelIndex{0};
+        for (int i{0}; i < channelCount; ++i) {
+            m_SubMixChannelIndexSettings[i] = channelIndex++;
+        }
     }
 
-    for (int8_t channelIndex{0}; channelIndex < channelCount; ++channelIndex) {
-        m_AudioChannelIndexSettings[channelIndex] = ChannelIndexSettings[channelIndex];
+    {
+        for (int i{0}; i < channelCount; ++i) {
+            m_AudioChannelIndexSettings[i] = ChannelIndexSettings[i];
+        }
     }
 
 #if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
@@ -263,12 +274,12 @@ void HardwareManager::SetupAudioRendererParameter(audio::AudioRendererParameter*
     audio::InitializeAudioRendererParameter(pOutValue);
     pOutValue->sampleRate = parameter.GetRendererSampleRate();
     pOutValue->sampleCount = (parameter.GetRendererSampleRate() * SoundFrameIntervalMsec) / 1000;
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
-    pOutValue->mixBufferCount = parameter.GetMixBufferCount();
-    pOutValue->subMixCount = parameter.GetSubMixCount();
-#else
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     pOutValue->mixBufferCount = DefaultRendererMixBufferCount;
     pOutValue->subMixCount = DefaultRendererSubMixCount;
+#else
+    pOutValue->mixBufferCount = parameter.GetMixBufferCount();
+    pOutValue->subMixCount = parameter.GetSubMixCount();
 #endif
     pOutValue->voiceCount = parameter.GetVoiceCount();
     pOutValue->sinkCount = DefaultRendererSinkCount;

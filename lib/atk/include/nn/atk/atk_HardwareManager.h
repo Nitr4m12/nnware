@@ -599,6 +599,10 @@ private:
     static const int32_t MaxRendererPerformanceFrameCount{3};
 #endif
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+    static const int8_t ChannelIndexSettings[ChannelCountMax];
+#endif
+
     bool m_IsInitialized{false};
     audio::AudioRendererHandle m_RendererHandle;
     audio::AudioRendererConfig m_Config;
