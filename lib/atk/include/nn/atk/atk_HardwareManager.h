@@ -649,7 +649,7 @@ private:
     int8_t m_AdditionalMixChannelIndexSettings[ChannelCountMax];
     int8_t m_MainBusMixBufferIndices[ChannelCountMax];
     int8_t m_AuxBusMixBufferIndices[MixerCount][ChannelCountMax];
-    float m_MainBusChannelVolume[MixerCount][ChannelCountMax];
+    float m_AuxBusChannelVolume[MixerCount][ChannelCountMax];
 #endif
     MoveValue<float, int32_t> m_AuxUserVolume[MixerCount];
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)

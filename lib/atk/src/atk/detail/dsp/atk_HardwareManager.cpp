@@ -34,6 +34,13 @@ int32_t ConvertAuxBusIndexToSubMixBusIndex(nn::atk::AuxBus bus) {
 }
 #endif
 
+#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+void InitializeChannelSetting(nn::atk::ChannelIndex* pChannel) {
+    for (int i{0}; i < nn::atk::ChannelIndex_Count; ++i)
+        pChannel[i] = nn::atk::ChannelIndex_Count;
+}
+#endif
+
 }  // anonymous namespace
 
 namespace nn::atk::detail::driver {
@@ -152,7 +159,7 @@ void HardwareManager::ResetParameters() {
     for (int bus{0}; bus < MixerCount; ++bus) {
         m_AuxUserVolume[bus].InitValue(1.0f);
         for (int channel{0}; channel < ChannelCountMax; ++channel)
-            m_MainBusChannelVolume[bus][channel] = 1.0f;
+            m_AuxBusChannelVolume[bus][channel] = 1.0f;
     }
 #endif
 
@@ -1399,7 +1406,7 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
                 const float volume{
                     isVolumeMute ?
                         0.0f :
-                        m_AuxUserVolume[busIndex].GetValue() * m_MainBusChannelVolume[bus][ch],
+                        m_AuxUserVolume[busIndex].GetValue() * m_AuxBusChannelVolume[bus][ch],
                 };
                 const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
                 const int dstIdx{m_SubMixChannelIndexSettings[ch]};
@@ -1414,7 +1421,7 @@ void HardwareManager::UpdateAuxBusMixVolume(AuxBus bus, int32_t subMixIndex, boo
             const float volume{
                 isVolumeMute ?
                     0.0f :
-                    m_AuxUserVolume[busIndex].GetValue() * m_MainBusChannelVolume[bus][ch],
+                    m_AuxUserVolume[busIndex].GetValue() * m_AuxBusChannelVolume[bus][ch],
             };
             const int srcIdx{m_AuxBusMixBufferIndices[bus][ch]};
             const int dstIdx{m_AdditionalMixChannelIndexSettings[ch]};
@@ -1734,7 +1741,6 @@ void HardwareManager::SetSrcType(SampleRateConverterType type) {
 }
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-// NON_MATCHING
 bool HardwareManager::AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer, size_t bufferSize,
                                    OutputDevice device, int32_t subMixIndex) {
     if (!m_IsInitialized)
@@ -1748,74 +1754,82 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer
     }
 
     pEffect->SetEffectBuffer(buffer, bufferSize);
-    audio::AudioRendererConfig& config{GetAudioRendererConfig()};
-    const bool result{pEffect->AddEffect(&config, &m_SubMix[subMixIndex])};
+    const bool result{pEffect->AddEffect(&m_Config, &m_SubMix[subMixIndex])};
     if (!result)
         return false;
 
     if (subMixIndex == 0) {
-        if (m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled) {
-            audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
-            if (!m_IsAdditionalSubMixEnabled) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        if (m_IsUnusedEffectChannelMutingEnabled)
+#else
+        if (m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled)
+#endif
+        {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+            if (!m_IsPresetSubMixEnabled || !m_IsAdditionalSubMixEnabled)
+#else
+            if (!m_IsAdditionalSubMixEnabled)
+#endif
+            {
+                audio::SubMixType* subMix{&m_SubMix[0]};
                 audio::FinalMixType* receiverMix{&m_FinalMix};
-                ChannelIndex inputOutputChannel[ChannelIndex_Count];
-                for (int i{0}; i < ChannelIndex_Count; ++i)
-                    inputOutputChannel[i] = ChannelIndex_Count;
 
                 const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
-                // const int channelBase{channelCount * (bus + 1)};
-                pEffect->GetChannelIndex(inputOutputChannel, pEffect->GetChannelSettingCountMax());
-                for (int srcChannel{0}; static_cast<uint32_t>(srcChannel) < channelCount;
+                ChannelIndex channelSetting[ChannelIndex_Count];
+                InitializeChannelSetting(channelSetting);
+
+                pEffect->GetChannelIndex(channelSetting, pEffect->GetChannelSettingCountMax());
+                for (int32_t srcChannel{0}; static_cast<uint32_t>(srcChannel) < channelCount;
                      ++srcChannel) {
-                    bool isSame{false};
+                    bool isSameSetting{false};
                     for (int dstChannel{0}; dstChannel < pEffect->GetChannelSettingCountMax();
                          ++dstChannel) {
-                        if (srcChannel == inputOutputChannel[dstChannel])
-                            isSame = true;
+                        if (srcChannel == channelSetting[dstChannel]) {
+                            isSameSetting = true;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+                            break;
+#endif
+                        }
                     }
 
-                    if (isSame)
+                    if (isSameSetting)
                         continue;
 
-                    const int32_t srcBus{bus + 1};
-                    const int channelBase{static_cast<int>(channelCount * srcBus)};
-                    m_MainBusChannelVolume[bus][srcChannel] = 0.0f;
+                    const int32_t srcBus{bus};
+                    const int32_t channelBase{(srcBus + 1) * static_cast<int32_t>(channelCount)};
+                    m_AuxBusChannelVolume[srcBus][srcChannel] = 0.0f;
 
                     const int32_t srcIdx{srcChannel + channelBase};
-                    const int32_t dstIdx{
-                        static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
-                    };
+                    const int32_t dstIdx{srcChannel};
                     audio::SetSubMixMixVolume(subMix, receiverMix, 0.0f, srcIdx, dstIdx);
                 }
-
             } else {
+                audio::SubMixType* subMix{&m_SubMix[0]};
                 audio::SubMixType* receiverMix{&m_AdditionalSubMix};
-                ChannelIndex inputOutputChannel[ChannelIndex_Count];
-                for (int i{0}; i < ChannelIndex_Count; ++i)
-                    inputOutputChannel[i] = ChannelIndex_Count;
 
                 const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
-                pEffect->GetChannelIndex(inputOutputChannel, pEffect->GetChannelSettingCountMax());
+                ChannelIndex channelSetting[ChannelIndex_Count];
+                InitializeChannelSetting(channelSetting);
+
+                pEffect->GetChannelIndex(channelSetting, pEffect->GetChannelSettingCountMax());
                 for (int srcChannel{0}; static_cast<uint32_t>(srcChannel) < channelCount;
                      ++srcChannel) {
-                    bool isSame{false};
+                    bool isSameSetting{false};
                     for (int dstChannel{0}; dstChannel < pEffect->GetChannelSettingCountMax();
                          ++dstChannel) {
-                        if (srcChannel == inputOutputChannel[dstChannel])
-                            isSame = true;
+                        if (srcChannel == channelSetting[dstChannel])
+                            isSameSetting = true;
                     }
 
-                    const int32_t srcBus{bus + 1};
-                    const int channelBase{static_cast<int>(channelCount * srcBus)};
-                    if (isSame)
+                    if (isSameSetting)
                         continue;
 
-                    m_MainBusChannelVolume[bus][srcChannel] = 0.0f;
+                    const int32_t srcBus{bus};
+                    const int32_t channelBase{(srcBus + 1) * static_cast<int32_t>(channelCount)};
+                    m_AuxBusChannelVolume[srcBus][srcChannel] = 0.0f;
 
                     const int32_t srcIdx{srcChannel + channelBase};
-                    const int32_t dstIdx{
-                        static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
-                    };
+                    const int32_t dstIdx{srcChannel};
                     audio::SetSubMixMixVolume(subMix, receiverMix, 0.0f, srcIdx, dstIdx);
                 }
             }
@@ -1824,15 +1838,15 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectBase* pEffect, void* buffer
         pEffect->SetEffectInputOutput(m_AuxBusMixBufferIndices[bus], m_AuxBusMixBufferIndices[bus],
                                       GetChannelCountMax(), GetChannelCountMax());
     } else {
-        pEffect->SetEffectInputOutput(&m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2],
-                                      &m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2], 2, 2);
+        pEffect->SetEffectInputOutput(m_AuxBusMixBufferIndicesForAdditionalEffect[bus],
+                                      m_AuxBusMixBufferIndicesForAdditionalEffect[bus],
+                                      WaveChannelMax, WaveChannelMax);
     }
 
     GetEffectList(bus, device, subMixIndex).push_back(*pEffect);
     return true;
 }
 
-// NON_MATCHING
 bool HardwareManager::AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer, size_t bufferSize,
                                    OutputDevice device, int32_t subMixIndex) {
     if (!m_IsInitialized)
@@ -1842,79 +1856,79 @@ bool HardwareManager::AppendEffect(AuxBus bus, EffectAux* pEffect, void* buffer,
         return false;
 
     pEffect->SetEffectBuffer(buffer, bufferSize);
-    audio::AudioRendererConfig& config{GetAudioRendererConfig()};
     const bool result{
-        pEffect->AddEffect(&config, m_AudioRendererParameter, &m_SubMix[subMixIndex]),
+        pEffect->AddEffect(&m_Config, m_AudioRendererParameter, &m_SubMix[subMixIndex]),
     };
     if (!result)
         return false;
 
     if (subMixIndex == 0) {
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
         if (m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled) {
-            audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
             if (!m_IsAdditionalSubMixEnabled) {
-                const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
+                audio::SubMixType* subMix{&m_SubMix[0]};
                 audio::FinalMixType* receiverMix{&m_FinalMix};
-                ChannelIndex inputOutputChannel[ChannelIndex_Count];
-                for (int i{0}; i < ChannelIndex_Count; ++i) {
-                    inputOutputChannel[i] = ChannelIndex_Count;
-                }
-                pEffect->GetChannelIndex(inputOutputChannel, ChannelIndex_Count);
+
+                const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
+                ChannelIndex channelSetting[ChannelIndex_Count];
+                InitializeChannelSetting(channelSetting);
+
+                pEffect->GetChannelIndex(channelSetting, ChannelIndex_Count);
                 for (int srcChannel{0}; static_cast<uint32_t>(srcChannel) < channelCount;
                      ++srcChannel) {
-                    bool isSame{false};
+                    bool isSameSetting{false};
                     for (int dstChannel{0}; dstChannel < ChannelIndex_Count; ++dstChannel) {
-                        if (inputOutputChannel[dstChannel] == srcChannel)
-                            isSame = true;
+                        if (srcChannel == channelSetting[dstChannel])
+                            isSameSetting = true;
                     }
-                    if (isSame)
+                    if (isSameSetting)
                         continue;
 
                     const int32_t srcBus{bus};
                     const int channelBase{static_cast<int>(channelCount * (srcBus + 1))};
-                    m_MainBusChannelVolume[srcBus][srcChannel] = 0.0f;
+                    m_AuxBusChannelVolume[srcBus][srcChannel] = 0.0f;
 
                     const int32_t srcIdx{srcChannel + channelBase};
-                    const int32_t dstIdx{
-                        static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
-                    };
+                    const int32_t dstIdx{srcChannel};
                     audio::SetSubMixMixVolume(subMix, receiverMix, 0.0f, srcIdx, dstIdx);
                 }
             } else {
+                audio::SubMixType* subMix{&m_SubMix[0]};
                 audio::SubMixType* receiverMix{&m_AdditionalSubMix};
+
                 const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
-                ChannelIndex inputOutputChannel[ChannelIndex_Count];
-                for (int i{0}; i < ChannelIndex_Count; ++i) {
-                    inputOutputChannel[i] = ChannelIndex_Count;
-                }
-                pEffect->GetChannelIndex(inputOutputChannel, ChannelIndex_Count);
+                ChannelIndex channelSetting[ChannelIndex_Count];
+                InitializeChannelSetting(channelSetting);
+
+                pEffect->GetChannelIndex(channelSetting, ChannelIndex_Count);
                 for (int srcChannel{0}; static_cast<uint32_t>(srcChannel) < channelCount;
                      ++srcChannel) {
-                    bool isSame{false};
+                    bool isSameSetting{false};
                     for (int dstChannel{0}; dstChannel < ChannelIndex_Count; ++dstChannel) {
-                        if (inputOutputChannel[dstChannel] == srcChannel)
-                            isSame = true;
+                        if (srcChannel == channelSetting[dstChannel])
+                            isSameSetting = true;
                     }
-                    if (isSame)
+                    if (isSameSetting)
                         continue;
 
                     const int32_t srcBus{bus};
-                    const int32_t channelBase{static_cast<int>(channelCount * (srcBus + 1))};
-                    m_MainBusChannelVolume[srcBus][srcChannel] = 0.0f;
+                    const int32_t channelBase{(srcBus + 1) * static_cast<int32_t>(channelCount)};
+                    m_AuxBusChannelVolume[srcBus][srcChannel] = 0.0f;
 
                     const int32_t srcIdx{srcChannel + channelBase};
-                    const int32_t dstIdx{
-                        static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
-                    };
+                    const int32_t dstIdx{srcChannel};
                     audio::SetSubMixMixVolume(subMix, receiverMix, 0.0f, srcIdx, dstIdx);
                 }
             }
         }
+#endif
+
         pEffect->SetEffectInputOutput(m_AuxBusMixBufferIndices[bus], m_AuxBusMixBufferIndices[bus],
                                       GetChannelCountMax(), GetChannelCountMax());
     } else {
-        pEffect->SetEffectInputOutput(&m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2],
-                                      &m_AuxBusMixBufferIndicesForAdditionalEffect[bus][2], 2, 2);
+        pEffect->SetEffectInputOutput(m_AuxBusMixBufferIndicesForAdditionalEffect[bus],
+                                      m_AuxBusMixBufferIndicesForAdditionalEffect[bus],
+                                      WaveChannelMax, WaveChannelMax);
     }
 
     EffectAuxListScopedLock lock;
@@ -2034,7 +2048,7 @@ void HardwareManager::ClearEffect(AuxBus bus, OutputDevice device, int32_t subMi
                     const int32_t dstIdx{
                         static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
                     };
-                    m_MainBusChannelVolume[srcBus][srcChannel] = 1.0f;
+                    m_AuxBusChannelVolume[srcBus][srcChannel] = 1.0f;
                     audio::SetSubMixMixVolume(subMix, receiverMix, 1.0f, srcIdx, dstIdx);
                 }
             }
@@ -2048,7 +2062,7 @@ void HardwareManager::ClearEffect(AuxBus bus, OutputDevice device, int32_t subMi
                     const int32_t dstIdx{
                         static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
                     };
-                    m_MainBusChannelVolume[srcBus][srcChannel] = 1.0f;
+                    m_AuxBusChannelVolume[srcBus][srcChannel] = 1.0f;
                     audio::SetSubMixMixVolume(subMix, receiverMix, 1.0f, srcIdx, dstIdx);
                 }
             }
