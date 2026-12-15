@@ -23,7 +23,7 @@ public:
     static void Copy(char* dst, uint32_t dstCount, const char* src, uint32_t srcCount);
     static void SafeCopy(char* dst, uint32_t dstCount, const char* src, uint32_t srcCount);
     static int32_t IndexOf(const char* src, char value, uint32_t srcCount);
-    static int32_t LastIndexOf(const char* src, char value, uint32_t srcCount);
+    static int32_t LastIndexOf(const char* src, char value, int32_t srcCount);
 
 private:
     const static int32_t IndexNotFound{-1};

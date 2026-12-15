@@ -29,7 +29,38 @@ int32_t String::IndexOf(const char* src, char value, uint32_t srcCount) {
         curValue = *src;
     }
 
-    return match == nullptr ? -1 : match - begin;
+    return match == nullptr ? IndexNotFound : match - begin;
+}
+
+int32_t String::LastIndexOf(const char* src, char value, int32_t srcCount) {
+    int32_t current{IndexNotFound};
+    int32_t last{IndexNotFound};
+    const char* begin{src};
+    const char* ptr{src};
+
+    do {
+        const char* match{};
+        char curValue{*ptr};
+        for (int64_t i{0}; i != srcCount && *ptr; ++i) {
+            if (value == curValue) {
+                match = ptr;
+                break;
+            }
+            ++ptr;
+            curValue = *ptr;
+        }
+
+        if (match != nullptr) {
+            current = match - begin;
+            last = current;
+        } else {
+            current = IndexNotFound;
+        }
+
+        ptr = match + 1;
+    } while (current != IndexNotFound);
+
+    return last;
 }
 
 }  // namespace nn::atk::detail::fnd
