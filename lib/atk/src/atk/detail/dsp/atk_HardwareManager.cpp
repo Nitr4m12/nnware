@@ -784,19 +784,21 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
             audio::SubMixType* additionalSubMix{&m_AdditionalSubMix};
             audio::AcquireSubMix(&m_Config, additionalSubMix, GetRendererSampleRate(), bufferCount);
 
-            const int32_t channelCount{GetChannelCountMax()};
+            const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
             audio::SetSubMixDestination(&m_Config, mainSubMix, additionalSubMix);
             for (int bus{0}; bus < busCount; ++bus) {
-                for (uint32_t channel{0}; channel < static_cast<uint32_t>(channelCount);
-                     ++channel) {
+                for (int32_t channel{0}; static_cast<uint32_t>(channel) < channelCount; ++channel) {
                     const uint32_t srcIdx{channel + bus * channelCount};
-                    const uint32_t dstIdx{channel};
+                    const uint32_t dstIdx{static_cast<uint32_t>(channel)};
                     audio::SetSubMixMixVolume(mainSubMix, additionalSubMix, 1.0f, srcIdx, dstIdx);
                 }
             }
+
+            const uint32_t additionalSubMixChannelCount{
+                static_cast<uint32_t>(GetChannelCountMax()),
+            };
             audio::SetSubMixDestination(&m_Config, additionalSubMix, &m_FinalMix);
-            const int32_t additionalSubMixChannelCount{GetChannelCountMax()};
-            for (uint32_t channel{0}; channel < static_cast<uint32_t>(additionalSubMixChannelCount);
+            for (int32_t channel{0}; static_cast<uint32_t>(channel) < additionalSubMixChannelCount;
                  ++channel) {
                 audio::SetSubMixMixVolume(additionalSubMix, &m_FinalMix, 1.0f, channel, channel);
             }
@@ -804,8 +806,9 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
 
         if (parameter.IsAdditionalEffectBusEnabled()) {
             audio::SubMixType* additionalEffectSubMix{&m_SubMix[1]};
+            audio::AcquireSubMix(&m_Config, additionalEffectSubMix, GetRendererSampleRate(),
+                                 ChannelCountMax);
 
-            audio::AcquireSubMix(&m_Config, additionalEffectSubMix, GetRendererSampleRate(), 6);
             const int32_t additionalBusCount{parameter.IsEffectEnabled() ? MixerCount : 1};
             audio::SetSubMixDestination(&m_Config, additionalEffectSubMix, &m_FinalMix);
             for (int bus{0}; bus < additionalBusCount; ++bus) {
@@ -852,7 +855,7 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
     if (parameter.IsUserCircularBufferSinkEnabled()) {
         util::BytePtr ptrCircularBufferSinkBuffer{circularBufferSinkBuffer};
 #if NN_WARE_VER < NN_MAKE_VER(3, 0, 0)
-        Result result{
+        Result setupResult{
             SetupCircularBufferSink(ptrCircularBufferSinkBuffer, m_UserCircularBufferSink,
                                     m_UserCircularBufferSinkMemoryPool,
                                     parameter.GetRecordingAudioFrameCount()),
@@ -862,8 +865,11 @@ Result HardwareManager::Initialize(void* buffer, [[maybe_unused]] size_t bufferS
             &m_AudioRendererParameter, GetChannelCountMax(),
             parameter.GetRecordingAudioFrameCount(), audio::SampleFormat_PcmInt16);
 
-        if (result.IsFailure())
-            NN_ABORT;
+        {
+            Result result{setupResult};
+            if (setupResult.IsFailure())
+                diag::detail::AbortImpl("", "", "", 0, &result, "");
+        }
 #else
         ptrCircularBufferSinkBuffer.AlignUp(audio::MemoryPoolType::AddressAlignment);
         workBufferSize = audio::GetRequiredBufferSizeForCircularBufferSink(
