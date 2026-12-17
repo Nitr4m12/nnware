@@ -236,7 +236,6 @@ float WaveSoundFile::NoteInfo::GetPitch() const {
     return WsdDefaultPitch;
 }
 
-// NON_MATCHING with clang <= 4.0.1
 void WaveSoundFile::NoteInfo::GetSendValue(uint8_t* mainSend, uint8_t** fxSend,
                                            uint8_t fxSendCount) const {
     uint32_t value;
@@ -249,7 +248,7 @@ void WaveSoundFile::NoteInfo::GetSendValue(uint8_t* mainSend, uint8_t** fxSend,
         return;
     }
 
-    const SendValueWsd& sendValue{*util::ConstBytePtr(this, value).Get<SendValueWsd>()};
+    auto& sendValue{*static_cast<const SendValueWsd*>(util::ConstBytePtr(this, value).Get())};
 
     *mainSend = sendValue.mainSend;
     int countSize{sendValue.fxSend.count > AuxBus_Count ? AuxBus_Count : sendValue.fxSend.count};
