@@ -20,6 +20,8 @@ public:
     static const char FileTypeWaveArchiveBinary[];
     static const char FileTypeStreamPrefetchBinary[];
 
+    virtual ~SoundArchiveFilesHook() = default;
+
     bool GetIsEnable() const { return m_IsEnable; }
     void SetIsEnable(bool value) { m_IsEnable = value; }
 
@@ -67,8 +69,6 @@ protected:
     // because this class needs virtual functions. Names are pure
     // guesses
 
-    virtual void Impl0();
-    virtual void Impl1();
     virtual bool IsTargetItemImpl(const char* itemLabel);
     virtual void LockImpl();
     virtual void UnlockImpl();

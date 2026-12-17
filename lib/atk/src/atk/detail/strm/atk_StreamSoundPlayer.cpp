@@ -931,14 +931,12 @@ bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDat
     if (loadDataParam.lastBlockFlag)
         m_LoadFinishFlag = true;
 
-    if (m_IsPrepared || usePrefetchFlag)
-        return true;
+    if (!m_IsPrepared && !usePrefetchFlag) {
+        --m_PrepareCounter;
+        if (m_PrepareCounter == 0 || m_LoadFinishFlag)
+            m_IsPrepared = true;
+    }
 
-    --m_PrepareCounter;
-    if (m_PrepareCounter != 0 && !m_LoadFinishFlag)
-        return true;
-
-    m_IsPrepared = true;
     return true;
 }
 

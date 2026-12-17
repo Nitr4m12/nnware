@@ -742,7 +742,6 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSound(SoundHandle* h
                                  startInfo);
 }
 
-// NON_MATCHING on versions lower than 1.0.0
 SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     SoundHandle* handle, uint32_t soundId, detail::BasicSound::AmbientInfo* ambientArgInfo,
     SoundActor* actor, bool holdFlag, const char* soundArchiveName, const StartInfo* startInfo) {
@@ -906,13 +905,13 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
         break;
     case SoundArchive::SoundType_Stream:
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-        sound = m_StreamSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
+        strmSound = m_StreamSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
                                                 ambientArgInfo);
 #else
-        sound = m_StreamSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
+        strmSound = m_StreamSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
                                                 ambientArgInfo, pOutputReceiver);
 #endif
-        if (sound == nullptr) {
+        if (strmSound == nullptr) {
             detail::Debug_GetWarningFlag(DebugWarningFlag_NotEnoughStrmsound);
 
             EnableHook(&soundArchive, isHookDisabled);
@@ -921,18 +920,18 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
             return result;
         }
 
-        strmSound = static_cast<detail::StreamSound*>(sound);
+        sound = strmSound;
         break;
     case SoundArchive::SoundType_Wave:
         if (m_IsAdvancedWaveSoundEnabled) {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-            sound = m_AdvancedWaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
+            advancedWaveSound = m_AdvancedWaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
                                                           ambientArgInfo);
 #else
-            sound = m_AdvancedWaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
+            advancedWaveSound = m_AdvancedWaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
                                                           ambientArgInfo, pOutputReceiver);
 #endif
-            if (sound == nullptr) {
+            if (advancedWaveSound == nullptr) {
                 detail::Debug_GetWarningFlag(DebugWarningFlag_NotEnoughWavesound);
 
                 EnableHook(&soundArchive, isHookDisabled);
@@ -941,16 +940,16 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
                 return result;
             }
 
-            advancedWaveSound = static_cast<detail::AdvancedWaveSound*>(sound);
+            sound = advancedWaveSound;
         } else {
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-            sound = m_WaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
+            waveSound = m_WaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
                                                   ambientArgInfo);
 #else
-            sound = m_WaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
+            waveSound = m_WaveSoundRuntime.AllocSound(soundId, playerPriority, ambientPriority,
                                                   ambientArgInfo, pOutputReceiver);
 #endif
-            if (sound == nullptr) {
+            if (waveSound == nullptr) {
                 detail::Debug_GetWarningFlag(DebugWarningFlag_NotEnoughWavesound);
 
                 EnableHook(&soundArchive, isHookDisabled);
@@ -959,7 +958,7 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
                 return result;
             }
 
-            waveSound = static_cast<detail::WaveSound*>(sound);
+            sound = waveSound;
         }
 
         break;
@@ -1058,8 +1057,12 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
     if (actor != nullptr)
         sound->AttachSoundActor(actor);
 
-    if (holdFlag)
-        sound->SetPlayerPriority(startInfoReader.GetPlayerPriority());
+    if (holdFlag) {
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
+        playerPriority = startInfoReader.GetPlayerPriority();
+#endif
+        sound->SetPlayerPriority(playerPriority);
+    }
 
 #if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     sound->SetSoundArchive(&soundArchive);
