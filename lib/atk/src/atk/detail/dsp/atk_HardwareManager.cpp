@@ -170,22 +170,10 @@ void HardwareManager::ResetParameters() {
 #if NN_WARE_VER >= NN_MAKE_VER(3, 0, 0)
     for (int srcChannel{0}; srcChannel < ChannelCountForAdditionalEffect; ++srcChannel) {
         for (int dstChannel{0}; dstChannel < ChannelCountMax; ++dstChannel) {
-            if (srcChannel == dstChannel) {
-                m_MainBusChannelVolumeForAdditionalEffect[srcChannel][dstChannel] = 1.0f;
-            } else {
-                m_MainBusChannelVolumeForAdditionalEffect[srcChannel][dstChannel] = 0.0f;
-            }
-        }
-    }
-
-    for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
-        for (int srcChannel{0}; srcChannel < ChannelCountForAdditionalEffect; ++srcChannel) {
-            for (int dstChannel{0}; dstChannel < ChannelCountMax; ++dstChannel) {
-                if (srcChannel == dstChannel) {
-                    m_AuxBusChannelVolumeForAdditionalEffect[bus][srcChannel][dstChannel] = 1.0f;
-                } else {
-                    m_AuxBusChannelVolumeForAdditionalEffect[bus][srcChannel][dstChannel] = 0.0f;
-                }
+            float volume{srcChannel == dstChannel ? 1.0f : 0.0f};
+            m_MainBusChannelVolumeForAdditionalEffect[srcChannel][dstChannel] = volume;
+            for (int bus{0}; bus < AuxBusCountForAdditionalEffect; ++bus) {
+                m_AuxBusChannelVolumeForAdditionalEffect[bus][srcChannel][dstChannel] = volume;
             }
         }
     }
