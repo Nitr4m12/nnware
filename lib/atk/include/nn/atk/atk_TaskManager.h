@@ -61,7 +61,7 @@ private:
 
     TaskList m_TaskList[PriorityCount];
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
-    Task* m_ActiveTask{};
+    Task* volatile m_ActiveTask{};
 #endif
     volatile bool m_IsWaitTaskCancel{false};
     fnd::CriticalSection m_CriticalSection;

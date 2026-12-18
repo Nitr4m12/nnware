@@ -1195,44 +1195,47 @@ void HardwareManager::Finalize() {
 
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
 void HardwareManager::FinalizeEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
-    for (auto& effect : m_EffectList[device][bus][subMixIndex])
-        effect.RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
+    EffectList& list{GetEffectList(bus, device, subMixIndex)};
+    for (auto itr{list.begin()}, end{list.end()}; itr != end; ++itr)
+        itr->RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
 
     m_EffectList[device][bus][subMixIndex].clear();
 }
 
 void HardwareManager::FinalizeAuxEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
     EffectAuxListScopedLock lock;
-    for (auto& effect : m_EffectAuxList[device][bus][subMixIndex]) {
-        effect.RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
-        effect.Finalize();
+    EffectAuxList& list{GetEffectAuxList(bus, device, subMixIndex)};
+    for (auto itr{list.begin()}, end{list.end()}; itr != end; ++itr) {
+        itr->RemoveEffect(&m_Config, &m_SubMix[subMixIndex]);
+        itr->Finalize();
     }
 
-    m_EffectAuxList[device][bus][subMixIndex].clear();
+    list.clear();
 }
 
 void HardwareManager::FinalizeAuxEffectForFinalMix() {
     EffectAuxListForFinalMixScopedLock lock;
-    for (auto& effect : m_EffectAuxListForFinalMix) {
-        effect.RemoveEffect(&m_Config, &m_FinalMix);
-        effect.Finalize();
+    EffectAuxList& list{m_EffectAuxListForFinalMix};
+    for (auto itr{list.begin()}, end{list.end()}; itr != end; ++itr) {
+        itr->RemoveEffect(&m_Config, &m_FinalMix);
+        itr->Finalize();
     }
 
-    m_EffectAuxListForFinalMix.clear();
+    list.clear();
 }
 
 void HardwareManager::FinalizeAuxEffectForAdditionalSubMix() {
     EffectAuxListForAdditionalSubMixScopedLock lock;
-    for (auto& effect : m_EffectAuxListForAdditionalSubMix) {
-        effect.RemoveEffect(&m_Config, &m_AdditionalSubMix);
-        effect.Finalize();
+    EffectAuxList& list{m_EffectAuxListForAdditionalSubMix};
+    for (auto itr{list.begin()}, end{list.end()}; itr != end; ++itr) {
+        itr->RemoveEffect(&m_Config, &m_AdditionalSubMix);
+        itr->Finalize();
     }
 
-    m_EffectAuxListForAdditionalSubMix.clear();
+    list.clear();
 }
 #endif
 
-// NON_MATCHING on versions lower than 3.0.0
 void HardwareManager::Update() {
     fnd::ScopedLock<fnd::CriticalSection> lock{m_UpdateHardwareManagerLock};
     if (m_IsInitializedEffect) {

@@ -86,9 +86,9 @@ void PlayerHeap::Clear() {
 
     m_pAllocAddress = m_pStartAddress;
 
-    for (auto& node : m_CallbackList) {
-        if (node.GetCallback() != nullptr)
-            node.GetCallback()(node.GetCallbackArg());
+    for (auto itr{m_CallbackList.begin()}; itr != m_CallbackList.end(); ++itr) {
+        if (itr->GetCallback() != nullptr)
+            itr->GetCallback()(itr->GetCallbackArg());
     }
 
     m_CallbackList.clear();
