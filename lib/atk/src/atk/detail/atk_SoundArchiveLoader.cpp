@@ -120,14 +120,12 @@ bool SoundArchiveLoader::LoadSequenceSound(SoundArchive::ItemId soundId,
         uint32_t fileId{m_pSoundArchive->GetItemFileId(soundId)};
 
         const void* pFile{LoadImpl(fileId, pAllocator, loadBlockSize, false)};
-
         if (pFile == nullptr)
             return false;
     }
 
     if ((loadFlag & (LoadFlag_Bank | LoadFlag_Warc)) != 0) {
         SoundArchive::SequenceSoundInfo info;
-
         if (!m_pSoundArchive->ReadSequenceSoundInfo(&info, soundId))
             return false;
 
@@ -368,8 +366,8 @@ void* SoundArchiveLoader::LoadFile(SoundArchive::FileId fileId, SoundMemoryAlloc
         return nullptr;
 
 #if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
-    size_t bufferSize{allocator->GetAllocateSize(fileSize, needMemoryPool)};
     void* buffer{};
+    size_t bufferSize{allocator->GetAllocateSize(fileSize, needMemoryPool)};
     audio::MemoryPoolType* pPool{};
     if (needMemoryPool) {
         pPool = GetMemoryPoolPointerFromTable(fileId);

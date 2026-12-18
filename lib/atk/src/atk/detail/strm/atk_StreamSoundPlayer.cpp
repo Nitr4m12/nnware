@@ -699,7 +699,6 @@ int StreamSoundPlayer::GetTotalBufferBlockCount() const {
     return m_ChannelCount * m_BufferBlockCount;
 }
 
-// NON_MATCHING on versions lower than 1.0.0
 bool StreamSoundPlayer::LoadHeader(bool result, AdpcmParam** adpcmParam, uint16_t assignNumber) {
     if (!m_IsInitialized)
         return false;
@@ -735,10 +734,7 @@ bool StreamSoundPlayer::LoadHeader(bool result, AdpcmParam** adpcmParam, uint16_
     if (!ApplyStreamDataInfo(m_StreamDataInfo))
         return false;
 
-    if (m_IsPreparedPrefetch) {
-        m_IsPrepared = true;
-
-    } else {
+    if (!m_IsPreparedPrefetch) {
         if (!SetupPlayer())
             return false;
 
@@ -752,6 +748,8 @@ bool StreamSoundPlayer::LoadHeader(bool result, AdpcmParam** adpcmParam, uint16_
             UpdateLoadingBlockIndex();
             ++m_PrepareCounter;
         }
+    } else {
+        m_IsPrepared = true;
     }
 
     for (int ch{0}; ch < m_ChannelCount; ++ch) {
@@ -888,8 +886,7 @@ bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDat
                                                static_cast<ptrdiff_t>(currentPrefetchBlockIndex) *
                                                m_StreamDataInfo.blockSize)
                         .Get();
-            }
-            else {
+            } else {
                 bufferAddress = util::ConstBytePtr(m_Channels[ch].m_pBufferAddress,
                                                    (m_StreamDataInfo.blockSize +
                                                     StreamSoundLoader::DataBlockSizeMargin) *
