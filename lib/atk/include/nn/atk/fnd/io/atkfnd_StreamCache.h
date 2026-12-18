@@ -38,7 +38,11 @@ public:
     bool CanWrite() const { return m_Stream->CanWrite(); }
     bool CanSeek() const { return m_Stream->CanSeek(); }
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    size_t Read(void* buf, size_t length, FndResult* result, FsAccessLog* log);
+#else
     size_t Read(void* buf, size_t length, FndResult* result, FsAccessLog* log, void* pFileStream);
+#endif
     size_t Write(const void* buf, size_t length, FndResult* result);
     FndResult Seek(position_t offset, Stream::SeekOrigin origin);
 

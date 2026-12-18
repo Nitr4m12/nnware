@@ -32,9 +32,17 @@ void StreamCache::Finalize() {
     m_CacheState = CacheState_None;
 }
 
-// NON_MATCHING on versions lower than 1.0.0
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+size_t StreamCache::Read(void* buf, size_t length, FndResult* result, FsAccessLog* log)
+#else
 size_t StreamCache::Read(void* buf, size_t length, FndResult* result, FsAccessLog* log,
-                         void* pFileStream) {
+                         void* pFileStream)
+#endif
+{
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    void* pFileStream{this};
+#endif
+
     if (!IsInitialized()) {
         if (log != nullptr)
             log->Impl0(pFileStream);
