@@ -44,7 +44,6 @@ bool SoundArchiveLoader::IsAvailable() const {
     return m_pSoundArchive->IsAvailable();
 }
 
-// NON_MATCHING on versions lower than 1.0.0
 bool SoundArchiveLoader::LoadData(SoundArchive::ItemId itemId, SoundMemoryAllocatable* pAllocator,
                                   uint32_t loadFlag, size_t loadBlockSize) {
     if (!IsAvailable())
@@ -112,7 +111,6 @@ bool SoundArchiveLoader::LoadData(SoundArchive::ItemId itemId, SoundMemoryAlloca
     return result;
 }
 
-// NON_MATCHING on versions lower than 1.0.0
 bool SoundArchiveLoader::LoadSequenceSound(SoundArchive::ItemId soundId,
                                            SoundMemoryAllocatable* pAllocator, uint32_t loadFlag,
                                            size_t loadBlockSize) {
@@ -225,12 +223,15 @@ bool SoundArchiveLoader::LoadWaveSound(SoundArchive::ItemId soundId,
     return true;
 }
 
-// NON_MATCHING on versions lower than 1.0.0
 bool SoundArchiveLoader::LoadStreamSoundPrefetch(SoundArchive::ItemId soundId,
                                                  SoundMemoryAllocatable* pAllocator,
                                                  size_t loadBlockSize) {
     uint32_t prefetchFileId{m_pSoundArchive->GetItemPrefetchFileId(soundId)};
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    const void* pFile{LoadImpl(prefetchFileId, pAllocator, loadBlockSize, false)};
+#else
     const void* pFile{LoadImpl(prefetchFileId, pAllocator, loadBlockSize, true)};
+#endif
     return pFile != nullptr;
 }
 

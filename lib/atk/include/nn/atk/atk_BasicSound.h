@@ -552,12 +552,14 @@ private:
 
     void ClearIsFinalizedForCannotAllocatedResourceFlag();
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     float CalculateVolume() const;
     float CalculatePitch() const;
     float CalculateLpfFrequency() const;
     void CalculateBiquadFilter(int* pOutBiquadType, float* pOutBiquadValue) const;
     uint32_t CalculateOutLineFlag() const;
     void CalculateOutputParam(OutputParam* pOutParam, OutputDevice device) const;
+#endif
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
     void CalculateOutputBusMixVolume(OutputBusMixVolume* pOutParam, OutputDevice device) const;
 #endif
@@ -630,7 +632,6 @@ private:
 #endif
 
         void Initialize() {
-            // XXX: This is necessary to match BasicSound::Initialize on multiple versions
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
             mixMode = MixMode_Pan;
             volume.InitValue(1.0f);
@@ -642,7 +643,7 @@ private:
             span = 0.0f;
 #if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
             mainSend = 0.0f;
-            for (int i{0}; i < DefaultBusCount; ++i)
+            for (int i{0}; i < AuxBus_Count; ++i)
                 fxSend[i] = 0.0f;
 #else
             for (int i{0}; i < DefaultBusCount; ++i)

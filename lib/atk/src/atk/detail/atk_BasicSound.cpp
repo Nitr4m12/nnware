@@ -10,6 +10,7 @@ namespace nn::atk::detail {
 
 namespace {
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 void SetSoundPlayerCalculationValues(SoundParamCalculationValues::SoundPlayerParam& param,
                                      const SoundPlayer& player) {
     param.volume = player.GetVolume();
@@ -68,6 +69,7 @@ void SetSoundActorCalculationValues(SoundParamCalculationValues::SoundActorParam
         param.outputPan[device] = actorParam.tvPan;
     }
 }
+#endif
 
 }  // anonymous namespace
 
@@ -506,20 +508,89 @@ void BasicSound::Update() {
     }
 }
 
+// NON_MATCHING on versions lower than 1.0.0
 void BasicSound::UpdateParam() {
     OnUpdateParam();
 
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    float volume{0.0f};
+    if (m_MuteState != MuteState_Muted) {
+        volume = m_InitVolume;
+        volume *= m_pSoundPlayer->GetVolume();
+        volume *= m_CommonParam.GetVolume();
+        volume *= m_FadeVolume.GetValue();
+        volume *= m_PauseFadeVolume.GetValue();
+        volume *= m_MuteFadeVolume.GetValue();
+        volume *= m_AmbientParam.GetVolume();
+        volume *= m_ActorParam.volume;
+    }
+#else
     const float volume{CalculateVolume()};
+#endif
+
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    float pitch{m_Pitch};
+    pitch *= m_AmbientParam.GetPitch();
+    pitch *= m_ActorParam.pitch;
+#else
     const float pitch{CalculatePitch()};
+#endif
+
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    float lpfFreq{m_LpfFreq};
+    lpfFreq += m_AmbientParam.GetLpf();
+    lpfFreq += m_pSoundPlayer->GetLowPassFilterFrequency();
+    lpfFreq += m_ActorParam.lpf;
+#else
     const float lpfFreq{CalculateLpfFrequency()};
+#endif
+
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    int biquadFilterType{m_BiquadFilterType};
+    float biquadFilterValue{m_BiquadFilterValue};
+    if (biquadFilterType == BiquadFilterType_Inherit) {
+        biquadFilterType = m_pSoundPlayer->GetBiquadFilterType();
+        biquadFilterValue = m_pSoundPlayer->GetBiquadFilterValue();
+        if (biquadFilterType == BiquadFilterType_Inherit) {
+            biquadFilterType = m_AmbientParam.GetBiquadFilterType();
+            biquadFilterValue = m_AmbientParam.GetBiquadFilterValue();
+        }
+    }
+
+    uint32_t outputLineFlag{m_OutputLineFlag};
+    if (m_AmbientParam.GetOutputLineFlag() != SoundAmbientParam::OutputLineFlagInherit)
+        outputLineFlag = m_AmbientParam.GetOutputLineFlag();
+#else
     const uint32_t outputLineFlag{CalculateOutLineFlag()};
 
     int biquadFilterType;
     float biquadFilterValue;
     CalculateBiquadFilter(&biquadFilterType, &biquadFilterValue);
+#endif
 
     OutputParam main;
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    const OutputAmbientParam* pAmbientParam{&m_AmbientParam.GetTvParam()};
+    float actorOutputVolume{m_ActorParam.tvVolume};
+    float actorOutputPan{m_ActorParam.tvPan};
+
+    main = m_OutputParam[OutputDevice_Main];
+
+    ApplyCommonParam(main);
+
+    main.volume *= m_pSoundPlayer->GetOutputVolume(OutputDevice_Main) * pAmbientParam->GetVolume() *
+                   actorOutputVolume;
+    main.pan += actorOutputPan + pAmbientParam->GetPan();
+    main.span += pAmbientParam->GetSurroundPan();
+    main.mainSend += m_pSoundPlayer->GetOutputMainSend(OutputDevice_Main);
+    for (int i{0}; i < AuxBus_Count; ++i) {
+        main.fxSend[i] +=
+            m_pSoundPlayer->GetOutputFxSend(OutputDevice_Main, static_cast<AuxBus>(i)) +
+            pAmbientParam->GetEffectSend(i);
+    }
+#else
     CalculateOutputParam(&main, OutputDevice_Main);
+#endif
 
     DriverCommand& cmdmgr{DriverCommand::GetInstance()};
 
@@ -773,6 +844,7 @@ void BasicSound::UpdateMoveValue() {
     m_CommonParam.Update();
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 float BasicSound::CalculateVolume() const {
     float volume{1.0f};
 
@@ -875,6 +947,7 @@ void BasicSound::CalculateOutputParam(OutputParam* pOutParam, OutputDevice devic
     }
 #endif
 }
+#endif
 
 #if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
 void BasicSound::CalculateOutputBusMixVolume(OutputBusMixVolume* pOutParam,
@@ -947,6 +1020,7 @@ int BasicSound::GetRemainingMuteFadeFrames() const {
     return m_MuteFadeVolume.GetRemainingCount();
 }
 
+#if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
 void BasicSound::CalculateSoundParamCalculationValues(
     SoundParamCalculationValues* pOutValue) const {
     pOutValue->soundArchiveParam.volume = m_InitVolume;
@@ -1014,6 +1088,7 @@ void BasicSound::CalculateSoundParamCalculationValues(
     pOutValue->fadeVolumeParam.muteFadeVolume = m_MuteFadeVolume.GetValue();
     pOutValue->fadeVolumeParam.isMuted = m_MuteState == MuteState_Muted;
 }
+#endif
 
 void BasicSound::SetInitialVolume(float volume) {
     m_InitVolume = volume < 0.0f ? 0.0f : volume;

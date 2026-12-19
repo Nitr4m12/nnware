@@ -2033,44 +2033,50 @@ void HardwareManager::RemoveEffectFromAdditionalSubMix(EffectAux* pEffect) {
 
 // NON_MATCHING on versions lower than 1.0.0
 void HardwareManager::ClearEffect(AuxBus bus, OutputDevice device, int32_t subMixIndex) {
-    if (subMixIndex == 0 && m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled) {
-        audio::SubMixType* subMix{&m_SubMix[subMixIndex]};
-        if (!m_IsAdditionalSubMixEnabled) {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    if (subMixIndex == 0 && m_IsUnusedEffectChannelMutingEnabled)
+#else
+    if (subMixIndex == 0 && m_IsPresetSubMixEnabled && m_IsUnusedEffectChannelMutingEnabled)
+#endif
+    {
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+        if (!m_IsPresetSubMixEnabled || !m_IsAdditionalSubMixEnabled)
+#else
+        if (!m_IsAdditionalSubMixEnabled)
+#endif
+        {
+            audio::SubMixType* subMix{&m_SubMix[0]};
             audio::FinalMixType* receiverMix{&m_FinalMix};
             const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
             for (int srcBus{0}; srcBus < BusCount; ++srcBus) {
                 for (int srcChannel{0}; static_cast<uint32_t>(srcChannel) < channelCount;
                      ++srcChannel) {
-                    const int32_t srcIdx{static_cast<int32_t>(srcChannel + srcBus * channelCount)};
-                    const int32_t dstIdx{
-                        static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
-                    };
                     m_AuxBusChannelVolume[srcBus][srcChannel] = 1.0f;
+                    const int32_t srcIdx{static_cast<int32_t>(srcChannel + srcBus * channelCount)};
+                    const int32_t dstIdx{srcChannel};
                     audio::SetSubMixMixVolume(subMix, receiverMix, 1.0f, srcIdx, dstIdx);
                 }
             }
         } else {
+            audio::SubMixType* subMix{&m_SubMix[0]};
             audio::SubMixType* receiverMix{&m_AdditionalSubMix};
             const uint32_t channelCount{static_cast<uint32_t>(GetChannelCountMax())};
             for (int srcBus{0}; srcBus < BusCount; ++srcBus) {
                 for (int srcChannel{0}; static_cast<uint32_t>(srcChannel) < channelCount;
                      ++srcChannel) {
-                    const int32_t srcIdx{static_cast<int32_t>(srcChannel + srcBus * channelCount)};
-                    const int32_t dstIdx{
-                        static_cast<int32_t>(srcChannel + AuxBus_A * channelCount),
-                    };
                     m_AuxBusChannelVolume[srcBus][srcChannel] = 1.0f;
+                    const int32_t srcIdx{static_cast<int32_t>(srcChannel + srcBus * channelCount)};
+                    const int32_t dstIdx{srcChannel};
                     audio::SetSubMixMixVolume(subMix, receiverMix, 1.0f, srcIdx, dstIdx);
                 }
             }
         }
     }
 
-    if (IsFinishedClearEffect(bus, device, subMixIndex))
-        return;
-
-    FinalizeEffect(bus, device, subMixIndex);
-    FinalizeAuxEffect(bus, device, subMixIndex);
+    if (!IsFinishedClearEffect(bus, device, subMixIndex)) {
+        FinalizeEffect(bus, device, subMixIndex);
+        FinalizeAuxEffect(bus, device, subMixIndex);
+    }
 }
 
 void HardwareManager::ClearEffectFromFinalMix() {
