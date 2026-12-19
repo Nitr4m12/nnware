@@ -354,7 +354,6 @@ const void* SoundArchiveLoader::LoadImpl(SoundArchive::FileId fileId,
     return fileAddress;
 }
 
-// NON_MATCHING on versions lower than 1.0.0
 void* SoundArchiveLoader::LoadFile(SoundArchive::FileId fileId, SoundMemoryAllocatable* allocator,
                                    size_t loadBlockSize, bool needMemoryPool) {
     SoundArchive::FileInfo fileInfo;
@@ -362,7 +361,7 @@ void* SoundArchiveLoader::LoadFile(SoundArchive::FileId fileId, SoundMemoryAlloc
         return nullptr;
 
     uint32_t fileSize{fileInfo.fileSize};
-    if (fileSize + 1 <= 1)
+    if (fileSize == 0 || fileSize == SoundArchive::FileInfo::InvalidSize)
         return nullptr;
 
 #if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
