@@ -879,13 +879,11 @@ bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDat
         for (int ch{0}; ch < m_ChannelCount; ++ch) {
             const void* bufferAddress;
             if (usePrefetchFlag) {
-                bufferAddress =
-                    util::ConstBytePtr(m_PrefetchDataInfo.dataAddress,
-                                       (currentPrefetchBlockBytes * ch) +
-                                           m_ChannelCount *
-                                               static_cast<ptrdiff_t>(currentPrefetchBlockIndex) *
-                                               m_StreamDataInfo.blockSize)
-                        .Get();
+                bufferAddress = util::ConstBytePtr(m_PrefetchDataInfo.dataAddress,
+                                                   (currentPrefetchBlockBytes * ch) +
+                                                       m_ChannelCount * m_StreamDataInfo.blockSize *
+                                                           currentPrefetchBlockIndex)
+                                    .Get();
             } else {
                 bufferAddress = util::ConstBytePtr(m_Channels[ch].m_pBufferAddress,
                                                    (m_StreamDataInfo.blockSize +
@@ -905,12 +903,8 @@ bool StreamSoundPlayer::LoadStreamData(bool result, const LoadDataParam& loadDat
             waveBuffer->Initialize();
 
             waveBuffer->bufferAddress = bufferAddress;
-
-            if (usePrefetchFlag)
-                waveBuffer->bufferSize = m_StreamDataInfo.blockSize;
-            else
-                waveBuffer->bufferSize = loadDataParam.sampleBytes;
-
+            waveBuffer->bufferSize =
+                usePrefetchFlag ? m_StreamDataInfo.blockSize : loadDataParam.sampleBytes;
             waveBuffer->sampleLength = loadDataParam.samples;
             waveBuffer->sampleOffset = loadDataParam.sampleOffset;
             waveBuffer->pAdpcmContext = pAdpcmContext;
