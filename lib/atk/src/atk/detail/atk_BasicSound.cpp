@@ -508,7 +508,6 @@ void BasicSound::Update() {
     }
 }
 
-// NON_MATCHING on versions lower than 1.0.0
 void BasicSound::UpdateParam() {
     OnUpdateParam();
 
@@ -570,23 +569,18 @@ void BasicSound::UpdateParam() {
 
     OutputParam main;
 #if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
-    const OutputAmbientParam* pAmbientParam{&m_AmbientParam.GetTvParam()};
-    float actorOutputVolume{m_ActorParam.tvVolume};
-    float actorOutputPan{m_ActorParam.tvPan};
-
-    main = m_OutputParam[OutputDevice_Main];
-
     ApplyCommonParam(main);
 
-    main.volume *= m_pSoundPlayer->GetOutputVolume(OutputDevice_Main) * pAmbientParam->GetVolume() *
-                   actorOutputVolume;
-    main.pan += actorOutputPan + pAmbientParam->GetPan();
-    main.span += pAmbientParam->GetSurroundPan();
+    const OutputAmbientParam& ambientParam{m_AmbientParam.GetTvParam()};
+    main.volume *= m_pSoundPlayer->GetOutputVolume(OutputDevice_Main) * ambientParam.GetVolume() *
+                   m_ActorParam.tvVolume;
+    main.pan += ambientParam.GetPan() + m_ActorParam.tvPan;
+    main.span += ambientParam.GetSurroundPan();
     main.mainSend += m_pSoundPlayer->GetOutputMainSend(OutputDevice_Main);
     for (int i{0}; i < AuxBus_Count; ++i) {
         main.fxSend[i] +=
             m_pSoundPlayer->GetOutputFxSend(OutputDevice_Main, static_cast<AuxBus>(i)) +
-            pAmbientParam->GetEffectSend(i);
+            ambientParam.GetEffectSend(i);
     }
 #else
     CalculateOutputParam(&main, OutputDevice_Main);
@@ -957,20 +951,28 @@ void BasicSound::CalculateOutputBusMixVolume(OutputBusMixVolume* pOutParam,
 #endif
 
 void BasicSound::ApplyCommonParam(OutputParam& param) const {
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
+#if NN_WARE_VER < NN_MAKE_VER(1, 0, 0)
+    // XXX: This function is not exported in BotW, so it can't
+    // be checked to see if this is correct for that version
+    const CommonParam commonParam{m_CommonParam};
+    param = m_OutputParam[OutputDevice_Main];
+    param.mixMode = commonParam.mixMode;
+    param.pan += commonParam.pan;
+    param.span += commonParam.span;
+    param.mainSend += commonParam.mainSend;
+    for (int i{0}; i < AuxBus_Count; ++i)
+        param.fxSend[i] += commonParam.fxSend[i];
+#elif NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     param.mixMode = m_CommonParam.mixMode;
-#endif
     param.pan += m_CommonParam.pan;
     param.span += m_CommonParam.span;
-#if NN_WARE_VER >= NN_MAKE_VER(4, 0, 0)
-    param.mixMode = m_CommonParam.mixMode;
-#endif
-
-#if NN_WARE_VER < NN_MAKE_VER(4, 0, 0)
     param.mainSend += m_CommonParam.mainSend;
     for (int i{0}; i < AuxBus_Count; ++i)
         param.fxSend[i] += m_CommonParam.fxSend[i];
 #else
+    param.pan += m_CommonParam.pan;
+    param.span += m_CommonParam.span;
+    param.mixMode = m_CommonParam.mixMode;
     for (int i{0}; i < DefaultBusCount; ++i)
         param.send[i] += m_CommonParam.send[i];
 #endif
