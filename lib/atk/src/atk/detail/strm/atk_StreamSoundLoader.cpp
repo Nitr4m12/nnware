@@ -706,7 +706,6 @@ void StreamSoundLoader::LoadData(void** bufferAddress, uint32_t bufferBlockIndex
     cmdmgr.FlushCommand(true, false);
 }
 
-// NON_MATCHING: reason unknown
 bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, void** bufferAddress,
                                   uint32_t bufferBlockIndex, size_t startOffsetSamples,
                                   size_t prefetchOffsetSamples, TaskProfileLogger& logger) {
@@ -716,9 +715,8 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
     position_t startOffsetSamplesInFrame{0};
     bool updateAdpcmContext{false};
     int loopCount{0};
-    updateAdpcmContext = prefetchOffsetSamples & 1;
 
-    if (updateAdpcmContext || startOffsetSamples != 0 || prefetchOffsetSamples & 1) {
+    if (updateAdpcmContext || startOffsetSamples != 0 || prefetchOffsetSamples) {
         if (!ApplyStartOffset(startOffsetSamples + prefetchOffsetSamples, &loopCount)) {
             loadDataParam.samples = 0;
             return true;
@@ -736,10 +734,10 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
 #endif
 
     bool firstBlock{false};
-    if (prefetchOffsetSamples & 1)
+    if (!prefetchOffsetSamples)
         firstBlock = true;
 
-    bool isFirstDataLoad{true};
+    [[maybe_unused]] bool isFirstDataLoad{true};
 
 #if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
     loadDataParam.isStartOffsetOfLastBlockApplied = false;
@@ -787,7 +785,7 @@ bool StreamSoundLoader::LoadData1(DriverCommandStreamSoundLoadData* command, voi
             if (MoveNextRegion(&loopCount))
                 UpdateLoadingDataBlockIndex();
 
-            if (startOffsetSamples == 0 && !(prefetchOffsetSamples & 1))
+            if (startOffsetSamples == 0 && !prefetchOffsetSamples)
                 break;
 
 #if NN_WARE_VER >= NN_MAKE_VER(1, 0, 0)
