@@ -35,7 +35,7 @@ void* FrameHeapImpl::Destroy() {
     return this;
 }
 
-// NON_MATCHING on version 5.3.0
+// NON_MATCHING on versions over 5.0.0
 void* FrameHeapImpl::Alloc(size_t size, int alignment) {
     void* memory{};
 
