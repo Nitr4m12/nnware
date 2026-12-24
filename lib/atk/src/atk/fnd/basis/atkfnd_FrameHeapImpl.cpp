@@ -1,5 +1,7 @@
 #include <nn/atk/fnd/basis/atkfnd_FrameHeapImpl.h>
 
+#include <functional>
+
 #include <nn/atk/fnd/basis/atkfnd_Inlines.h>
 
 namespace nn::atk::detail::fnd {
@@ -35,11 +37,10 @@ void* FrameHeapImpl::Destroy() {
     return this;
 }
 
-// NON_MATCHING on versions over 5.0.0
 void* FrameHeapImpl::Alloc(size_t size, int alignment) {
     void* memory{};
 
-    size = size != 0 ? RoundUp(size, DefaultAlignment) : DefaultAlignment;
+    size = RoundUp(size == 0 ? DefaultAlignment : size, DefaultAlignment);
 
     LockHeap();
     if (alignment >= 0)
@@ -59,7 +60,8 @@ void* FrameHeapImpl::AllocFromHead(size_t size, int alignment) {
     if (reinterpret_cast<ptrdiff_t>(endAddress) > reinterpret_cast<ptrdiff_t>(m_pTailAllocator))
         return nullptr;
 #else
-    if (endAddress > m_pTailAllocator)
+    if (std::greater<void>{}(reinterpret_cast<uintptr_t>(endAddress),
+                             reinterpret_cast<uintptr_t>(m_pTailAllocator)))
         return nullptr;
 #endif
 
@@ -78,7 +80,8 @@ void* FrameHeapImpl::AllocFromTail(size_t size, int alignment) {
     if (reinterpret_cast<ptrdiff_t>(newBlock) < reinterpret_cast<ptrdiff_t>(m_pHeadAllocator))
         return nullptr;
 #else
-    if (newBlock < m_pHeadAllocator)
+    if (std::less<void>{}(reinterpret_cast<uintptr_t>(newBlock),
+                          reinterpret_cast<uintptr_t>(m_pHeadAllocator)))
         return nullptr;
 #endif
 
